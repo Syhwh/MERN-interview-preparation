@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "#ex/*": ["exercises/*/src/index.ts"]
+    }
+  },
+  "include": ["exercises/**/*.ts", "vitest.config.ts"]
+}
