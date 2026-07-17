@@ -39,6 +39,12 @@ the step below `senior/01-memoize`)
 from scratch) · `23-signals-basic` (`signal`/`computed`/`effect` with auto dependency
 tracking) — senior versions add middleware and glitch-free batching respectively
 
+**Recursion (24–28)**: `24-recursion-counting` (tree recursion: countDeep/maxDepth) ·
+`25-recursion-factorial` (naive + tail + trampoline/BigInt, stack-safe) ·
+`26-recursion-number-printing` (range/numberToWords/pyramid, no loops) ·
+`27-recursion-array-sum` (linear/tail/deep + trampoline for huge arrays) ·
+`28-recursion-nested-walk` (deepEntries/deepMap/findPath/flatten with path threading)
+
 ## 02-js-async (15) — using promises, timing & events
 
 `01-promisify` · `02-fetch-with-timeout` (Promise.race) · `03-series-vs-parallel` ·
