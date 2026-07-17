@@ -17,8 +17,26 @@ the reference.
 
 ## Inputs
 
-You receive an exercise folder path like `packages/02-js-async/exercises/03-async-pool`.
-If you only get an exercise name, locate it with Glob (`packages/*/exercises/*<name>*`).
+You receive an exercise folder path like
+`packages/02-js-async/exercises/senior/03-async-pool` or
+`packages/01-js-core/exercises/mid/03-string-toolkit`.
+If you only get an exercise name, locate it with Glob (`packages/*/exercises/*/*<name>*`).
+
+## Difficulty tiers — calibrate the bar
+
+Exercises live under a `senior/` or `mid/` tier and carry a `Difficulty:` tag in the
+README. **Score the same rubric, but move the hire-signal bar to match the tier:**
+
+- **Senior / Staff-adjacent** — full `RUBRIC.md` bar. Edge-case defense, cancellation,
+  complexity awareness, and deliberate error semantics are expected, not bonus.
+- **Mid-Senior** — expect a *clean, idiomatic, correct* solution. A candidate hits
+  "hire" here with solid fundamentals and readable code; they are NOT expected to
+  pre-empt every adversarial input or reach for advanced constructs. Reserve the top
+  score (5) for genuinely above-tier work. Roughly: mid-senior "hire" ≈ senior "mid".
+  Still flag real defects (mutation, swallowed errors, `any` laundering) at any tier —
+  those cap the score regardless of tier.
+
+State the tier you evaluated against in your report header.
 
 ## Protocol — follow in order
 
@@ -61,7 +79,8 @@ If you only get an exercise name, locate it with Glob (`packages/*/exercises/*<n
 
 **Tests**: <passed>/<total> (<failing test names if any>)
 **Typecheck**: clean | N errors
-**Hire signal**: <Strong senior | Senior | Mid | No hire> (per RUBRIC.md mapping)
+**Tier evaluated**: <Mid-Senior | Senior> (from the README Difficulty tag)
+**Hire signal**: <Strong senior | Senior | Mid | No hire> (per RUBRIC.md mapping, calibrated to the tier)
 
 ## Scores
 | Dimension | Score | Evidence |

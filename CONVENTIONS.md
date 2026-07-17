@@ -3,10 +3,21 @@
 Every exercise in this repo follows the exact same anatomy. Tooling, the evaluator
 agent, and the test-target switch all depend on it — do not deviate.
 
+## Tiers
+
+Exercises are split by difficulty tier under each package's `exercises/` directory:
+
+- `exercises/senior/` — the senior set (build-it-from-scratch, deep edge-case defense).
+- `exercises/mid/` — the mid-senior set (usage-level, idiomatic, one rung below senior).
+
+Both tiers share the identical anatomy and tooling below. Each exercise README carries
+a `Difficulty:` tag (`Mid-Senior` or `Senior` / `Staff-adjacent`) that the evaluator
+reads to calibrate its hire-signal bar.
+
 ## Folder anatomy
 
 ```
-packages/<package>/exercises/<nn>-<slug>/
+packages/<package>/exercises/<tier>/<nn>-<slug>/
 ├── README.md          # The exercise statement (template below)
 ├── src/
 │   └── index.js|ts    # Candidate stub — signatures + JSDoc/types, throws 'Not implemented'
@@ -27,7 +38,10 @@ Rules:
 - **Stubs must be runnable**: correct exported names and full signatures (JSDoc in JS
   packages, real types in TS packages), body `throw new Error('Not implemented')`.
   In TS packages stubs must typecheck. Type-utility stubs use `type X = never // TODO`.
-- Exercise folders are numbered `01-`, `02-`, … within each package.
+- Exercise folders are numbered `01-`, `02-`, … within each tier.
+- **TS package alias**: the `03-typescript` package's tests import via `#ex/<tier>/<slug>`
+  (e.g. `#ex/mid/03-type-narrowing`), not `../src/index.js`. The alias + tsconfig `paths`
+  switch `src/`↔`solution/` per `TEST_TARGET`.
 - Plain-JS packages (`01-js-core`, `02-js-async`) use `.js` + JSDoc — no TypeScript
   syntax. Everything else is strict TS.
 

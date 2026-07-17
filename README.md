@@ -20,21 +20,34 @@ Work an exercise:
 ```bash
 # 1. Read the exercise README
 # 2. Implement in its src/ — do NOT peek at solution/
-pnpm vitest packages/01-js-core/exercises/01-memoize        # watch mode
-pnpm vitest run packages/01-js-core/exercises/01-memoize    # single run
+pnpm vitest packages/01-js-core/exercises/senior/01-memoize        # watch mode
+pnpm vitest run packages/01-js-core/exercises/senior/01-memoize    # single run
 ```
 
 Get graded (from Claude Code):
 
 ```
-> evaluate my solution to packages/01-js-core/exercises/01-memoize
+> evaluate my solution to packages/01-js-core/exercises/senior/01-memoize
 ```
 
 The `exercise-evaluator` agent runs the tests, adversarially reads your code, scores it
 against `RUBRIC.md`, and reports a hire signal with concrete evidence — including what
 would break your code that the tests don't catch.
 
-## The 5-day plan
+## Two difficulty tiers
+
+Every package holds two tiers under `exercises/`:
+
+- **`senior/`** — build-it-from-scratch, deep edge-case defense (the set indexed below).
+- **`mid/`** — mid-senior: usage-level, idiomatic, one rung down. Different, more
+  foundational topics (use promises rather than implement one; consume utility types
+  rather than build them; classes, `Map`/`Set`/`WeakMap`, decorators, hooks basics).
+
+The evaluator reads each README's `Difficulty:` tag and calibrates its hire bar to the
+tier. Paths are `packages/<pkg>/exercises/<senior|mid>/<nn>-<slug>/`. The mid-senior
+index lives in [`MID.md`](./MID.md).
+
+## The 5-day plan (senior tier)
 
 | Day | Package | Focus | Exercises |
 |---|---|---|---|
