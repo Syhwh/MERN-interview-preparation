@@ -1,0 +1,63 @@
+# 02 — Object Utils
+
+**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: objects, immutability, safe traversal, own vs inherited props
+
+## Statement
+
+Config objects, API payloads, and form state all need the same handful of object
+operations: take a subset of keys, drop a subset, merge overrides, and read a value
+buried a few levels deep without a null-check pyramid. This is that utility belt.
+
+Implement five pure functions. None may mutate their inputs. All operate on **own
+enumerable properties only** — inherited prototype properties are ignored.
+
+## Requirements
+
+1. `pick(obj, keys)` — a new object with only the entries whose key is in `keys` **and**
+   is an own property of `obj`. Missing keys are simply skipped.
+2. `omit(obj, keys)` — a new object with every own entry **except** those whose key is in
+   `keys`.
+3. `shallowMerge(...objs)` — a new object combining all inputs left-to-right; on a key
+   collision the **later** object wins. Ignores `null`/`undefined` arguments.
+4. `getPath(obj, path, fallback)` — reads a dotted `path` (e.g. `'a.b.c'`). If any segment
+   along the way is missing or `null`/`undefined`, return `fallback` (default `undefined`).
+5. `mapValues(obj, fn)` — a new object with the same keys, each value replaced by
+   `fn(value, key)`.
+
+## Edge cases you must handle
+
+- `pick` with keys that don't exist on the object → skipped, not set to `undefined`.
+- A nested segment being `undefined`/`null` short-circuits `getPath` to the `fallback`.
+- Own-properties only: inherited keys are never picked, merged, or mapped.
+- Empty inputs (`{}`, empty key list, zero merge args) behave sensibly.
+
+## Constraints
+
+- No external libraries. Plain modern JS (ESM).
+- Pure — inputs treated as read-only. Shallow copies are fine (no deep clone required).
+
+## Example
+
+```js
+pick({ a: 1, b: 2, c: 3 }, ['a', 'c'])        // { a: 1, c: 3 }
+omit({ a: 1, b: 2, c: 3 }, ['b'])             // { a: 1, c: 3 }
+shallowMerge({ a: 1 }, { a: 2, b: 3 }, null)  // { a: 2, b: 3 }
+getPath({ a: { b: { c: 42 } } }, 'a.b.c')     // 42
+getPath({ a: {} }, 'a.b.c', 'none')           // 'none'
+mapValues({ x: 1, y: 2 }, (v) => v * 10)      // { x: 10, y: 20 }
+```
+
+## What a strong answer looks like
+
+- `pick`/`omit` guard with `Object.prototype.hasOwnProperty.call(obj, key)` (or
+  `Object.hasOwn`) rather than `key in obj`, so inherited keys never leak in.
+- `getPath` splits the path once and reduces over the segments, bailing the moment a
+  value is nullish — using `?.`/`??` where they clarify rather than a nested `if` ladder.
+- `shallowMerge` filters nullish args instead of throwing on them, and relies on
+  `Object.assign`/spread for the actual copy.
+- `mapValues` builds a fresh object from `Object.entries` — no in-place edits.
+
+## Run
+
+- `pnpm vitest run packages/01-js-core/exercises/mid/02-object-utils` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/mid/02-object-utils` verifies the reference.

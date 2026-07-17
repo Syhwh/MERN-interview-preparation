@@ -1,0 +1,79 @@
+# 09 — Functional Helpers
+
+**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: higher-order functions, composition, memoization, closures
+
+## Statement
+
+Function composition is the glue of a functional codebase: instead of nesting calls or
+threading temporary variables, you build a pipeline of small transforms and let data flow
+through it. This exercise is the minimal composition toolkit — the pieces you'd reach for
+to assemble readable data pipelines and wrap predicates.
+
+Implement five helpers. All are pure factories: they take functions and return new
+functions, never mutating anything.
+
+## Requirements
+
+1. `pipe(...fns)` — returns a function that applies `fns` **left → right**: the first
+   function receives the arguments, and each result feeds the next. With no functions,
+   the result is the identity function (returns its single argument unchanged).
+2. `compose(...fns)` — the same, but **right → left**. With no functions, identity.
+3. `memoizeSimple(fn)` — returns a single-argument memoized version of `fn`, backed by a
+   `Map` keyed on the argument. `fn` runs at most once per distinct key; distinct keys are
+   never confused.
+4. `negate(pred)` — returns a predicate that returns the boolean negation of
+   `pred(...args)`.
+5. `tap(fn)` — returns a function that calls `fn(value)` for its side effect, then returns
+   `value` unchanged (handy for logging inside a pipe).
+
+## Edge cases you must handle
+
+- `pipe()` and `compose()` with **no functions** behave as identity.
+- A single-function `pipe`/`compose` just applies that function.
+- `memoizeSimple` calls `fn` exactly once per distinct key and returns the cached result
+  on repeat calls; different keys produce different results.
+- `negate` flips `true` ⇄ `false` (and coerces truthy/falsy to a real boolean).
+- `tap` returns its input and still runs the side-effecting function.
+
+## Constraints
+
+- No external libraries. Plain modern JS (ESM).
+- `pipe`/`compose` pass **all** arguments to the first function in the chain, then thread
+  single values through the rest.
+
+## Example
+
+```js
+const clean = pipe(
+  (s) => s.trim(),
+  (s) => s.toLowerCase(),
+  (s) => s.replace(/\s+/g, '-'),
+)
+clean('  Hello World  ')            // 'hello-world'
+
+const inc = (n) => n + 1
+compose(inc, (n) => n * 2)(5)       // 11  (double, then inc)
+
+const isEven = (n) => n % 2 === 0
+negate(isEven)(3)                   // true
+
+let calls = 0
+const square = memoizeSimple((n) => { calls++; return n * n })
+square(4); square(4)                // calls === 1
+```
+
+## What a strong answer looks like
+
+- `pipe`/`compose` implemented with `reduce`/`reduceRight` over the function list — the
+  empty case falls out naturally as identity, no special-casing needed.
+- `pipe` forwards *all* initial arguments to the first function (`fns[0](...args)`), not
+  just the first argument.
+- `memoizeSimple` leans on a `Map` (not a plain object) so keys keep their type and
+  SameValueZero semantics, and checks membership with `has` rather than truthiness.
+- `negate` returns a real boolean (`!pred(...)`), and `tap` is a one-liner that resists
+  the temptation to return `fn(value)`.
+
+## Run
+
+- `pnpm vitest run packages/01-js-core/exercises/mid/09-functional-helpers` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/mid/09-functional-helpers` verifies the reference.

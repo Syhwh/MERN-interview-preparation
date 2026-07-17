@@ -1,0 +1,68 @@
+# 03 — String Toolkit
+
+**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: strings, regex, unicode, template rendering
+
+## Statement
+
+Slugs for URLs, truncated previews for cards, title-cased headings, word counts for an
+editor, and a tiny placeholder templater — every product grows this exact set of string
+helpers. This exercise is that toolkit, with the fiddly parts (unicode letters, dash
+collapsing, ellipsis budgeting) made explicit.
+
+Implement five pure functions. None may mutate their inputs (strings are immutable anyway).
+
+## Requirements
+
+1. `slugify(s)` — lowercase the string, turn runs of whitespace into a single `-`, strip
+   any character that is not a unicode letter, unicode digit, or `-`, collapse
+   consecutive dashes into one, and trim leading/trailing dashes.
+2. `truncate(s, max, ellipsis = '…')` — if `s.length <= max`, return `s` unchanged.
+   Otherwise return `s.slice(0, max - ellipsis.length) + ellipsis`, so the result length
+   (ellipsis included) is exactly `max`.
+3. `capitalizeWords(s)` — split on whitespace, drop empty tokens, upper-case the first
+   letter of each word and lower-case the rest, and join with single spaces.
+4. `countWords(s)` — the number of whitespace-separated tokens. An empty or
+   whitespace-only string is `0`.
+5. `template(str, vars)` — replace every `{{key}}` placeholder with `vars[key]`. If `key`
+   is not present in `vars`, replace it with the empty string `''`.
+
+## Edge cases you must handle
+
+- Multiple, leading, and trailing spaces (slugify, capitalizeWords, countWords).
+- The empty string (every function).
+- `template` placeholders whose key is missing from `vars` → replaced with `''`.
+- Unicode letters are preserved by `slugify` (e.g. `'Café Münchën'` keeps the accents).
+
+## Constraints
+
+- No external libraries. Plain modern JS (ESM).
+- Unicode handling uses `\p{L}` / `\p{N}` with the `u` regex flag.
+
+## Example
+
+```js
+slugify('  Hello, World!  ')        // 'hello-world'
+slugify('Café Münchën')             // 'café-münchën'
+truncate('hello world', 8)          // 'hello w…'
+truncate('hi', 8)                   // 'hi'
+capitalizeWords('the QUICK  fox')   // 'The Quick Fox'
+countWords('  one   two three ')    // 3
+template('Hi {{name}}!', { name: 'Ada' })  // 'Hi Ada!'
+template('Hi {{name}}!', {})        // 'Hi !'
+```
+
+## What a strong answer looks like
+
+- `slugify` uses a unicode-aware regex (`\p{L}\p{N}` with the `u` flag) instead of the
+  ASCII-only `[a-z0-9]`, so accented text survives.
+- `truncate` budgets the ellipsis into `max` rather than appending past the limit, and
+  short-circuits when no truncation is needed.
+- `template` uses a single `replace` with a callback keyed on capture groups, not a loop
+  over `Object.keys` doing repeated global replaces.
+- Whitespace handling is centralized (split on `/\s+/`, filter empties) rather than
+  scattered special cases.
+
+## Run
+
+- `pnpm vitest run packages/01-js-core/exercises/mid/03-string-toolkit` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/mid/03-string-toolkit` verifies the reference.
