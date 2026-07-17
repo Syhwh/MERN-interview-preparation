@@ -32,12 +32,22 @@ pnpm vitest run packages/01-js-core/exercises/mid/01-array-transforms
 (`Symbol.iterator`) · `17-generators-basics` (range/zip/enumerate/chunk) ·
 `18-linked-list` · `19-stack-queue` (Stack/Queue/MinStack) · `20-lru-cache` (Map-based)
 
-## 02-js-async (10) — using promises
+**Caching (21)**: `21-memoize-basic` (memoize + lazy TTL + custom resolver, no LRU —
+the step below `senior/01-memoize`)
+
+## 02-js-async (15) — using promises, timing & events
 
 `01-promisify` · `02-fetch-with-timeout` (Promise.race) · `03-series-vs-parallel` ·
 `04-poll-until` · `05-promise-all-basics` (all/allSettled/any) · `06-simple-task-queue`
 (concurrency 1) · `07-dedupe-inflight` (single-flight) · `08-batch-loader` (mini
 DataLoader) · `09-async-retry-basic` (fixed delay) · `10-throttle-async` (concurrency limiter)
+
+**Timing (11–13)**: `11-debounce-basic` (trailing + optional leading, cancel/flush) ·
+`12-throttle-basic` (time-based leading + trailing — contrast with `10`'s concurrency
+limiter) · `13-debounce-throttle-basic` (both together, when-to-use-which)
+
+**Events (14–15)**: `14-event-emitter-basic` (build your own on/once/off/emit) ·
+`15-node-event-emitter` (use Node's `node:events` API + `events.once` promise)
 
 ## 03-typescript (20) — fundamentals + classes/decorators
 
