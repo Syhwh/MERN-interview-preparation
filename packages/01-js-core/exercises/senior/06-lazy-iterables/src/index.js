@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A lazy, chainable view over any iterable. Stages (`map`, `filter`, `take`,
  * `drop`, `flatMap`) execute nothing until a consumer (`toArray`, `reduce`,

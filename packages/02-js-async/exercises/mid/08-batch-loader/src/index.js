@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Create a mini DataLoader. All `.load(id)` calls made within the same tick are
  * collected and passed once to `batchFn(ids)` on a microtask; each caller is resolved

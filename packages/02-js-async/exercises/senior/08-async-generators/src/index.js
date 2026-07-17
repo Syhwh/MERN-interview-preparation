@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Async generator over a cursor-paginated API. Fetches pages lazily — page N+1
  * is not requested until page N's items are consumed.

@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Factorial of a non-negative integer. factorial(0) === 1. Negative n → RangeError.
  *

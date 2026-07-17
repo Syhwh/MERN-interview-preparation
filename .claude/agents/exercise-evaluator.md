@@ -43,16 +43,27 @@ State the tier you evaluated against in your report header.
 1. **Understand the contract.** Read the exercise `README.md` (statement, requirements,
    edge cases, "What a senior answer looks like") and the repo-root `RUBRIC.md`.
 
-2. **Read the candidate code.** Everything under the exercise's `src/`. If `src/` still
-   throws `Not implemented`, stop and report that there is nothing to evaluate.
+2. **Read the candidate code, and detect the language.** In the two plain-JS packages
+   (`01-js-core`, `02-js-async`) an exercise has BOTH `src/index.js` and `src/index.ts`;
+   the student solves one and deletes its `// @unsolved` marker (see CONVENTIONS.md).
+   Evaluate the file whose marker is GONE — that is the student's solution. If it's
+   `index.ts`, they chose TypeScript; if `index.js`, JavaScript. In the other five
+   packages there is a single `src/index.ts`. If the chosen file still throws
+   `Not implemented` (or both markers are still present), stop and report there is
+   nothing to evaluate. State the language you evaluated in the report header.
 
 3. **Run the tests.** From the repo root:
    `pnpm vitest run <exercise-path> 2>&1`
    Record: pass/fail counts, which edge-case tests fail, any runtime warnings
-   (unhandled rejections, open handles).
+   (unhandled rejections, open handles). (The resolver runs whichever file the student
+   unmarked — no special flag needed.)
 
-4. **Typecheck (TS packages only).** Run `pnpm --filter <package-name> exec tsc --noEmit`
-   and record errors. `any`/`@ts-ignore` grep the src too.
+4. **Typecheck when the solution is TypeScript.** Run `pnpm --filter <package-name> run typecheck`
+   and record errors. This applies to the five TS packages AND to a `01`/`02` exercise
+   solved in `index.ts`. Skip it (and do NOT penalize for missing types) when the student
+   solved a `01`/`02` exercise in `index.js` — JavaScript is a first-class choice there.
+   When TypeScript was used, `any`/`@ts-ignore`/non-null-assertion laundering is a
+   red-flag per RUBRIC.md; grep the src for it.
 
 5. **Adversarial reading.** Before scoring, actively hunt for what the tests DON'T catch:
    - Inputs that break it (mutation of arguments, aliasing, huge N, unicode, NaN/±0,
@@ -77,8 +88,9 @@ State the tier you evaluated against in your report header.
 ```
 # Evaluation: <exercise name>
 
+**Language**: <JavaScript | TypeScript> (which src file the student solved)
 **Tests**: <passed>/<total> (<failing test names if any>)
-**Typecheck**: clean | N errors
+**Typecheck**: clean | N errors | n/a (JavaScript solution)
 **Tier evaluated**: <Mid-Senior | Senior> (from the README Difficulty tag)
 **Hire signal**: <Strong senior | Senior | Mid | No hire> (per RUBRIC.md mapping, calibrated to the tier)
 

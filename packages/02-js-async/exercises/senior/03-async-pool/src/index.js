@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Run `worker` over `items` with at most `limit` workers in flight, resolving
  * with results in INPUT order. Consumes `items` lazily (one pull per free

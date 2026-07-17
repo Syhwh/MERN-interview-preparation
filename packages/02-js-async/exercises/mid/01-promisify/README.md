@@ -63,3 +63,13 @@ await asyncDb.getAsync('user:1') // promisified twin
 
 - `pnpm vitest run packages/02-js-async/exercises/mid/01-promisify` — your implementation
 - Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/mid/01-promisify` verifies the reference.
+
+## Solve in JavaScript or TypeScript
+
+This exercise ships two stubs — solve in **either**:
+
+- **JavaScript** → implement `src/index.js`
+- **TypeScript** → implement `src/index.ts` (types are strictly checked: `pnpm --filter @interview/02-js-async typecheck`)
+
+Delete the `// @unsolved` line from the file you pick and leave it in the other; the
+test suite runs whichever file you unmarked. See CONVENTIONS.md for details.

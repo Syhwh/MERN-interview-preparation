@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Count word frequencies (case-insensitive) in first-seen order.
  * @param {string} text

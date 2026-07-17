@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Promise combinators implemented from scratch. `new Promise` is allowed as the
  * return vehicle; the native combinators (Promise.all/allSettled/any/race) are not.

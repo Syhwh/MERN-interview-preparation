@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A private per-object data store backed by a WeakMap.
  * @returns {{

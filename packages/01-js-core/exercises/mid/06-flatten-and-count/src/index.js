@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A new array flattened by exactly one level. Non-array elements kept as-is.
  *

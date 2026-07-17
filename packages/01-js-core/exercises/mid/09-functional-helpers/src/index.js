@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Compose functions left → right. Empty → identity (returns its single argument).
  *

@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Flatten nested arrays up to `depth` levels into a new array. Only arrays
  * are flattened — other iterables (Sets, strings) are treated as values.

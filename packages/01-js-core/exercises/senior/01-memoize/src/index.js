@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Memoize `fn` with optional TTL expiry, LRU eviction, and custom key resolution.
  *

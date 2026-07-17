@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Constrain `n` to the inclusive range [min, max].
  *

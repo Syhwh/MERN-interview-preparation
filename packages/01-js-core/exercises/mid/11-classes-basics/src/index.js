@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A bank account that keeps its balance in a private field and enforces
  * deposit/withdraw invariants. See README.md for the full contract.

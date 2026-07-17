@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Rejection type for exhausted retries: `.attempts` is the total number of
  * calls made, `.cause` is the last underlying error.

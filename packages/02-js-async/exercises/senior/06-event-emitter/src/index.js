@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A synchronous event emitter with Node-like semantics: snapshot dispatch,
  * remove-before-invoke `once`, the `'error'` convention, and string/symbol keys.

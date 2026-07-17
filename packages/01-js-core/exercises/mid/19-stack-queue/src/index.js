@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A LIFO stack. See README.md for the full contract.
  * @template T

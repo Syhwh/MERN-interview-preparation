@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Reproduce `new Ctor(...args)`: correct prototype linkage, constructor
  * return-value semantics (object overrides, primitive ignored), and support

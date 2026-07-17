@@ -14,6 +14,36 @@ Both tiers share the identical anatomy and tooling below. Each exercise README c
 a `Difficulty:` tag (`Mid-Senior` or `Senior` / `Staff-adjacent`) that the evaluator
 reads to calibrate its hire-signal bar.
 
+## Dual-language exercises (packages 01-js-core & 02-js-async only)
+
+Exercises in the two plain-JS packages ship **two stubs** so a student can solve in
+either language:
+
+- `src/index.js` — JavaScript (JSDoc types)
+- `src/index.ts` — TypeScript (real types)
+
+Each stub's **first line** is a marker:
+
+```
+// @unsolved — delete this line to solve this exercise in <JavaScript|TypeScript>
+```
+
+The student deletes the marker from the file they choose and leaves it in the other.
+The `tooling/language-pick.mjs` Vite plugin (wired into these two packages' vitest
+configs) intercepts the test's `import '../src/index.js'` and loads whichever file is
+"claimed":
+
+- only `.ts` unmarked → runs `index.ts`; only `.js` unmarked → runs `index.js`
+- both unmarked → runs `index.ts` (with a warning); neither unmarked → runs `index.js`
+  so the tests fail with `Not implemented` (the correct unsolved state)
+
+Because only the chosen file is imported, an untouched stub in the other language never
+runs and cannot fail the suite. A **TypeScript** solution is additionally type-checked
+by `pnpm --filter @interview/<pkg> typecheck` (strict); a **JavaScript** solution is
+behaviour-checked only. `TEST_TARGET=solution` is unaffected — it always verifies the
+JS reference in `solution/`. The other five packages are TypeScript-only (single
+`src/index.ts` stub) and do not use this mechanism.
+
 ## Folder anatomy
 
 ```

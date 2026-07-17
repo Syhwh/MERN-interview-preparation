@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Compose an array of onion-model middleware into a single handler
  * (koa-compose from scratch).

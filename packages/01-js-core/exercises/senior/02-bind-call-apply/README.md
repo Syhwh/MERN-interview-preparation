@@ -112,3 +112,13 @@ p instanceof Point                                 // true — original prototyp
 
 - `pnpm vitest run packages/01-js-core/exercises/02-bind-call-apply` — your implementation
 - Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/02-bind-call-apply` verifies the reference.
+
+## Solve in JavaScript or TypeScript
+
+This exercise ships two stubs — solve in **either**:
+
+- **JavaScript** → implement `src/index.js`
+- **TypeScript** → implement `src/index.ts` (types are strictly checked: `pnpm --filter @interview/01-js-core typecheck`)
+
+Delete the `// @unsolved` line from the file you pick and leave it in the other; the
+test suite runs whichever file you unmarked. See CONVENTIONS.md for details.

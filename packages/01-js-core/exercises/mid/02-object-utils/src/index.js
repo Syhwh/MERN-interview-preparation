@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A new object with only the own entries whose key is in `keys`. Missing keys skipped.
  *

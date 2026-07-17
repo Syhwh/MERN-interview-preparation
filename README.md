@@ -126,6 +126,11 @@ its report, only then read `solution/SOLUTION.md` and its "What interviewers pro
 
 - **Tests target `src/` by default** (your code). `pnpm test:solutions` re-points every
   test at `solution/` via `tooling/solution-target.mjs`, keeping references verified.
+- **Solve in JS *or* TS (js-core & js-async)**: those two packages ship both a
+  `src/index.js` and a `src/index.ts` stub. Delete the `// @unsolved` line from the one
+  you pick; the suite runs whichever you unmarked, and a TypeScript solution is
+  additionally type-checked (`pnpm --filter @interview/<pkg> typecheck`). The other five
+  packages are TypeScript-only. See `CONVENTIONS.md`.
 - **`CONVENTIONS.md`** — exercise anatomy; read it before adding exercises.
 - **`RUBRIC.md`** — the scoring dimensions and hire-signal mapping used by the evaluator.
 - **MongoDB**: tests use `mongodb-memory-server` (first run downloads a mongod binary —

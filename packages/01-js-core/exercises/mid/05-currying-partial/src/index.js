@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Returns a curried version of `fn`. Arity is taken from `fn.length`. Arguments are
  * collected across calls until at least `arity` are gathered, then `fn` is invoked.

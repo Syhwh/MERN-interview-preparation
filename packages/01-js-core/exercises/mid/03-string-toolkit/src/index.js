@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Lowercase, spaces → single `-`, strip non-alphanumeric (unicode-aware),
  * collapse consecutive dashes, trim leading/trailing dashes.

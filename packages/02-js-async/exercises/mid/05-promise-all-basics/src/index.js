@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Settle every input and partition outcomes into fulfilled values and rejection reasons,
  * each bucket in input order.

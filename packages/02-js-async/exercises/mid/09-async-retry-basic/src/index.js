@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Retry `fn` up to `attempts` times with a FIXED delay between tries.
  *

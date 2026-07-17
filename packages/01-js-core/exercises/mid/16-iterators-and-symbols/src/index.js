@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A lazy, re-iterable numeric range [start, end) stepping by `step`.
  * See README.md for the full contract.

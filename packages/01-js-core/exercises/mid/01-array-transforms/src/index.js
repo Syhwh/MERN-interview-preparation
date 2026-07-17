@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Sum of `fn(element)` across `arr`. Empty array → 0.
  *

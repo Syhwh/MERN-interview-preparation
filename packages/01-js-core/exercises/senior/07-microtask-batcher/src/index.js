@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Create a batcher that coalesces every `add()` made in the same synchronous
  * tick into a single `processBatch(items)` call, scheduled on the microtask

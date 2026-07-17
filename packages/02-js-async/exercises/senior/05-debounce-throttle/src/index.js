@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Debounce `fn`: collapse bursts of calls into controlled invocations.
  *

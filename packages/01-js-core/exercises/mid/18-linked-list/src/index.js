@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A singly linked list with O(1) push/unshift/shift/size.
  * See README.md for the full contract.

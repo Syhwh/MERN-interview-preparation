@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Convert a Node-style error-first callback function into a promise-returning one.
  *

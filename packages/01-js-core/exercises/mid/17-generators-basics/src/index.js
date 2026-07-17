@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * Yield start, start+step, ... up to (not including) end. Negative step counts down.
  * @param {number} start

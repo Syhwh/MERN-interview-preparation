@@ -59,3 +59,13 @@ const [u1, u2, u3] = await Promise.all([userLoader.load(1), userLoader.load(2), 
 
 - `pnpm vitest run packages/02-js-async/exercises/mid/08-batch-loader` — your implementation
 - Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/mid/08-batch-loader` verifies the reference.
+
+## Solve in JavaScript or TypeScript
+
+This exercise ships two stubs — solve in **either**:
+
+- **JavaScript** → implement `src/index.js`
+- **TypeScript** → implement `src/index.ts` (types are strictly checked: `pnpm --filter @interview/02-js-async typecheck`)
+
+Delete the `// @unsolved` line from the file you pick and leave it in the other; the
+test suite runs whichever file you unmarked. See CONVENTIONS.md for details.

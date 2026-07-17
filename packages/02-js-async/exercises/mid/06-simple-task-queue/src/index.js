@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A FIFO task queue that runs one task at a time (concurrency 1).
  */

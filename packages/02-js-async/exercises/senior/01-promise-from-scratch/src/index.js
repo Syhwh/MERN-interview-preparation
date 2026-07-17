@@ -1,3 +1,4 @@
+// @unsolved — delete this line to solve this exercise in JavaScript
 /**
  * A from-scratch Promise implementation: settle-once state machine, chainable
  * `.then`, strictly asynchronous handler delivery, and thenable adoption.
