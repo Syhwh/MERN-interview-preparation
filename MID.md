@@ -35,6 +35,10 @@ pnpm vitest run packages/01-js-core/exercises/mid/01-array-transforms
 **Caching (21)**: `21-memoize-basic` (memoize + lazy TTL + custom resolver, no LRU —
 the step below `senior/01-memoize`)
 
+**State & reactivity (22–23)**: `22-redux-store-basic` (`createStore` + `combineReducers`
+from scratch) · `23-signals-basic` (`signal`/`computed`/`effect` with auto dependency
+tracking) — senior versions add middleware and glitch-free batching respectively
+
 ## 02-js-async (15) — using promises, timing & events
 
 `01-promisify` · `02-fetch-with-timeout` (Promise.race) · `03-series-vs-parallel` ·

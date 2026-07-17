@@ -73,6 +73,8 @@ its report, only then read `solution/SOLUTION.md` and its "What interviewers pro
 | 06 | `06-lazy-iterables` | Iterator protocol, generators, lazy evaluation |
 | 07 | `07-microtask-batcher` | Event loop: microtask vs macrotask, call coalescing |
 | 08 | `08-array-toolkit` | Array internals, sparse arrays, stable grouping without libs |
+| 09 | `09-redux-store` | Redux from scratch: `createStore`, `combineReducers`, `applyMiddleware`, thunk |
+| 10 | `10-signals` | Reactive signals: dependency tracking, `batch`, glitch-free diamonds, cleanup |
 
 ### Day 2 — `02-js-async` (plain JS)
 | # | Exercise | Tests you on |
