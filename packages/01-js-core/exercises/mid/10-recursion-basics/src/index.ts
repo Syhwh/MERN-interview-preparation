@@ -17,26 +17,25 @@ export function factorial(n: number): number {
  * The n-th Fibonacci number (fib(0) === 0, fib(1) === 1). Must handle n up to ~50 fast.
  * Negative n → RangeError.
  */
-export function fib(n: number, cache = new Map<number, number>()): number {
+export function fib(n: number,): number {
   if (!Number.isInteger(n) || n < 0) {
     throw new RangeError("n must be a non-negative integer")
   }
-  if (cache.has(n)) {
-    return cache.get(n)!
-  }
-  if (n === 0) {
-    cache.set(n, 0)
-    return 0
-  }
-  if (n === 1) {
-    cache.set(n, 1)
-    return 1
+  const cache = new Map<number, number>()
+  function calculate(num: number): number {
+    if (cache.has(num)) {
+      return cache.get(num)!
+    }
+    if (num === 0) return 0;
+    if (num === 1) return 1;
+
+    const results = calculate(num - 1) + calculate(num - 2)
+    cache.set(num, results)
+    return results
+
   }
 
-  const result = fib(n - 1, cache) + fib(n - 2, cache)
-  cache.set(n, result)
-
-  return result
+  return calculate(n)
 }
 
 /** Sum of every number found in an arbitrarily nested array. Non-numbers and NaN ignored. */
@@ -44,7 +43,7 @@ export function deepSum(nested: unknown[]): number {
   return nested.reduce<number>((sum, element) => {
     if (Array.isArray(element)) {
       return sum + deepSum(element)
-    } else if (typeof element === "number" && !Number.isNaN(element)) {
+    } else if (typeof element === "number" && Number.isFinite(element)) {
       return sum + element
     }
     return sum
