@@ -108,11 +108,40 @@ choices, error semantics, complexity awareness, idiomatic constructs to reach fo
 
 ## Test conventions
 
-- Two top-level `describe` blocks: `normal cases` and `edge cases`.
 - Test behavior, not implementation details (no spying on internals of the stub).
 - Async/timer exercises use `vi.useFakeTimers()` — no real waiting, no flaky sleeps.
 - Every edge case listed in the README has at least one test.
 - Tests must **fail on the stub** (Not implemented) and **pass on the solution**.
+
+## Senior test standard (js-core & js-async)
+
+Suites here evaluate a *senior* implementation, not just "does it run." Organize each
+function's tests into these layers (`describe` blocks), applying the ones that fit —
+`packages/01-js-core/exercises/mid/10-recursion-basics/` is the reference exemplar.
+
+1. **Correctness** — base cases, *several* representative/consecutive values (never one
+   lucky value), larger values within the exact range.
+2. **Defined behavior for tricky inputs** — pin the previously-undefined cases in the
+   README, then test them: non-integer, negative, `NaN`, `±Infinity`, empty, sparse
+   arrays (holes), mixed types, unicode.
+3. **Input validation** — throws the *right error type* where the contract says so.
+4. **Purity** — pass inputs through `deepFreeze` (from `#test-helpers`) so any mutation
+   throws; optionally snapshot-compare with `expectNoMutation`.
+5. **Determinism** — `expectDeterministic(fn, ...args)` — catches leaked/corrupt state
+   (e.g. a memo cache that breaks across calls).
+6. **Complexity / performance** — *CI-safe*: assert results on inputs only feasible **with**
+   the required optimization (e.g. `fib(70)` — a naive O(2ⁿ) answer times out). No
+   wall-clock budgets. Apply only where a real optimization dimension exists.
+7. **Anti-pattern traps** — catch "works-for-the-sample" solutions, but only for
+   **unambiguous** behaviors (traversal order, deep recursion, `NaN` handling). Do NOT
+   hard-lock genuine design choices (e.g. returning references vs clones): test by content
+   and let the evaluator flag the quality concern instead.
+
+Helpers live in `tooling/test-helpers.mjs`, imported via the `#test-helpers` alias
+(configured in the js-core and js-async Vitest configs): `deepFreeze`,
+`expectDeterministic`, `expectNoMutation`. Tightening tests may require **minimal,
+contract-driven** edits to `solution/index.js` (to stay green *and* be exemplary) and to
+the README (to pin behavior); flag any change to the reference's actual behavior.
 
 ## Solution conventions
 
