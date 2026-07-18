@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import { deepFreeze } from '#test-helpers'
 import { EventEmitter } from '../src/index.js'
 
-describe('EventEmitter — normal cases', () => {
+describe('EventEmitter — correctness', () => {
   it('calls a registered listener with the emitted args and returns true', () => {
     const bus = new EventEmitter()
     const fn = vi.fn()
@@ -19,6 +20,16 @@ describe('EventEmitter — normal cases', () => {
     bus.on('e', () => order.push('third'))
     bus.emit('e')
     expect(order).toEqual(['first', 'second', 'third'])
+  })
+
+  it('interleaves on() and once() in a single registration order', () => {
+    const bus = new EventEmitter()
+    const order = []
+    bus.on('e', () => order.push('on1'))
+    bus.once('e', () => order.push('once'))
+    bus.on('e', () => order.push('on2'))
+    bus.emit('e')
+    expect(order).toEqual(['on1', 'once', 'on2'])
   })
 
   it('emit returns false when there are no listeners', () => {
@@ -69,7 +80,7 @@ describe('EventEmitter — normal cases', () => {
   })
 })
 
-describe('EventEmitter — edge cases', () => {
+describe('EventEmitter — once() semantics', () => {
   it('once() fires exactly once, then drops to zero listeners', () => {
     const bus = new EventEmitter()
     const fn = vi.fn()
@@ -92,6 +103,40 @@ describe('EventEmitter — edge cases', () => {
     expect(fn).not.toHaveBeenCalled()
   })
 
+  it('a once() unsubscribe stays idempotent after the listener has fired', () => {
+    const bus = new EventEmitter()
+    const fn = vi.fn()
+    const off = bus.once('e', fn)
+    bus.emit('e') // fires and self-removes
+    expect(bus.listenerCount('e')).toBe(0)
+    expect(() => off()).not.toThrow() // calling unsubscribe after the fact is a no-op
+    expect(bus.listenerCount('e')).toBe(0)
+  })
+
+  it('a once() listener that re-emits its own event fires exactly once', () => {
+    const bus = new EventEmitter()
+    const fn = vi.fn(() => {
+      if (fn.mock.calls.length < 5) bus.emit('e') // would loop if not removed first
+    })
+    bus.once('e', fn)
+    bus.emit('e')
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('a once() listener that throws is still removed (fires at most once even on error)', () => {
+    const bus = new EventEmitter()
+    const fn = vi.fn(() => {
+      throw new Error('boom')
+    })
+    bus.once('e', fn)
+    expect(() => bus.emit('e')).toThrow('boom')
+    expect(bus.listenerCount('e')).toBe(0)
+    expect(bus.emit('e')).toBe(false) // nothing left to call
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('EventEmitter — off() & unsubscribe discipline', () => {
   it('off() removes only one of two identical registrations', () => {
     const bus = new EventEmitter()
     const fn = vi.fn()
@@ -116,29 +161,48 @@ describe('EventEmitter — edge cases', () => {
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
-  it('off() on a never-registered listener is a harmless no-op', () => {
+  it('off() on a never-registered listener is a harmless no-op returning this', () => {
     const bus = new EventEmitter()
     expect(() => bus.off('e', () => {})).not.toThrow()
     expect(bus.off('e', () => {})).toBe(bus) // returns this for chaining
   })
+})
 
-  it('a once() listener that re-emits its own event fires exactly once', () => {
+describe('EventEmitter — dispatch integrity during emit', () => {
+  it('a listener added during emit runs on the NEXT emit, not the in-progress one', () => {
     const bus = new EventEmitter()
-    const fn = vi.fn(() => {
-      if (fn.mock.calls.length < 5) bus.emit('e') // would loop if not removed first
+    const late = vi.fn()
+    let added = false
+    bus.on('e', () => {
+      if (!added) {
+        added = true
+        bus.on('e', late)
+      }
     })
-    bus.once('e', fn)
+    bus.emit('e')
+    expect(late).not.toHaveBeenCalled() // snapshot per emit — not seen this round
+    bus.emit('e')
+    expect(late).toHaveBeenCalledTimes(1)
+  })
+
+  it('a listener that unsubscribes itself during emit stops receiving later events', () => {
+    const bus = new EventEmitter()
+    const fn = vi.fn(() => off())
+    const off = bus.on('e', fn)
+    bus.emit('e') // fires once, then removes itself
     bus.emit('e')
     expect(fn).toHaveBeenCalledTimes(1)
   })
+})
 
-  it('removeAllListeners(event) clears only that event', () => {
+describe('EventEmitter — removeAllListeners()', () => {
+  it('removeAllListeners(event) clears only that event and returns this', () => {
     const bus = new EventEmitter()
     const a = vi.fn()
     const b = vi.fn()
     bus.on('a', a)
     bus.on('b', b)
-    bus.removeAllListeners('a')
+    expect(bus.removeAllListeners('a')).toBe(bus)
     expect(bus.listenerCount('a')).toBe(0)
     expect(bus.listenerCount('b')).toBe(1)
     bus.emit('b')
@@ -154,11 +218,24 @@ describe('EventEmitter — edge cases', () => {
     expect(bus.listenerCount('b')).toBe(0)
     expect(bus.emit('a')).toBe(false)
   })
+})
 
+describe('EventEmitter — validation & purity', () => {
   it('throws a TypeError when the listener is not a function', () => {
     const bus = new EventEmitter()
     expect(() => bus.on('e', 123)).toThrow(TypeError)
     expect(() => bus.once('e', null)).toThrow(TypeError)
     expect(() => bus.off('e', 'nope')).toThrow(TypeError)
+  })
+
+  it('forwards an emitted payload by reference without mutating it', () => {
+    const bus = new EventEmitter()
+    const payload = deepFreeze({ n: 1 })
+    let received
+    bus.on('e', (p) => {
+      received = p
+    })
+    expect(() => bus.emit('e', payload)).not.toThrow()
+    expect(received).toBe(payload) // same reference, unchanged
   })
 })

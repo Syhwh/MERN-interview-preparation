@@ -31,6 +31,24 @@ enumerable properties only** — inherited prototype properties are ignored.
 - Own-properties only: inherited keys are never picked, merged, or mapped.
 - Empty inputs (`{}`, empty key list, zero merge args) behave sensibly.
 
+### Defined behavior for tricky inputs (pinned)
+
+- **`pick`** copies a key whose own value is `undefined` (own-ness, not truthiness, decides
+  inclusion): `pick({ a: undefined }, ['a'])` → `{ a: undefined }` with `'a'` present.
+  Duplicate keys in the list are harmless (copied once). Inherited keys are never picked.
+- **`omit`** keeps every own enumerable key not in the drop list, including own keys whose
+  value is `undefined`. Inherited keys are never present in the output.
+- **`shallowMerge`** returns a brand-new object (never one of the inputs), copying **own
+  enumerable** properties only. A later object's **explicit `undefined`** overrides an
+  earlier value (`shallowMerge({ a: 1 }, { a: undefined })` → `{ a: undefined }`). `null` /
+  `undefined` *arguments* are skipped entirely; zero args → `{}`.
+- **`getPath`** returns the `fallback` only when an **intermediate** segment is nullish or
+  the **terminal** value is `undefined`. A terminal `null`, `0`, `false`, or `''` is a real
+  value and is returned as-is. Reading through a primitive (e.g. `getPath({ a: 5 }, 'a.b')`)
+  yields the `fallback`, not a throw.
+- **`mapValues`** preserves key insertion order and maps **own enumerable** keys only;
+  `fn` receives `(value, key)`.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

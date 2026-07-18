@@ -6,6 +6,7 @@
 
 /**
  * The inclusive integer array from `from` to `to`, ascending or descending.
+ * A non-integer bound throws a RangeError (it would otherwise recurse forever).
  *
  * @param {number} from - Start value (inclusive).
  * @param {number} to - End value (inclusive).
@@ -30,6 +31,7 @@ export function numberToWords(n) {
 
 /**
  * A left-aligned number pyramid: n strings where row i is the digits 1..i.
+ * n <= 0 yields []; a non-integer n throws a RangeError.
  *
  * @param {number} n - The number of rows.
  * @returns {string[]}

@@ -19,6 +19,10 @@ Build a lazy `NumberRange` and two helpers that work on **any** iterable.
    (`end` is exclusive). It implements `[Symbol.iterator]()` so it works in `for...of`,
    spread, destructuring, and `Array.from`. Iteration is **lazy** — it does not
    materialize an array internally.
+   - **`step` must be non-zero**: `step === 0` throws a `RangeError` at construction (a
+     zero step would iterate forever). `step` may be fractional (`0.25`).
+   - A **negative `step`** counts *downward*, still with an exclusive `end`
+     (`new NumberRange(5, 0, -1)` → `5, 4, 3, 2, 1`).
 2. `take(iterable, n)` — consumes at most the first `n` values of any iterable and returns
    them as an array. It must stop after `n` values without consuming the rest (so it works
    on effectively-infinite iterables).
@@ -31,8 +35,9 @@ Build a lazy `NumberRange` and two helpers that work on **any** iterable.
 - `step > 1` skips correctly (`new NumberRange(0, 10, 3)` → `0, 3, 6, 9`).
 - `take` on an effectively-infinite range (`new NumberRange(0, 1e9)`) returns exactly `n`
   values and stops — it does not hang or allocate a billion entries.
-- `take(iterable, 0)` returns `[]`; `take` with `n` larger than the sequence returns the
-  whole sequence.
+- `take(iterable, 0)` (or any `n <= 0`) returns `[]`; `take` with `n` larger than the
+  sequence returns the whole sequence.
+- `new NumberRange(0, 5, 0)` throws a `RangeError`; a negative step iterates downward.
 - A `NumberRange` is re-iterable: iterating it twice yields the same values both times.
 
 ## Constraints

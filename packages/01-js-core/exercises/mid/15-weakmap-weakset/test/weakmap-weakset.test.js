@@ -1,97 +1,208 @@
 import { describe, expect, it, vi } from 'vitest'
+import { deepFreeze } from '#test-helpers'
 import {
   createPrivateStore,
   createVisitedTracker,
   memoizeByObject,
 } from '../src/index.js'
 
-describe('weakmap-weakset — normal cases', () => {
-  it('private store associates data with an object', () => {
-    const store = createPrivateStore()
-    const obj = { id: 1 }
-    store.set(obj, { token: 'abc' })
-    expect(store.has(obj)).toBe(true)
-    expect(store.get(obj)).toEqual({ token: 'abc' })
+describe('createPrivateStore', () => {
+  describe('correctness', () => {
+    it('associates data with an object and reports presence', () => {
+      const store = createPrivateStore()
+      const obj = { id: 1 }
+      expect(store.has(obj)).toBe(false)
+      store.set(obj, { token: 'abc' })
+      expect(store.has(obj)).toBe(true)
+      expect(store.get(obj)).toEqual({ token: 'abc' })
+    })
+
+    it('get/has on an unstored object return undefined/false', () => {
+      const store = createPrivateStore()
+      expect(store.get({})).toBeUndefined()
+      expect(store.has({})).toBe(false)
+    })
+
+    it('overwriting a key replaces its data', () => {
+      const store = createPrivateStore()
+      const obj = {}
+      store.set(obj, 'first')
+      store.set(obj, 'second')
+      expect(store.get(obj)).toBe('second')
+    })
   })
 
-  it('private store keeps distinct objects independent', () => {
-    const store = createPrivateStore()
-    const a = { id: 1 }
-    const b = { id: 1 }
-    store.set(a, 'data-a')
-    store.set(b, 'data-b')
-    expect(store.get(a)).toBe('data-a')
-    expect(store.get(b)).toBe('data-b')
-    expect(store.has({ id: 1 })).toBe(false)
+  describe('defined behavior for tricky keys', () => {
+    it('keeps distinct objects independent (identity, not structure)', () => {
+      const store = createPrivateStore()
+      const a = { id: 1 }
+      const b = { id: 1 }
+      store.set(a, 'data-a')
+      store.set(b, 'data-b')
+      expect(store.get(a)).toBe('data-a')
+      expect(store.get(b)).toBe('data-b')
+      expect(store.has({ id: 1 })).toBe(false)
+    })
+
+    it('accepts functions and arrays as keys (they are objects)', () => {
+      const store = createPrivateStore()
+      const fnKey = () => {}
+      const arrKey = []
+      store.set(fnKey, 'fn-data')
+      store.set(arrKey, 'arr-data')
+      expect(store.get(fnKey)).toBe('fn-data')
+      expect(store.get(arrKey)).toBe('arr-data')
+    })
+
+    it('stores a falsy payload faithfully', () => {
+      const store = createPrivateStore()
+      const obj = {}
+      store.set(obj, undefined)
+      expect(store.has(obj)).toBe(true)
+      expect(store.get(obj)).toBeUndefined()
+    })
   })
 
-  it('memoizeByObject caches per object identity', () => {
-    const fn = vi.fn((obj) => obj.id * 2)
-    const memoized = memoizeByObject(fn)
-    const obj = { id: 5 }
-    expect(memoized(obj)).toBe(10)
-    expect(memoized(obj)).toBe(10)
-    expect(fn).toHaveBeenCalledTimes(1)
-  })
-
-  it('memoizeByObject computes separately for distinct objects', () => {
-    const fn = vi.fn((obj) => obj.id * 2)
-    const memoized = memoizeByObject(fn)
-    expect(memoized({ id: 1 })).toBe(2)
-    expect(memoized({ id: 2 })).toBe(4)
-    expect(fn).toHaveBeenCalledTimes(2)
-  })
-
-  it('visited tracker records and reports objects', () => {
-    const tracker = createVisitedTracker()
-    const node = {}
-    expect(tracker.wasVisited(node)).toBe(false)
-    tracker.markVisited(node)
-    expect(tracker.wasVisited(node)).toBe(true)
-    expect(tracker.wasVisited({})).toBe(false)
+  describe('input validation', () => {
+    it('rejects primitive keys with a TypeError on every method', () => {
+      const store = createPrivateStore()
+      for (const bad of [1, 'str', true, null, undefined, Symbol('s'), 10n]) {
+        expect(() => store.set(bad, 'x')).toThrow(TypeError)
+        expect(() => store.get(bad)).toThrow(TypeError)
+        expect(() => store.has(bad)).toThrow(TypeError)
+      }
+    })
   })
 })
 
-describe('weakmap-weakset — edge cases', () => {
-  it('get/has on an unknown object return undefined/false', () => {
-    const store = createPrivateStore()
-    expect(store.get({})).toBeUndefined()
-    expect(store.has({})).toBe(false)
+describe('memoizeByObject', () => {
+  describe('correctness', () => {
+    it('caches per object identity — fn runs once per object', () => {
+      const fn = vi.fn((obj) => obj.id * 2)
+      const memoized = memoizeByObject(fn)
+      const obj = { id: 5 }
+      expect(memoized(obj)).toBe(10)
+      expect(memoized(obj)).toBe(10)
+      expect(fn).toHaveBeenCalledTimes(1)
+    })
+
+    it('computes separately for distinct objects', () => {
+      const fn = vi.fn((obj) => obj.id * 2)
+      const memoized = memoizeByObject(fn)
+      expect(memoized({ id: 1 })).toBe(2)
+      expect(memoized({ id: 2 })).toBe(4)
+      expect(fn).toHaveBeenCalledTimes(2)
+    })
   })
 
-  it('memoizeByObject treats a cached undefined result as a hit', () => {
-    const fn = vi.fn(() => undefined)
-    const memoized = memoizeByObject(fn)
+  describe('anti-pattern trap: falsy results must still be cache hits', () => {
+    it.each([
+      ['undefined', undefined],
+      ['null', null],
+      ['zero', 0],
+      ['false', false],
+      ['empty string', ''],
+      ['NaN', Number.NaN],
+    ])('treats a cached %s result as a hit (uses has, not truthiness)', (_label, value) => {
+      const fn = vi.fn(() => value)
+      const memoized = memoizeByObject(fn)
+      const obj = {}
+      const first = memoized(obj)
+      const second = memoized(obj)
+      expect(second).toBe(first)
+      expect(fn).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('input validation', () => {
+    it('rejects primitive arguments with a TypeError', () => {
+      const memoized = memoizeByObject((x) => x)
+      for (const bad of [42, 'str', true, null, undefined, Symbol('s'), 10n]) {
+        expect(() => memoized(bad)).toThrow(TypeError)
+      }
+    })
+  })
+
+  describe('purity', () => {
+    it('does not mutate the object argument (frozen argument still memoizes)', () => {
+      const fn = vi.fn((obj) => obj.id * 3)
+      const memoized = memoizeByObject(fn)
+      const obj = deepFreeze({ id: 4 })
+      expect(memoized(obj)).toBe(12)
+      expect(memoized(obj)).toBe(12)
+      expect(fn).toHaveBeenCalledTimes(1)
+    })
+  })
+})
+
+describe('createVisitedTracker', () => {
+  describe('correctness', () => {
+    it('records and reports objects by identity', () => {
+      const tracker = createVisitedTracker()
+      const node = {}
+      expect(tracker.wasVisited(node)).toBe(false)
+      tracker.markVisited(node)
+      expect(tracker.wasVisited(node)).toBe(true)
+      expect(tracker.wasVisited({})).toBe(false)
+    })
+
+    it('marking the same object twice is idempotent', () => {
+      const tracker = createVisitedTracker()
+      const node = {}
+      tracker.markVisited(node)
+      tracker.markVisited(node)
+      expect(tracker.wasVisited(node)).toBe(true)
+    })
+  })
+
+  describe('input validation', () => {
+    it('rejects primitive arguments with a TypeError', () => {
+      const tracker = createVisitedTracker()
+      for (const bad of [0, 'x', true, null, undefined, Symbol('s'), 10n]) {
+        expect(() => tracker.markVisited(bad)).toThrow(TypeError)
+        expect(() => tracker.wasVisited(bad)).toThrow(TypeError)
+      }
+    })
+  })
+})
+
+describe('encapsulation & independent-instance state', () => {
+  it('the backing weak collection is not exposed on the returned API', () => {
+    const store = createPrivateStore()
+    expect(Object.keys(store).sort()).toEqual(['get', 'has', 'set'])
+    for (const value of Object.values(store)) {
+      expect(value).not.toBeInstanceOf(WeakMap)
+      expect(value).not.toBeInstanceOf(WeakSet)
+    }
+  })
+
+  it('two private stores hold independent state', () => {
+    const a = createPrivateStore()
+    const b = createPrivateStore()
     const obj = {}
-    expect(memoized(obj)).toBeUndefined()
-    expect(memoized(obj)).toBeUndefined()
-    expect(fn).toHaveBeenCalledTimes(1)
+    a.set(obj, 'in-a')
+    expect(a.has(obj)).toBe(true)
+    expect(b.has(obj)).toBe(false)
   })
 
-  it('functions are valid object keys', () => {
-    const store = createPrivateStore()
-    const key = () => {}
-    store.set(key, 'fn-data')
-    expect(store.get(key)).toBe('fn-data')
+  it('two memoizers hold independent caches', () => {
+    const fnA = vi.fn(() => 'A')
+    const fnB = vi.fn(() => 'B')
+    const memoA = memoizeByObject(fnA)
+    const memoB = memoizeByObject(fnB)
+    const obj = {}
+    expect(memoA(obj)).toBe('A')
+    expect(memoB(obj)).toBe('B')
+    expect(fnA).toHaveBeenCalledTimes(1)
+    expect(fnB).toHaveBeenCalledTimes(1)
   })
 
-  it('private store rejects primitive keys with a TypeError', () => {
-    const store = createPrivateStore()
-    expect(() => store.set(1, 'x')).toThrow(TypeError)
-    expect(() => store.get('str')).toThrow(TypeError)
-    expect(() => store.has(null)).toThrow(TypeError)
-    expect(() => store.set(undefined, 'x')).toThrow(TypeError)
-  })
-
-  it('memoizeByObject rejects primitive arguments with a TypeError', () => {
-    const memoized = memoizeByObject((x) => x)
-    expect(() => memoized(42)).toThrow(TypeError)
-    expect(() => memoized(null)).toThrow(TypeError)
-  })
-
-  it('visited tracker rejects primitive arguments with a TypeError', () => {
-    const tracker = createVisitedTracker()
-    expect(() => tracker.markVisited('x')).toThrow(TypeError)
-    expect(() => tracker.wasVisited(0)).toThrow(TypeError)
+  it('two trackers hold independent visited sets', () => {
+    const a = createVisitedTracker()
+    const b = createVisitedTracker()
+    const node = {}
+    a.markVisited(node)
+    expect(a.wasVisited(node)).toBe(true)
+    expect(b.wasVisited(node)).toBe(false)
   })
 })

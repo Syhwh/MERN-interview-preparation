@@ -56,6 +56,8 @@ const outcomes = await asyncPoolSettled(5, userIds, (id, index) => fetchUser(id)
 - A worker that throws **synchronously** behaves like a rejection
 - `limit: 0`, negative, fractional, or non-numeric → synchronous `TypeError`
 - `asyncPoolSettled` records failures and keeps going, still bounded
+- A worker returning a plain thenable (`{ then }`) is coerced like a promise
+- The input iterable is **never mutated** — it is only pulled through its iterator
 
 ## Constraints
 

@@ -39,8 +39,11 @@ Every generator here replaces a loop with a recursive "do one, recurse on the re
   functions cover 42 and 42 billion; a flat approach would balloon with every new scale.
 - **Direction from the sign in `range`.** Computing `step` once avoids two near-identical
   recursive branches and makes `range(n, n)` the natural single base case.
-- **Validation.** `numberToWords` rejects non-integers with `RangeError` up front, so `2.5`
-  or `NaN` fails loudly instead of recursing into `Math.floor` nonsense.
+- **Validation.** All three reject non-integers up front with a `RangeError`.
+  `numberToWords` would otherwise recurse into `Math.floor` nonsense on `2.5`/`NaN`; more
+  importantly, `range` and `pyramid` on a fractional bound *never reach their base case*
+  (`from === to`, `n <= 0`) and recurse until the stack overflows. The guard converts a
+  cryptic, slow `Maximum call stack size exceeded` into a fast, meaningful error.
 
 ## Complexity
 

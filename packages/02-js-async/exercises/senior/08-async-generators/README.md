@@ -65,6 +65,10 @@ themselves lazy — they do no work until iterated.
 - `merge` error path: a throwing source causes `return()` on the siblings before the
   rejection surfaces (assert cleanup ran)
 - Breaking out of any combinator propagates `return()` to the source(s)
+- `merge()` with no sources (and `merge` of all-empty sources) completes immediately,
+  yielding nothing
+- `takeAsync(source, n)` with `n <= 0` — including negative `n` — yields nothing and still
+  calls the source's `return()`
 
 ## Constraints
 

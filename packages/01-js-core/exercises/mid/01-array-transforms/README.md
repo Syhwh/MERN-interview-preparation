@@ -30,6 +30,25 @@ Implement five pure functions. None of them may mutate their input.
 - `sortByKey` is **stable**: equal keys keep their original relative order.
 - `sortByKey` does not mutate the input array.
 
+### Defined behavior for tricky inputs (pinned)
+
+- **`sumBy`** projects with `fn` and adds the results as-is. If `fn` ever returns `NaN`,
+  the sum is `NaN` (no silent skipping); it never coerces strings.
+- **`maxBy`** compares projections with `>`, so a `NaN` projection **never wins**. If the
+  best-so-far is `NaN` (e.g. the first element projects to `NaN`) it is only displaced by a
+  later element whose projection compares greater — which `NaN` never does. A single-element
+  array returns that element. Ties always keep the **first** element.
+- **`countBy`** keys are exactly `String(fn(element))`: `true`→`'true'`, `false`→`'false'`,
+  `null`→`'null'`, `undefined`→`'undefined'`, `1.5`→`'1.5'`, `NaN`→`'NaN'`, and any object
+  →`'[object Object]'`. Whether the returned map is a plain `{}` or an `Object.create(null)`
+  is a deliberate candidate choice (both are accepted; the evaluator scores the reasoning).
+- **`pluck`** yields `undefined` for any element missing `key`; it always returns a **new**
+  array (never the input).
+- **`sortByKey`** compares keys with `<` / `>`. Two elements whose keys are mutually
+  non-`<`/`>` (equal keys, or `undefined` keys) compare equal and keep their original order
+  — in **both** `'asc'` and `'desc'`. `'desc'` flips the comparator **sign**; it must not be
+  implemented as sort-then-`reverse`, which would scramble equal-key runs.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

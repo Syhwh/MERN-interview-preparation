@@ -47,6 +47,9 @@ bus.emit('message', 'bye')   // → false (nobody listening)
 - The unsubscribe function is **idempotent** — a second call must not remove a surviving
   duplicate registration.
 - Listeners fire in **registration order**.
+- A listener added during an `emit` runs on the **next** `emit`, not the in-progress
+  dispatch (listeners are snapshotted per emit, so mutating the list mid-dispatch is safe).
+- A `once` listener that throws is still removed — it fires **at most once**, even on error.
 - `emit` on an event with no listeners returns `false`.
 - `removeAllListeners('a')` clears only `'a'`; `removeAllListeners()` clears everything.
 - A `once` listener that re-emits its own event fires exactly once (no infinite loop).

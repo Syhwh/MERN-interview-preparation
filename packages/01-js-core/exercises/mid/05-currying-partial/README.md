@@ -31,6 +31,21 @@ Implement three helpers that transform how a function receives its arguments.
 - `curry`: extra arguments beyond the arity are handled (the function still resolves).
 - `partial` / `partialRight` with **zero** preset args behave like the original function.
 
+### Defined behavior for tricky inputs (pinned)
+
+- **`curry` reads arity from `fn.length`**, which excludes default-valued and rest
+  parameters. `curry((a, b, c = 5) => a + b + c)` resolves after **two** args
+  (`curried(1)(2)` → `8`); `curry((a, ...rest) => …)` resolves after **one** arg and any
+  extras in that call flow into `rest`.
+- **Arity 0 invokes immediately**: `curry(() => 42)` returns `42`, not a function.
+- **Extra arguments are forwarded** to `fn` on the resolving call — they are not dropped by
+  the curry machinery (`fn` itself decides whether to use them).
+- **Intermediate partials are reusable and independent**: re-invoking a saved partial
+  (`const a = curried(1); a(2)(3)` twice) yields the same result each time, and two branches
+  off the same partial never share an accumulator.
+- **`partialRight` ordering**: later-supplied args come first, then the presets in their
+  original left-to-right order (`partialRight(f, 'y', 'z')('x')` → `f('x', 'y', 'z')`).
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

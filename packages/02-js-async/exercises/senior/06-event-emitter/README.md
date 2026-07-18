@@ -74,6 +74,8 @@ off()                          // unsubscribe
 - `emit` with no args → listeners called with zero arguments
 - Symbol event keys work and are distinct from string keys
 - Empty-entry cleanup: removing the last listener removes the event from `eventNames()`
+- `removeAllListeners(event)` called *during* an emit does not stop the in-flight snapshot
+  (already-snapshotted listeners still run) but clears the event for future emits
 
 ## Constraints
 

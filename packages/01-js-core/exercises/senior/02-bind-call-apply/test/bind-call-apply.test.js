@@ -1,27 +1,42 @@
 import { describe, expect, it, vi } from 'vitest'
+import { deepFreeze, expectDeterministic } from '#test-helpers'
 import { myApply, myBind, myCall } from '../src/index.js'
 
 function greet(greeting, punct) {
   return `${greeting}, ${this.name}${punct}`
 }
 
-describe('bind-call-apply — normal cases', () => {
-  it('myCall invokes with the given this and arguments', () => {
+// ---------------------------------------------------------------------------
+// Layer 1 — Correctness
+// ---------------------------------------------------------------------------
+describe('myCall — correctness', () => {
+  it('invokes with the given this and arguments, returning fn’s value', () => {
     expect(myCall(greet, { name: 'Ada' }, 'Hello', '!')).toBe('Hello, Ada!')
   })
 
-  it('myCall forwards the return value and works with zero extra args', () => {
+  it('works with zero extra args and forwards the return value', () => {
     const whoami = function () {
       return this.id
     }
     expect(myCall(whoami, { id: 7 })).toBe(7)
   })
 
-  it('myApply spreads an arguments array', () => {
+  it('passes several distinct argument lists through faithfully', () => {
+    const sum = function (...xs) {
+      return xs.reduce((a, b) => a + b, this.base)
+    }
+    expect(myCall(sum, { base: 0 }, 1, 2, 3)).toBe(6)
+    expect(myCall(sum, { base: 10 }, 4, 5)).toBe(19)
+    expect(myCall(sum, { base: -1 })).toBe(-1)
+  })
+})
+
+describe('myApply — correctness', () => {
+  it('spreads an arguments array', () => {
     expect(myApply(greet, { name: 'Alan' }, ['Hi', '?'])).toBe('Hi, Alan?')
   })
 
-  it('myApply treats null/undefined argsArray as zero arguments', () => {
+  it('treats null/undefined/missing argsArray as zero arguments', () => {
     const count = function (...args) {
       return args.length
     }
@@ -30,18 +45,34 @@ describe('bind-call-apply — normal cases', () => {
     expect(myApply(count, {})).toBe(0)
   })
 
-  it('myBind fixes the this value', () => {
+  it('accepts an array-like argsArray ({ length, 0, 1, … })', () => {
+    const join = function (...args) {
+      return args.join('+')
+    }
+    expect(myApply(join, null, { length: 2, 0: 'a', 1: 'b' })).toBe('a+b')
+    // A length beyond present indices fills the gaps with undefined, like native.
+    expect(myApply(join, null, { length: 3, 0: 'a', 2: 'c' })).toBe('a++c')
+  })
+})
+
+describe('myBind — correctness', () => {
+  it('fixes the this value', () => {
     const bound = myBind(greet, { name: 'Grace' })
     expect(bound('Hey', '.')).toBe('Hey, Grace.')
   })
 
-  it('myBind supports partial application; later args are appended', () => {
+  it('supports partial application; later args append after bound ones', () => {
     const bound = myBind(greet, { name: 'Grace' }, 'Hey')
     expect(bound('...')).toBe('Hey, Grace...')
 
-    const join = myBind(function (...args) {
-      return args.join('-')
-    }, null, 'a', 'b')
+    const join = myBind(
+      function (...args) {
+        return args.join('-')
+      },
+      null,
+      'a',
+      'b',
+    )
     expect(join('c', 'd')).toBe('a-b-c-d')
   })
 
@@ -52,36 +83,85 @@ describe('bind-call-apply — normal cases', () => {
     const bound = myBind(fn, { base: 10 })
     expect(bound(1)).toEqual([10, 1])
     expect(bound(2)).toEqual([10, 2])
-    expect(fn).toHaveBeenCalledTimes(2)
+    expect(bound(3)).toEqual([10, 3])
+    expect(fn).toHaveBeenCalledTimes(3)
   })
 })
 
-describe('bind-call-apply — edge cases', () => {
-  it('null and undefined thisArg become globalThis', () => {
+// ---------------------------------------------------------------------------
+// Layer 2 — Defined behavior for tricky receivers (coercion / boxing)
+// ---------------------------------------------------------------------------
+describe('receiver coercion', () => {
+  it('null and undefined thisArg become globalThis for all three', () => {
     const self = function () {
       return this
     }
     expect(myCall(self, null)).toBe(globalThis)
     expect(myCall(self, undefined)).toBe(globalThis)
     expect(myApply(self, null, [])).toBe(globalThis)
+    expect(myApply(self, undefined, [])).toBe(globalThis)
     expect(myBind(self, null)()).toBe(globalThis)
+    expect(myBind(self, undefined)()).toBe(globalThis)
   })
 
   it('a primitive number thisArg is boxed into a Number wrapper', () => {
     const inspect = function () {
-      return { type: typeof this, isNumber: this instanceof Number, value: this.valueOf() }
+      return {
+        type: typeof this,
+        isNumber: this instanceof Number,
+        value: this.valueOf(),
+      }
     }
-    expect(myCall(inspect, 42)).toEqual({ type: 'object', isNumber: true, value: 42 })
+    expect(myCall(inspect, 42)).toEqual({
+      type: 'object',
+      isNumber: true,
+      value: 42,
+    })
   })
 
   it('a primitive string thisArg is boxed into a String wrapper', () => {
     const inspect = function () {
-      return { isString: this instanceof String, value: this.valueOf(), len: this.length }
+      return {
+        isString: this instanceof String,
+        value: this.valueOf(),
+        len: this.length,
+      }
     }
-    expect(myCall(inspect, 'abc')).toEqual({ isString: true, value: 'abc', len: 3 })
+    expect(myCall(inspect, 'abc')).toEqual({
+      isString: true,
+      value: 'abc',
+      len: 3,
+    })
   })
 
-  it('leaves the receiver exactly as it found it (string and symbol keys)', () => {
+  it('boolean, bigint and symbol primitives are boxed to their wrappers', () => {
+    const kind = function () {
+      return { type: typeof this, proto: Object.getPrototypeOf(this) }
+    }
+    expect(myCall(kind, true).type).toBe('object')
+    expect(myCall(kind, true).proto).toBe(Boolean.prototype)
+    expect(myCall(kind, 10n).proto).toBe(BigInt.prototype)
+    const sym = Symbol('s')
+    const recover = function () {
+      return this.valueOf()
+    }
+    expect(myCall(recover, sym)).toBe(sym)
+  })
+
+  it('an object thisArg is passed through unchanged (same reference)', () => {
+    const obj = { name: 'x' }
+    const identity = function () {
+      return this
+    }
+    expect(myCall(identity, obj)).toBe(obj)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Layer 3 — Purity of the receiver (no leftover temp property)
+// ---------------------------------------------------------------------------
+describe('receiver hygiene', () => {
+  it('leaves the receiver byte-identical (string AND symbol own keys)', () => {
     const existing = Symbol('existing')
     const obj = { name: 'x', [existing]: 1 }
     const before = Reflect.ownKeys(obj)
@@ -105,6 +185,22 @@ describe('bind-call-apply — edge cases', () => {
     expect(obj[existing]).toBe('still here')
   })
 
+  it('the temp property is invisible to enumeration inside fn', () => {
+    // A senior answer defines the temp key non-enumerable, so the function
+    // never sees an extra own key while enumerating its own `this`.
+    const obj = { a: 1, b: 2 }
+    const keysSeen = myCall(function () {
+      return Object.keys(this)
+    }, obj)
+    expect(keysSeen).toEqual(['a', 'b'])
+    // Spread only copies enumerable own props — the temp key must not leak in.
+    const spread = myCall(function () {
+      return { ...this }
+    }, obj)
+    expect(spread).toEqual({ a: 1, b: 2 })
+    expect(Reflect.ownKeys(spread)).toEqual(['a', 'b'])
+  })
+
   it('cleans up the temporary property even when fn throws', () => {
     const obj = { safe: true }
     const before = Reflect.ownKeys(obj)
@@ -115,20 +211,43 @@ describe('bind-call-apply — edge cases', () => {
     ).toThrow('boom')
     expect(Reflect.ownKeys(obj)).toEqual(before)
 
-    expect(() => myApply(function () {
-      throw new Error('boom')
-    }, obj, [])).toThrow('boom')
+    expect(() =>
+      myApply(
+        function () {
+          throw new Error('boom')
+        },
+        obj,
+        [],
+      ),
+    ).toThrow('boom')
     expect(Reflect.ownKeys(obj)).toEqual(before)
   })
+})
 
-  it('myApply accepts an array-like argsArray', () => {
-    const argsLike = { length: 2, 0: 'a', 1: 'b' }
-    const join = function (...args) {
-      return args.join('+')
+// ---------------------------------------------------------------------------
+// Layer 4 — Determinism (bound function is stateless across invocations)
+// ---------------------------------------------------------------------------
+describe('determinism', () => {
+  it('repeated myCall invocations are deterministic', () => {
+    const concat = function (a, b) {
+      return `${this.p}:${a}:${b}`
     }
-    expect(myApply(join, null, argsLike)).toBe('a+b')
+    const call = () => myCall(concat, { p: 'x' }, 1, 2)
+    expectDeterministic(call)
   })
 
+  it('myApply does not mutate the argsArray (frozen array-like still spreads)', () => {
+    // Normalizing an array-like must read, never write — a frozen source proves it.
+    const args = deepFreeze(['Hi', '!'])
+    expect(myApply(greet, { name: 'Ada' }, args)).toBe('Hi, Ada!')
+    expect(args).toEqual(['Hi', '!'])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Layer 5 — new-target semantics of bound functions (the senior separator)
+// ---------------------------------------------------------------------------
+describe('myBind — new / construct semantics', () => {
   it('new on a bound function ignores thisArg and constructs the original', () => {
     function Point(x, y) {
       this.x = x
@@ -146,7 +265,17 @@ describe('bind-call-apply — edge cases', () => {
     expect(Object.keys(boundThis)).toEqual([])
   })
 
-  it('new works through a doubly-bound function', () => {
+  it('a constructor returning an object still overrides the instance under new', () => {
+    const override = { hijacked: true }
+    function Weird() {
+      this.normal = true
+      return override
+    }
+    const Bound = myBind(Weird, {})
+    expect(new Bound()).toBe(override)
+  })
+
+  it('new works through a doubly-bound function; partials compose', () => {
     function Vec(x, y, z) {
       this.coords = [x, y, z]
     }
@@ -156,7 +285,7 @@ describe('bind-call-apply — edge cases', () => {
     expect(v instanceof Vec).toBe(true)
   })
 
-  it('binding an already-bound function: innermost thisArg wins, partials compose', () => {
+  it('binding an already-bound function: innermost thisArg wins, partials compose L→R', () => {
     function whoAmI(...args) {
       return { id: this.id, args }
     }
@@ -165,15 +294,22 @@ describe('bind-call-apply — edge cases', () => {
     expect(second(3)).toEqual({ id: 'first', args: [1, 2, 3] })
   })
 
-  it('new on a bound arrow function throws a TypeError (call still works)', () => {
+  it('new on a bound arrow function throws TypeError (call still works)', () => {
     const bound = myBind(() => 'called', null)
     expect(bound()).toBe('called')
     expect(() => new bound()).toThrow(TypeError)
   })
+})
 
+// ---------------------------------------------------------------------------
+// Layer 6 — Input validation
+// ---------------------------------------------------------------------------
+describe('input validation', () => {
   it('all three throw TypeError when fn is not a function', () => {
     expect(() => myCall(null, {})).toThrow(TypeError)
+    expect(() => myCall(undefined, {})).toThrow(TypeError)
     expect(() => myApply(42, {}, [])).toThrow(TypeError)
+    expect(() => myApply({}, {}, [])).toThrow(TypeError)
     expect(() => myBind('not a function', {})).toThrow(TypeError)
   })
 })

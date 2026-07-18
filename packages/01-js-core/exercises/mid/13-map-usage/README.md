@@ -17,6 +17,13 @@ Implement four functions that build and transform `Map`s.
 1. `wordFrequency(text)` — returns a `Map<string, number>` counting how often each word
    appears. Words are matched case-insensitively (lowercase the text) as runs of letters
    and digits (`/[a-z0-9]+/g` after lowercasing). Keys appear in first-seen order.
+   - Only ASCII `[a-z0-9]` count as word characters: digits are included (`abc123` is one
+     token), and any other code point — punctuation, whitespace, **and non-ASCII letters**
+     — acts as a separator (`café` tokenizes to `caf`; the `é` breaks the run). Keys are
+     always strings.
+   - Because it returns a real `Map`, a word like `constructor` (which shadows an
+     `Object.prototype` property) is counted correctly — a plain-object accumulator would
+     seed it with the inherited value and corrupt the count.
 2. `groupByToMap(arr, keyFn)` — returns a `Map` from `keyFn(element)` to the array of
    elements that produced it. Keys are inserted in first-seen order; elements within a
    group keep their original order.
@@ -31,6 +38,8 @@ Implement four functions that build and transform `Map`s.
   `mergeMaps()` → empty Map.
 - Non-string keys survive: `groupByToMap` / `invertMap` / `mergeMaps` must handle number
   and object keys without stringifying them (the whole reason to use a `Map`).
+- `groupByToMap` keys follow `Map`'s `SameValueZero` semantics — every element whose
+  `keyFn` returns `NaN` lands in the same group.
 - Insertion order is preserved everywhere.
 - `invertMap` with duplicate values: the last key encountered wins.
 - `mergeMaps`: a later map overrides an earlier map's value but does **not** reorder the

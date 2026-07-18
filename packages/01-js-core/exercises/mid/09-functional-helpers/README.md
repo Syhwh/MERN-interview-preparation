@@ -31,9 +31,14 @@ functions, never mutating anything.
 - `pipe()` and `compose()` with **no functions** behave as identity.
 - A single-function `pipe`/`compose` just applies that function.
 - `memoizeSimple` calls `fn` exactly once per distinct key and returns the cached result
-  on repeat calls; different keys produce different results.
-- `negate` flips `true` ⇄ `false` (and coerces truthy/falsy to a real boolean).
-- `tap` returns its input and still runs the side-effecting function.
+  on repeat calls; different keys produce different results. It caches a **falsy or
+  `undefined`** result too (membership is checked with `Map.has`, not truthiness), keys by
+  **SameValueZero** (so `NaN` is one stable key), and never confuses a number with its
+  string form. Independent memoized functions keep independent caches.
+- `negate` flips `true` ⇄ `false`, forwards **all** arguments to the predicate, and
+  coerces truthy/falsy to a real boolean.
+- `tap` returns its **input** (not `fn`'s return value) and still runs the side-effecting
+  function.
 
 ## Constraints
 

@@ -53,6 +53,9 @@ chunk(items, size)             // any iterable → fixed-size chunks
 - `flattenDepth` — input and nested arrays are not mutated
 - `flattenDepth` — non-array input → `TypeError`
 - `groupBy` — `NaN` keys group together (SameValueZero)
+- `groupBy`/`uniqueBy` — `-0` and `+0` are the **same** key (SameValueZero); keys are
+  **not** string-coerced, so `1` and `'1'` (and `true`/`'true'`) are distinct keys —
+  the tell-tale of a plain-object-as-dictionary implementation
 - `groupBy` — object keys by identity: two `{ id: 1 }` literals are two groups
 - `groupBy` — sparse input: `keyFn` is never called for holes
 - `groupBy` — empty input → empty `Map`

@@ -31,10 +31,16 @@ of all elements, in **O(1)** (or `undefined` if empty). All four operations are 
 ## Edge cases you must handle
 
 - `pop()` / `peek()` / `dequeue()` on an empty structure return `undefined` (no throw).
+  A **stored `undefined`** reads back as `undefined` too — `size` (not the return value)
+  tells an empty structure from one holding `undefined`. Values are held by reference,
+  never cloned.
+- `peek()` is a non-mutating read: calling it repeatedly returns the same top/front and
+  leaves `size` unchanged.
 - `isEmpty()` / `size` stay correct across interleaved operations.
 - `Queue`: alternating enqueue/dequeue keeps working and stays amortized O(1) (no O(n)
-  shift).
-- `MinStack` with duplicate minima: popping one copy of the min keeps the min correct
+  shift). At scale (200k ops) a naive `array.shift()` queue goes quadratic and times out.
+- `MinStack` reports the minimum in **O(1)** even at scale (200k) — no scanning. It handles
+  **negative** minima, and with duplicate minima, popping one copy keeps the min correct
   while another copy remains.
 - `MinStack.getMin()` updates correctly as elements are popped back off.
 

@@ -28,6 +28,16 @@ Implement `createLimiter(maxConcurrency)`.
 - `maxConcurrency >= task count` → everything runs at once.
 - Invalid `maxConcurrency` (`0`, negative, fractional, non-number) → `RangeError`.
 
+## Defined behavior (pinned)
+
+These previously-underspecified cases are part of the contract and are tested:
+
+- A **synchronous value** task resolves with that value; a **synchronous throw** becomes a
+  rejection and frees the slot (both normalized through `Promise.resolve().then(task)`).
+- A **rejected task frees its slot** so the rest of the queue keeps draining.
+- The limiter is **reusable** across successive waves and stays capped each time.
+- Invalid `maxConcurrency` also covers `NaN` and `Infinity` (both non-integers) → `RangeError`.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

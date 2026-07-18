@@ -59,6 +59,10 @@ with `Symbol.iterator`), and entries may be promises, thenables, or plain values
 - The same promise appearing twice in the input → two independent result slots
 - All-synchronous values still fulfill asynchronously (code after the call runs first)
 - `race`: a losing entry that rejects after the winner is ignored, with no unhandled rejection
+- A synchronous value beats timer-delayed promises in `race`/`any` (microtask before macrotask)
+- Plain thenable entries (`{ then }`) are adopted, not just native promises
+- An iterable that throws while being iterated (`Symbol.iterator`/`next` throws) **rejects**
+  the returned promise (the `for…of` runs inside the executor), rather than throwing synchronously
 
 ## Constraints
 

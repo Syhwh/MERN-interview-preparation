@@ -38,8 +38,10 @@ run.pending()          // is a trailing call scheduled?
 ## Edge cases you must handle
 
 - A burst of calls collapses to a single trailing invocation (with the last args).
+- A call arriving mid-wait resets the timer — only true quiet (`waitMs` with no calls) fires.
 - Exact boundary: advancing `waitMs - 1` does **not** fire; advancing one more **does**.
-- `leading: true` fires immediately on the first call of a burst.
+- `leading: true` fires immediately on the first call of a burst, and that leading call
+  returns `fn`'s result synchronously.
 - `leading: true` on an isolated call does not fire again on the trailing edge.
 - `.cancel()` drops the pending call; a later call starts fresh.
 - `.flush()` with nothing pending is a no-op returning the last result.

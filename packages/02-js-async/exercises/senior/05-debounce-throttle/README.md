@@ -72,6 +72,19 @@ be able to explain the equivalence.
 - Throttle: `leading: false` delays the first invocation to the wait boundary;
   `trailing: false` drops the trailing call
 
+## Pinned defined behavior
+
+These edges were underspecified; the suite pins them to the reference semantics:
+
+- `leading: false` **and** `trailing: false` → the wrapper never invokes `fn` at all
+  (both edges disabled); `flush()` on it returns the last result (`undefined`).
+- `.cancel()` returns `undefined`; `.flush()` returns the invocation result (or the last
+  result when nothing is pending).
+- A trailing invocation whose `fn` calls the wrapper again starts a **fresh** burst — the
+  wrapper is reentrant and leaves no dangling timer once the recursion settles.
+- The throttle/debounce equivalence is exact: `throttle(fn, wait)` yields the byte-for-byte
+  same invocation stream as `debounce(fn, wait, { leading: true, trailing: true, maxWaitMs: wait })`.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

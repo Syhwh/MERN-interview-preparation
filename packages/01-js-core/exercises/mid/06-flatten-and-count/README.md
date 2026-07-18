@@ -30,8 +30,16 @@ Implement four pure functions over arrays.
 - Empty arrays for every function.
 - Mixed-type contents (numbers alongside strings, booleans, objects, `null`).
 - Deep nesting several levels down (`deepFlatten`, `sumNested`).
-- `countOccurrences` collapses all `NaN` occurrences into a single Map entry.
-- `sumNested` skips non-numbers **and** `NaN`, so the result is never `NaN`.
+- `flattenOnce` **drops holes** (it follows `Array.prototype.flat` semantics, which
+  removes empty slots).
+- `deepFlatten` descends into **arrays only** — a plain object is a leaf, kept verbatim
+  by reference.
+- `countOccurrences` collapses all `NaN` occurrences into a single Map entry, treats
+  `+0`/`-0` as one key, keys objects by **reference identity**, and preserves first-seen
+  key order.
+- `sumNested` skips non-numbers, array holes, **and** `NaN`, so the result is never `NaN`.
+  `±Infinity`, however, **are** numbers and **do** contribute — a total containing
+  `Infinity` is `Infinity` (this is the one way the result can be non-finite).
 
 ## Constraints
 

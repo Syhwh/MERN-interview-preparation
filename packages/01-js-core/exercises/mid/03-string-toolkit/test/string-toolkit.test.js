@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { deepFreeze, expectDeterministic } from '#test-helpers'
 import {
   capitalizeWords,
   countWords,
@@ -7,77 +8,200 @@ import {
   truncate,
 } from '../src/index.js'
 
-describe('string-toolkit — normal cases', () => {
-  it('slugify lowercases, dashes spaces, strips punctuation', () => {
-    expect(slugify('Hello, World!')).toBe('hello-world')
-    expect(slugify('The Quick Brown Fox')).toBe('the-quick-brown-fox')
+describe('slugify', () => {
+  describe('correctness', () => {
+    it('lowercases, dashes spaces, strips punctuation', () => {
+      expect(slugify('Hello, World!')).toBe('hello-world')
+      expect(slugify('The Quick Brown Fox')).toBe('the-quick-brown-fox')
+    })
+    it('collapses consecutive dashes from stripped punctuation', () => {
+      expect(slugify('a -- b')).toBe('a-b')
+      expect(slugify('a & b & c')).toBe('a-b-c')
+    })
+    it('keeps unicode digits', () => {
+      expect(slugify('Product 123')).toBe('product-123')
+      expect(slugify('v2 Release')).toBe('v2-release')
+    })
   })
 
-  it('slugify collapses consecutive dashes', () => {
-    expect(slugify('a -- b')).toBe('a-b')
-    expect(slugify('a & b & c')).toBe('a-b-c')
+  describe('defined behavior for tricky inputs', () => {
+    it('is empty for the empty string', () => {
+      expect(slugify('')).toBe('')
+    })
+    it('handles leading/trailing/multiple spaces', () => {
+      expect(slugify('  Hello   World  ')).toBe('hello-world')
+    })
+    it('preserves unicode letters (not ASCII-only)', () => {
+      expect(slugify('Café Münchën')).toBe('café-münchën')
+      expect(slugify('Ñandú Grande')).toBe('ñandú-grande')
+    })
+    it('drops underscores and emoji/symbols', () => {
+      expect(slugify('foo_bar')).toBe('foobar')
+      expect(slugify('hi 😀 there')).toBe('hi-there')
+    })
+    it('is empty when nothing survives (punctuation-only / dash-only)', () => {
+      expect(slugify('!!!')).toBe('')
+      expect(slugify('---')).toBe('')
+      expect(slugify('   ')).toBe('')
+    })
   })
 
-  it('truncate cuts and appends the ellipsis within max', () => {
-    expect(truncate('hello world', 8)).toBe('hello w…')
-    expect(truncate('hello world', 8).length).toBe(8)
-  })
-
-  it('truncate leaves short strings untouched', () => {
-    expect(truncate('hi', 8)).toBe('hi')
-    expect(truncate('exactly8', 8)).toBe('exactly8')
-  })
-
-  it('truncate accepts a custom ellipsis', () => {
-    expect(truncate('hello world', 7, '...')).toBe('hell...')
-    expect(truncate('hello world', 7, '...').length).toBe(7)
-  })
-
-  it('capitalizeWords title-cases each word', () => {
-    expect(capitalizeWords('the quick fox')).toBe('The Quick Fox')
-    expect(capitalizeWords('the QUICK fox')).toBe('The Quick Fox')
-  })
-
-  it('countWords counts tokens', () => {
-    expect(countWords('one two three')).toBe(3)
-    expect(countWords('single')).toBe(1)
-  })
-
-  it('template substitutes placeholders', () => {
-    expect(template('Hi {{name}}!', { name: 'Ada' })).toBe('Hi Ada!')
-    expect(template('{{a}}-{{b}}', { a: 'x', b: 'y' })).toBe('x-y')
+  describe('quality', () => {
+    it('is deterministic across repeated calls', () => {
+      expectDeterministic(slugify, 'Hello, World!')
+    })
   })
 })
 
-describe('string-toolkit — edge cases', () => {
-  it('handles the empty string', () => {
-    expect(slugify('')).toBe('')
-    expect(truncate('', 5)).toBe('')
-    expect(capitalizeWords('')).toBe('')
-    expect(countWords('')).toBe(0)
-    expect(template('', {})).toBe('')
+describe('truncate', () => {
+  describe('correctness', () => {
+    it('cuts and appends the ellipsis within max', () => {
+      expect(truncate('hello world', 8)).toBe('hello w…')
+      expect(truncate('hello world', 8)).toHaveLength(8)
+    })
+    it('leaves short strings untouched', () => {
+      expect(truncate('hi', 8)).toBe('hi')
+    })
+    it('leaves an exactly-max string untouched', () => {
+      expect(truncate('exactly8', 8)).toBe('exactly8')
+    })
+    it('accepts a custom ellipsis and still budgets it into max', () => {
+      expect(truncate('hello world', 7, '...')).toBe('hell...')
+      expect(truncate('hello world', 7, '...')).toHaveLength(7)
+    })
   })
 
-  it('slugify handles leading/trailing/multiple spaces', () => {
-    expect(slugify('  Hello   World  ')).toBe('hello-world')
+  describe('defined behavior for tricky inputs', () => {
+    it('empty string is returned unchanged', () => {
+      expect(truncate('', 5)).toBe('')
+    })
+    it('when ellipsis length equals max, the result is just the ellipsis', () => {
+      expect(truncate('hello', 3, '...')).toBe('...')
+      expect(truncate('hello', 3, '...')).toHaveLength(3)
+    })
+    it('one char over max triggers truncation', () => {
+      expect(truncate('abcdef', 5)).toBe('abcd…')
+      expect(truncate('abcdef', 5)).toHaveLength(5)
+    })
   })
 
-  it('capitalizeWords normalizes surrounding and repeated whitespace', () => {
-    expect(capitalizeWords('  the   quick  fox ')).toBe('The Quick Fox')
+  describe('quality', () => {
+    it('is deterministic across repeated calls', () => {
+      expectDeterministic(truncate, 'hello world', 8)
+    })
+  })
+})
+
+describe('capitalizeWords', () => {
+  describe('correctness', () => {
+    it('title-cases each word', () => {
+      expect(capitalizeWords('the quick fox')).toBe('The Quick Fox')
+    })
+    it('lower-cases the tail of already-upper words', () => {
+      expect(capitalizeWords('the QUICK fox')).toBe('The Quick Fox')
+      expect(capitalizeWords('HELLO WORLD')).toBe('Hello World')
+    })
   })
 
-  it('countWords ignores leading/trailing/repeated whitespace', () => {
-    expect(countWords('  one   two three ')).toBe(3)
-    expect(countWords('   ')).toBe(0)
+  describe('defined behavior for tricky inputs', () => {
+    it('empty string is empty', () => {
+      expect(capitalizeWords('')).toBe('')
+    })
+    it('normalizes surrounding and repeated whitespace to single spaces', () => {
+      expect(capitalizeWords('  the   quick  fox ')).toBe('The Quick Fox')
+    })
+    it('treats tabs and newlines as separators', () => {
+      expect(capitalizeWords('the\tquick\nfox')).toBe('The Quick Fox')
+    })
+    it('capitalizes single-character words', () => {
+      expect(capitalizeWords('a b c')).toBe('A B C')
+    })
+    it('is unicode-aware for the leading letter', () => {
+      expect(capitalizeWords('münchën café')).toBe('Münchën Café')
+    })
   })
 
-  it('template replaces a missing key with an empty string', () => {
-    expect(template('Hi {{name}}!', {})).toBe('Hi !')
-    expect(template('{{a}}{{b}}', { a: 'x' })).toBe('x')
+  describe('quality', () => {
+    it('is deterministic across repeated calls', () => {
+      expectDeterministic(capitalizeWords, 'the QUICK fox')
+    })
+  })
+})
+
+describe('countWords', () => {
+  describe('correctness', () => {
+    it('counts whitespace-separated tokens', () => {
+      expect(countWords('one two three')).toBe(3)
+      expect(countWords('single')).toBe(1)
+    })
   })
 
-  it('slugify preserves unicode letters', () => {
-    expect(slugify('Café Münchën')).toBe('café-münchën')
-    expect(slugify('Ñandú Grande')).toBe('ñandú-grande')
+  describe('defined behavior for tricky inputs', () => {
+    it('empty and whitespace-only strings are 0', () => {
+      expect(countWords('')).toBe(0)
+      expect(countWords('   ')).toBe(0)
+    })
+    it('ignores leading/trailing/repeated whitespace', () => {
+      expect(countWords('  one   two three ')).toBe(3)
+    })
+    it('counts tabs and newlines as separators', () => {
+      expect(countWords('one\ttwo\nthree')).toBe(3)
+    })
+    it('keeps punctuation attached to its token', () => {
+      expect(countWords('hello, world!')).toBe(2)
+    })
+  })
+
+  describe('quality', () => {
+    it('is deterministic across repeated calls', () => {
+      expectDeterministic(countWords, '  one   two three ')
+    })
+  })
+})
+
+describe('template', () => {
+  describe('correctness', () => {
+    it('substitutes placeholders', () => {
+      expect(template('Hi {{name}}!', { name: 'Ada' })).toBe('Hi Ada!')
+      expect(template('{{a}}-{{b}}', { a: 'x', b: 'y' })).toBe('x-y')
+    })
+    it('substitutes a repeated placeholder every time', () => {
+      expect(template('{{a}}{{a}}{{a}}', { a: 'z' })).toBe('zzz')
+    })
+  })
+
+  describe('defined behavior for tricky inputs', () => {
+    it('empty template yields empty string', () => {
+      expect(template('', {})).toBe('')
+    })
+    it('replaces a missing key with an empty string', () => {
+      expect(template('Hi {{name}}!', {})).toBe('Hi !')
+      expect(template('{{a}}{{b}}', { a: 'x' })).toBe('x')
+    })
+    it('stringifies falsy-but-present values (0, false, "")', () => {
+      expect(template('n={{n}}', { n: 0 })).toBe('n=0')
+      expect(template('b={{b}}', { b: false })).toBe('b=false')
+      expect(template('e={{e}}', { e: '' })).toBe('e=')
+    })
+    it('a key present but explicitly undefined renders "undefined"', () => {
+      expect(template('{{x}}', { x: undefined })).toBe('undefined')
+    })
+    it('leaves placeholders that are not \\w+ literal (dots, spaces)', () => {
+      expect(template('{{a.b}}', { 'a.b': 'x' })).toBe('{{a.b}}')
+      expect(template('{{ name }}', { name: 'x' })).toBe('{{ name }}')
+    })
+    it('leaves text with no placeholders unchanged', () => {
+      expect(template('nothing to do', { a: 1 })).toBe('nothing to do')
+    })
+  })
+
+  describe('purity', () => {
+    it('does not mutate the vars object (frozen vars still render)', () => {
+      const vars = deepFreeze({ name: 'Ada' })
+      expect(template('Hi {{name}}!', vars)).toBe('Hi Ada!')
+    })
+    it('is deterministic across repeated calls', () => {
+      expectDeterministic(template, 'Hi {{name}}!', { name: 'Ada' })
+    })
   })
 })

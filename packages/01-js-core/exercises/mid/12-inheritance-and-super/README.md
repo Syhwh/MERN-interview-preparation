@@ -30,11 +30,15 @@ Implement an abstract `Shape` base class and two concrete subclasses, `Circle` a
 
 ## Edge cases you must handle
 
-- Calling `new Shape('x').area()` throws `'not implemented'`.
+- Calling `new Shape('x').area()` throws `'not implemented'`; `new Shape('x').describe()`
+  propagates that same throw (no fabricated default like `0`).
 - A `Circle` / `Rectangle` instance is `instanceof` **both** its own class and `Shape`.
-- `describe()` on a subclass uses the overridden `area()` (polymorphism).
+- `describe()` on a subclass uses the overridden `area()` (polymorphism), and is defined
+  **only** on `Shape.prototype`, never copied onto a subclass prototype.
 - `super(...)` wires up `this.name` on the subclass instance.
-- `Shape.largest([])` is `undefined`; ties resolve to the first shape.
+- A zero-size shape (`new Circle(0)`, `new Rectangle(0, 5)`) has area `0`.
+- `Shape.largest([])` is `undefined`; ties resolve to the first shape; comparison is by
+  `area()` across mixed subclass types.
 
 ## Constraints
 

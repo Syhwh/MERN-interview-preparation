@@ -78,6 +78,10 @@ recover.
 - The same composed function running concurrently on two ctx objects: each invocation
   keeps its own trace and its own double-`next` guard
 - One concurrent invocation calling `next()` twice rejects alone — the other completes
+- `finalNext` is just "the middleware past the end": its own `next()` resolves once to
+  `undefined`, and calling it a second time trips the same double-`next` guard (rejection)
+- An error thrown by `finalNext` propagates as a rejection like any other middleware error
+- A synchronous middleware that returns a plain (non-promise) value resolves with it
 
 ## Constraints
 

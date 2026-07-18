@@ -30,11 +30,15 @@ and exposes only the operations that keep the account consistent.
 ## Edge cases you must handle
 
 - `deposit(0)`, `deposit(-5)`, `withdraw(0)`, `withdraw(-5)` all throw.
-- Withdrawing more than the balance (overdraft) throws and the balance is unchanged.
-- `new BankAccount(-1)` throws.
+- Withdrawing more than the balance (overdraft) throws and the balance is unchanged — and
+  stays usable for a subsequent valid withdrawal (validation happens **before** mutation).
+- `new BankAccount(-1)` throws; `new BankAccount(NaN)` throws.
 - `NaN` amounts are rejected (they are not positive).
-- The private balance does not leak: `Object.keys(account)` is empty and
-  `JSON.stringify(account)` is `'{}'`.
+- `fromCents` propagates the `RangeError` for a negative cent amount.
+- Instances are independent: operating on one account never changes another's balance.
+- The private balance does not leak: `Object.keys(account)` and
+  `Object.getOwnPropertyNames(account)` are empty, `{ ...account }` is `{}`, and
+  `JSON.stringify(account)` is `'{}'`. `balance` is read-only (no working setter).
 
 ## Constraints
 

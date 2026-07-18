@@ -18,8 +18,8 @@ function flaky(failures, value, makeError = (n) => new Error(`failure ${n}`)) {
   })
 }
 
-describe('retry — normal cases', () => {
-  it('resolves on first success without waiting, fn called once', async () => {
+describe('retry — correctness', () => {
+  it('resolves on first success without waiting, fn called once with attempt 1', async () => {
     const fn = vi.fn(() => 'immediate')
     await expect(retry(fn)).resolves.toBe('immediate')
     expect(fn).toHaveBeenCalledTimes(1)
@@ -27,7 +27,11 @@ describe('retry — normal cases', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('succeeds after N failures: resolves with the value, fn called N+1 times', async () => {
+  it('resolves a plain (non-promise) return value', async () => {
+    await expect(retry(() => 99)).resolves.toBe(99)
+  })
+
+  it('succeeds after N failures: resolves the value, fn called N+1 times', async () => {
     const fn = flaky(2, 'delivered')
     const p = retry(fn, { retries: 3, baseDelayMs: 100 })
     await vi.advanceTimersByTimeAsync(100 + 200) // both backoff waits
@@ -35,7 +39,36 @@ describe('retry — normal cases', () => {
     expect(fn).toHaveBeenCalledTimes(3)
   })
 
-  it('waits the exact exponential sequence 100, 200, 400 (boundary-exact)', async () => {
+  it('passes the 1-based attempt number to fn', async () => {
+    const seen = []
+    const fn = (attempt) => {
+      seen.push(attempt)
+      if (attempt < 3) throw new Error('again')
+      return 'done'
+    }
+    const p = retry(fn, { retries: 3, baseDelayMs: 100 })
+    await vi.advanceTimersByTimeAsync(100 + 200)
+    await expect(p).resolves.toBe('done')
+    expect(seen).toEqual([1, 2, 3])
+  })
+
+  it('treats synchronous throws exactly like rejections', async () => {
+    let calls = 0
+    const fn = vi.fn(() => {
+      calls++
+      if (calls === 1) throw new Error('sync throw') // sync
+      if (calls === 2) return Promise.reject(new Error('async reject')) // async
+      return 'recovered'
+    })
+    const p = retry(fn, { retries: 3, baseDelayMs: 100 })
+    await vi.advanceTimersByTimeAsync(100 + 200)
+    await expect(p).resolves.toBe('recovered')
+    expect(fn).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('retry — backoff schedule (fake-timer, boundary-exact)', () => {
+  it('waits the exact exponential sequence 100, 200, 400', async () => {
     const fn = vi.fn(() => Promise.reject(new Error('always down')))
     const caught = retry(fn, { retries: 3 }).catch((e) => e)
 
@@ -62,19 +95,44 @@ describe('retry — normal cases', () => {
     expect(error.attempts).toBe(4)
   })
 
-  it('calls onRetry(error, attempt, delayMs) before each wait — never after the final failure', async () => {
-    const onRetry = vi.fn()
-    const fn = flaky(Infinity, 'never', (n) => new Error(`err-${n}`))
-    const caught = retry(fn, { retries: 2, baseDelayMs: 100, onRetry }).catch((e) => e)
-    await vi.advanceTimersByTimeAsync(100 + 200)
-    await caught
-    expect(fn).toHaveBeenCalledTimes(3)
-    expect(onRetry).toHaveBeenCalledTimes(2) // NOT called for the exhausting failure
-    expect(onRetry.mock.calls[0]).toEqual([expect.objectContaining({ message: 'err-1' }), 1, 100])
-    expect(onRetry.mock.calls[1]).toEqual([expect.objectContaining({ message: 'err-2' }), 2, 200])
+  it('uses defaults (retries 3 → 4 attempts, 100/200/400) when options are omitted', async () => {
+    const fn = vi.fn(() => Promise.reject(new Error('x')))
+    const caught = retry(fn).catch((e) => e)
+    await vi.advanceTimersByTimeAsync(100 + 200 + 400)
+    const error = await caught
+    expect(fn).toHaveBeenCalledTimes(4)
+    expect(error).toBeInstanceOf(RetryError)
+    expect(error.attempts).toBe(4)
   })
 
-  it('jitter receives (computedDelay, attempt) and its return value is what is waited', async () => {
+  it('caps delays at maxDelayMs: base 100, factor 10, cap 250 → 100, 250, 250', async () => {
+    const onRetry = vi.fn()
+    const fn = flaky(Infinity, 'never')
+    const caught = retry(fn, {
+      retries: 3,
+      baseDelayMs: 100,
+      factor: 10,
+      maxDelayMs: 250,
+      onRetry,
+    }).catch((e) => e)
+    await vi.advanceTimersByTimeAsync(100 + 250 + 250)
+    await caught
+    expect(fn).toHaveBeenCalledTimes(4)
+    expect(onRetry.mock.calls.map((call) => call[2])).toEqual([100, 250, 250])
+  })
+
+  it('honors a custom factor and baseDelayMs (base 50, factor 3 → 50, 150)', async () => {
+    const onRetry = vi.fn()
+    const fn = flaky(Infinity, 'never')
+    const caught = retry(fn, { retries: 2, baseDelayMs: 50, factor: 3, onRetry }).catch((e) => e)
+    await vi.advanceTimersByTimeAsync(50 + 150)
+    await caught
+    expect(onRetry.mock.calls.map((c) => c[2])).toEqual([50, 150])
+  })
+})
+
+describe('retry — jitter injection', () => {
+  it('waits jitter(computedDelay, attempt) return value, called with the capped delay', async () => {
     const jitter = vi.fn(() => 5)
     const fn = flaky(1, 'ok')
     const p = retry(fn, { retries: 3, baseDelayMs: 100, jitter })
@@ -88,19 +146,53 @@ describe('retry — normal cases', () => {
     expect(jitter).toHaveBeenCalledWith(100, 1)
   })
 
-  it('shouldRetry(error, attempt) === false rejects immediately with the underlying error', async () => {
+  it('a jitter returning 0 retries on the next tick with no measurable wait', async () => {
+    const fn = flaky(1, 'ok')
+    const p = retry(fn, { retries: 2, baseDelayMs: 1000, jitter: () => 0 })
+    await vi.advanceTimersByTimeAsync(0)
+    await expect(p).resolves.toBe('ok')
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('jitter receives the CAPPED delay (cap applied before jitter)', async () => {
+    const jitter = vi.fn((d) => d)
+    const fn = flaky(1, 'ok')
+    const p = retry(fn, { retries: 2, baseDelayMs: 1000, maxDelayMs: 250, jitter })
+    await vi.advanceTimersByTimeAsync(250)
+    await expect(p).resolves.toBe('ok')
+    expect(jitter).toHaveBeenCalledWith(250, 1) // 1000 capped to 250 before jitter
+  })
+})
+
+describe('retry — failure classification (shouldRetry / RetryError)', () => {
+  it('shouldRetry === false rejects immediately with the underlying error (not RetryError)', async () => {
     const badRequest = new Error('400 Bad Request')
     const fn = vi.fn(() => Promise.reject(badRequest))
     const shouldRetry = vi.fn(() => false)
-    await expect(retry(fn, { retries: 5, shouldRetry })).rejects.toBe(badRequest) // NOT a RetryError
+    await expect(retry(fn, { retries: 5, shouldRetry })).rejects.toBe(badRequest)
     expect(fn).toHaveBeenCalledTimes(1)
     expect(shouldRetry).toHaveBeenCalledWith(badRequest, 1)
     expect(vi.getTimerCount()).toBe(0) // no backoff was ever scheduled
   })
-})
 
-describe('retry — edge cases', () => {
-  it('retries: 0 makes exactly one attempt and wraps the failure in RetryError', async () => {
+  it('does not call onRetry when shouldRetry vetoes', async () => {
+    const onRetry = vi.fn()
+    const fn = vi.fn(() => Promise.reject(new Error('nope')))
+    await retry(fn, { retries: 5, shouldRetry: () => false, onRetry }).catch(() => {})
+    expect(onRetry).not.toHaveBeenCalled()
+  })
+
+  it('shouldRetry gets the correct 1-based attempt across attempts', async () => {
+    const shouldRetry = vi.fn(() => true)
+    const fn = flaky(2, 'ok')
+    const p = retry(fn, { retries: 3, baseDelayMs: 100, shouldRetry })
+    await vi.advanceTimersByTimeAsync(100 + 200)
+    await expect(p).resolves.toBe('ok')
+    expect(shouldRetry.mock.calls.map((c) => c[1])).toEqual([1, 2])
+  })
+
+  it('retries: 0 makes exactly one attempt and wraps the failure in RetryError (attempts 1)', async () => {
     const boom = new Error('only failure')
     const fn = vi.fn(() => Promise.reject(boom))
     const error = await retry(fn, { retries: 0 }).catch((e) => e)
@@ -125,22 +217,20 @@ describe('retry — edge cases', () => {
     expect(error.message).toContain('3')
   })
 
-  it('caps delays at maxDelayMs: base 100, factor 10, cap 250 → 100, 250, 250', async () => {
+  it('onRetry fires before each wait — never after the final failure', async () => {
     const onRetry = vi.fn()
-    const fn = flaky(Infinity, 'never')
-    const caught = retry(fn, {
-      retries: 3,
-      baseDelayMs: 100,
-      factor: 10,
-      maxDelayMs: 250,
-      onRetry,
-    }).catch((e) => e)
-    await vi.advanceTimersByTimeAsync(100 + 250 + 250)
+    const fn = flaky(Infinity, 'never', (n) => new Error(`err-${n}`))
+    const caught = retry(fn, { retries: 2, baseDelayMs: 100, onRetry }).catch((e) => e)
+    await vi.advanceTimersByTimeAsync(100 + 200)
     await caught
-    expect(fn).toHaveBeenCalledTimes(4)
-    expect(onRetry.mock.calls.map((call) => call[2])).toEqual([100, 250, 250])
+    expect(fn).toHaveBeenCalledTimes(3)
+    expect(onRetry).toHaveBeenCalledTimes(2) // NOT called for the exhausting failure
+    expect(onRetry.mock.calls[0]).toEqual([expect.objectContaining({ message: 'err-1' }), 1, 100])
+    expect(onRetry.mock.calls[1]).toEqual([expect.objectContaining({ message: 'err-2' }), 2, 200])
   })
+})
 
+describe('retry — abort & timer cleanup', () => {
   it('a pre-aborted signal rejects with signal.reason without ever calling fn', async () => {
     const reason = new Error('shutdown before start')
     const controller = new AbortController()
@@ -148,6 +238,7 @@ describe('retry — edge cases', () => {
     const fn = vi.fn(() => 'never runs')
     await expect(retry(fn, { signal: controller.signal })).rejects.toBe(reason)
     expect(fn).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('aborting mid-wait rejects promptly with signal.reason and clears the pending timer', async () => {
@@ -168,30 +259,12 @@ describe('retry — edge cases', () => {
     expect(fn).toHaveBeenCalledTimes(1) // no further attempts
   })
 
-  it('treats synchronous throws exactly like rejections', async () => {
-    let calls = 0
-    const fn = vi.fn(() => {
-      calls++
-      if (calls === 1) throw new Error('sync throw') // sync
-      if (calls === 2) return Promise.reject(new Error('async reject')) // async
-      return 'recovered'
-    })
-    const p = retry(fn, { retries: 3, baseDelayMs: 100 })
-    await vi.advanceTimersByTimeAsync(100 + 200)
-    await expect(p).resolves.toBe('recovered')
-    expect(fn).toHaveBeenCalledTimes(3)
-  })
-
-  it('passes the 1-based attempt number to fn', async () => {
-    const seen = []
-    const fn = (attempt) => {
-      seen.push(attempt)
-      if (attempt < 3) throw new Error('again')
-      return 'done'
-    }
-    const p = retry(fn, { retries: 3, baseDelayMs: 100 })
-    await vi.advanceTimersByTimeAsync(100 + 200)
-    await expect(p).resolves.toBe('done')
-    expect(seen).toEqual([1, 2, 3])
+  it('a provided but un-aborted signal does not interfere; timers stay clean on success', async () => {
+    const controller = new AbortController()
+    const fn = flaky(1, 'ok')
+    const p = retry(fn, { retries: 2, baseDelayMs: 100, signal: controller.signal })
+    await vi.advanceTimersByTimeAsync(100)
+    await expect(p).resolves.toBe('ok')
+    expect(vi.getTimerCount()).toBe(0) // timer path removed its abort listener and settled
   })
 })

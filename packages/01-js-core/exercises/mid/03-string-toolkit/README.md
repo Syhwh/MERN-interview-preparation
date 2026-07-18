@@ -33,6 +33,26 @@ Implement five pure functions. None may mutate their inputs (strings are immutab
 - `template` placeholders whose key is missing from `vars` → replaced with `''`.
 - Unicode letters are preserved by `slugify` (e.g. `'Café Münchën'` keeps the accents).
 
+### Defined behavior for tricky inputs (pinned)
+
+- **`slugify`** keeps unicode digits (`'Product 123'` → `'product-123'`), drops underscores
+  and every symbol/emoji (`'foo_bar'` → `'foobar'`, `'hi 😀 there'` → `'hi-there'`), and
+  returns the **empty string** when nothing survives (`'!!!'`, `'---'`, and whitespace-only
+  all → `''`).
+- **`truncate`** budgets the ellipsis into `max`: a truncated result is exactly `max` code
+  units long. When `ellipsis.length === max` the result is just the ellipsis. `s.length`
+  measures UTF-16 code units (the exact-`max` boundary returns `s` untouched).
+- **`capitalizeWords`** upper-cases the first character and lower-cases the remainder of
+  each token, unicode-aware (`'münchën'` → `'Münchën'`), and treats tabs/newlines as word
+  separators, collapsing all runs of whitespace to single spaces.
+- **`countWords`** counts whitespace-separated tokens; punctuation stays attached to its
+  token (`'hello, world!'` → `2`). Empty/whitespace-only → `0`.
+- **`template`** matches `{{key}}` where `key` is `\w+` only. A placeholder with dots or
+  surrounding spaces (`{{a.b}}`, `{{ name }}`) does **not** match and is left literal.
+  Presence is decided by the `in` operator, so a key whose value is `0` / `false` / `''`
+  renders that value stringified, and a key explicitly set to `undefined` renders
+  `'undefined'`; only a key **absent** from `vars` becomes `''`.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
