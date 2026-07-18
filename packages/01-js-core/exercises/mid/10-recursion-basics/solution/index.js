@@ -1,22 +1,26 @@
 /**
- * Factorial of a non-negative integer. factorial(0) === 1. Negative n → RangeError.
+ * Factorial of a non-negative integer. factorial(0) === 1.
+ * A negative or non-integer n throws a RangeError.
  */
 export function factorial(n) {
-  if (n < 0) throw new RangeError('factorial is undefined for negative numbers')
+  if (!Number.isInteger(n) || n < 0) {
+    throw new RangeError('factorial requires a non-negative integer')
+  }
   if (n <= 1) return 1
   return n * factorial(n - 1)
 }
 
 /**
- * The n-th Fibonacci number. Memoized so fib(50) is instant and never overflows the stack.
- * Negative n → RangeError.
+ * The n-th Fibonacci number. Iterative bottom-up: O(n) time, O(1) space, no recursion
+ * depth to overflow and no exponential recomputation. A negative or non-integer n throws.
  */
 export function fib(n) {
-  if (n < 0) throw new RangeError('fib is undefined for negative numbers')
-  // Iterative bottom-up: O(n) time, O(1) space, no recursion depth to blow.
+  if (!Number.isInteger(n) || n < 0) {
+    throw new RangeError('fib requires a non-negative integer')
+  }
+  if (n === 0) return 0
   let prev = 0
   let curr = 1
-  if (n === 0) return prev
   for (let i = 2; i <= n; i++) {
     ;[prev, curr] = [curr, prev + curr]
   }
@@ -24,14 +28,15 @@ export function fib(n) {
 }
 
 /**
- * Sum of every number found in an arbitrarily nested array. Non-numbers and NaN ignored.
+ * Sum of every FINITE number found in an arbitrarily nested array. Recurses into arrays
+ * only; NaN, ±Infinity, strings, and every non-number are ignored (no coercion).
  */
 export function deepSum(nested) {
   let total = 0
   for (const item of nested) {
     if (Array.isArray(item)) {
       total += deepSum(item)
-    } else if (typeof item === 'number' && !Number.isNaN(item)) {
+    } else if (typeof item === 'number' && Number.isFinite(item)) {
       total += item
     }
   }
@@ -39,7 +44,8 @@ export function deepSum(nested) {
 }
 
 /**
- * Flat array of every node in pre-order (node, then each child's subtree).
+ * Flat array of every node in pre-order (node, then each child's subtree, left to right).
+ * Returns the original node references — cloning would waste work and lose identity.
  */
 export function flattenTree(node, childrenKey = 'children') {
   const result = [node]
@@ -52,8 +58,12 @@ export function flattenTree(node, childrenKey = 'children') {
 
 /**
  * base ** exp for a non-negative integer exp, computed recursively. power(base, 0) === 1.
+ * A negative or non-integer exp throws a RangeError (rather than recursing forever).
  */
 export function power(base, exp) {
+  if (!Number.isInteger(exp) || exp < 0) {
+    throw new RangeError('power requires a non-negative integer exponent')
+  }
   if (exp === 0) return 1
   return base * power(base, exp - 1)
 }
