@@ -236,3 +236,94 @@ describe('mapValues', () => {
     })
   })
 })
+
+describe('prototype pollution (cross-cutting — pinned)', () => {
+  // JSON.parse is the only way to obtain an OWN "__proto__" key; an object literal sets
+  // the prototype instead. This is exactly the shape that arrives from a request body,
+  // and `result[key] = value` / Object.assign both route through [[Set]], which hands
+  // that key to the inherited __proto__ accessor.
+  const evil = () => JSON.parse('{"__proto__":{"polluted":"yes"},"safe":1}')
+
+  it('shallowMerge does not let a "__proto__" key repoint the result prototype', () => {
+    const result = shallowMerge({}, evil())
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+    expect(result.polluted).toBeUndefined()
+    expect(result.safe).toBe(1)
+  })
+  it('pick does not let a "__proto__" key repoint the result prototype', () => {
+    const result = pick(evil(), ['__proto__', 'safe'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+    expect(result.polluted).toBeUndefined()
+    expect(result.safe).toBe(1)
+  })
+  it('omit and mapValues keep Object.prototype as the result prototype', () => {
+    expect(Object.getPrototypeOf(omit(evil(), []))).toBe(Object.prototype)
+    expect(Object.getPrototypeOf(mapValues(evil(), (v) => v))).toBe(Object.prototype)
+  })
+  it('a "__proto__" key survives as inert own data, not as a prototype', () => {
+    const result = pick(evil(), ['__proto__'])
+    expect(Object.getOwnPropertyNames(result)).toContain('__proto__')
+    expect(Object.getOwnPropertyDescriptor(result, '__proto__')?.value).toEqual({
+      polluted: 'yes',
+    })
+  })
+  it('no helper pollutes Object.prototype globally', () => {
+    shallowMerge({}, evil())
+    pick(evil(), ['__proto__'])
+    omit(evil(), [])
+    mapValues(evil(), (v) => v)
+    expect({}.polluted).toBeUndefined()
+  })
+})
+
+describe('getPath traversal safety (pinned)', () => {
+  it('reads own properties only — inherited keys are not reachable', () => {
+    expect(getPath({}, 'toString', 'fb')).toBe('fb')
+    const obj = Object.create({ inherited: 'x' })
+    obj.own = 'y'
+    expect(getPath(obj, 'inherited', 'fb')).toBe('fb')
+    expect(getPath(obj, 'own')).toBe('y')
+  })
+  it('cannot climb out of the input via __proto__ or constructor', () => {
+    // Bare bracket access would hand the caller a write handle to Object.prototype.
+    expect(getPath({}, '__proto__.constructor.name', 'fb')).toBe('fb')
+    expect(getPath({ a: 1 }, 'constructor.prototype', 'fb')).toBe('fb')
+  })
+  it('indexes into arrays with numeric segments', () => {
+    expect(getPath({ items: [{ name: 'Ada' }] }, 'items.0.name')).toBe('Ada')
+    expect(getPath({ items: [] }, 'items.0.name', 'fb')).toBe('fb')
+    // Own but non-enumerable: enumerability is deliberately NOT required.
+    expect(getPath({ items: [1, 2] }, 'items.length')).toBe(2)
+  })
+  it('returns the fallback for an empty path or a nullish root', () => {
+    expect(getPath({ a: 1 }, '', 'fb')).toBe('fb')
+    expect(getPath(null, 'a.b', 'fb')).toBe('fb')
+    expect(getPath(undefined, 'a', 'fb')).toBe('fb')
+  })
+})
+
+describe('own enumerable property fidelity (cross-cutting — pinned)', () => {
+  // A utility belt whose members disagree about what counts as "a property" is a bug
+  // generator: pick using hasOwnProperty would copy non-enumerables that omit drops,
+  // and Object.assign would carry symbols that mapValues discards.
+  const withHidden = () => {
+    const obj = { shown: 2 }
+    Object.defineProperty(obj, 'hidden', { value: 1, enumerable: false })
+    return obj
+  }
+
+  it('non-enumerable own props are never copied, by any helper', () => {
+    expect(pick(withHidden(), ['hidden', 'shown'])).toEqual({ shown: 2 })
+    expect(Object.keys(omit(withHidden(), []))).toEqual(['shown'])
+    expect(Object.keys(mapValues(withHidden(), (v) => v))).toEqual(['shown'])
+    expect(Object.keys(shallowMerge(withHidden()))).toEqual(['shown'])
+  })
+  it('symbol keys are dropped, by every helper', () => {
+    const tag = Symbol('tag')
+    const src = { [tag]: 'sym', a: 1 }
+    expect(shallowMerge(src)[tag]).toBeUndefined()
+    expect(omit(src, [])[tag]).toBeUndefined()
+    expect(mapValues(src, (v) => v)[tag]).toBeUndefined()
+    expect(Object.getOwnPropertySymbols(shallowMerge(src))).toEqual([])
+  })
+})
