@@ -30,8 +30,11 @@ Implement three small utilities built on `WeakMap` / `WeakSet`.
 - Two distinct objects receive independent data / cache entries / visited state.
 - The same object hits the cache: `fn` runs exactly once across repeated calls.
 - `get` / `has` on an object that was never stored returns `undefined` / `false`.
-- Passing a primitive (number, string, `null`, `undefined`) anywhere an object key is
-  required throws `TypeError`.
+- Passing a primitive (number, string, boolean, `null`, `undefined`, **`symbol`**,
+  **`bigint`**) anywhere an object key is required throws `TypeError`. The contract rejects
+  *all* primitives up front — including symbols — so behavior is uniform and does not
+  depend on the engine's evolving WeakMap-key rules. Functions and arrays are objects and
+  are valid keys.
 
 ## Constraints
 

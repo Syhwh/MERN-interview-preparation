@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { DownloadManager, waitForComplete } from '../src/index.js'
 
-describe('DownloadManager — normal cases', () => {
-  it('emits "start" with the total chunk count', () => {
+describe('DownloadManager — lifecycle events', () => {
+  it('emits "start" with the total chunk count and returns this from begin()', () => {
     const dl = new DownloadManager(3)
     const fn = vi.fn()
     dl.on('start', fn)
-    dl.begin()
+    expect(dl.begin()).toBe(dl)
     expect(fn).toHaveBeenCalledTimes(1)
     expect(fn).toHaveBeenCalledWith(3)
   })
@@ -23,6 +23,14 @@ describe('DownloadManager — normal cases', () => {
     expect(pcts).toEqual([25, 50, 75, 100])
   })
 
+  it('advance() returns the integer percent complete after the chunk', () => {
+    const dl = new DownloadManager(4)
+    expect(dl.advance()).toBe(25)
+    expect(dl.advance()).toBe(50)
+    expect(dl.advance()).toBe(75)
+    expect(dl.advance()).toBe(100)
+  })
+
   it('emits "complete" with the result payload on the final chunk', () => {
     const dl = new DownloadManager(2)
     const fn = vi.fn()
@@ -34,15 +42,6 @@ describe('DownloadManager — normal cases', () => {
     expect(fn).toHaveBeenCalledWith({ chunks: 2 })
   })
 
-  it('waitForComplete resolves with the "complete" payload', async () => {
-    const dl = new DownloadManager(2)
-    const done = waitForComplete(dl)
-    dl.begin()
-    dl.advance()
-    dl.advance()
-    await expect(done).resolves.toEqual({ chunks: 2 })
-  })
-
   it('supports .once for a single delivery', () => {
     const dl = new DownloadManager(3)
     const fn = vi.fn()
@@ -50,30 +49,6 @@ describe('DownloadManager — normal cases', () => {
     dl.advance()
     dl.advance()
     expect(fn).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('DownloadManager — edge cases', () => {
-  it('fail() throws when there is no "error" listener (Node convention)', () => {
-    const dl = new DownloadManager(2)
-    expect(() => dl.fail(new Error('boom'))).toThrow('boom')
-  })
-
-  it('fail() delivers to an "error" listener without throwing', () => {
-    const dl = new DownloadManager(2)
-    const seen = []
-    dl.on('error', (e) => seen.push(e.message))
-    expect(() => dl.fail(new Error('disk full'))).not.toThrow()
-    expect(seen).toEqual(['disk full'])
-  })
-
-  it('waitForComplete rejects if the download errors first', async () => {
-    const dl = new DownloadManager(2)
-    const done = waitForComplete(dl)
-    // once() attaches an 'error' listener, so fail() rejects rather than throwing.
-    const assertion = expect(done).rejects.toThrow('network down')
-    dl.fail(new Error('network down'))
-    await assertion
   })
 
   it('a listener removed via off()/removeListener stops receiving events', () => {
@@ -86,10 +61,71 @@ describe('DownloadManager — edge cases', () => {
     dl.advance()
     expect(fn).toHaveBeenCalledTimes(1)
   })
+})
 
+describe('DownloadManager — progress percent semantics', () => {
+  it('rounds the percent with Math.round (3 chunks → 33, 67, 100)', () => {
+    const dl = new DownloadManager(3)
+    const pcts = []
+    dl.on('progress', (p) => pcts.push(p))
+    dl.advance()
+    dl.advance()
+    dl.advance()
+    expect(pcts).toEqual([33, 67, 100])
+  })
+
+  it('never exceeds 100%: advancing past the last chunk stays at 100', () => {
+    const dl = new DownloadManager(2)
+    expect(dl.advance()).toBe(50)
+    expect(dl.advance()).toBe(100)
+    expect(dl.advance()).toBe(100) // over-advance is capped, not > 100
+  })
+})
+
+describe('DownloadManager — error convention', () => {
+  it('fail() throws when there is no "error" listener (Node convention)', () => {
+    const dl = new DownloadManager(2)
+    expect(() => dl.fail(new Error('boom'))).toThrow('boom')
+  })
+
+  it('fail() delivers to an "error" listener without throwing and returns this', () => {
+    const dl = new DownloadManager(2)
+    const seen = []
+    dl.on('error', (e) => seen.push(e.message))
+    expect(dl.fail(new Error('disk full'))).toBe(dl)
+    expect(seen).toEqual(['disk full'])
+  })
+})
+
+describe('DownloadManager — waitForComplete (events.once bridge)', () => {
+  it('resolves with the exact "complete" payload (unwrapped, not an array)', async () => {
+    const dl = new DownloadManager(2)
+    const done = waitForComplete(dl)
+    dl.begin()
+    dl.advance()
+    dl.advance()
+    await expect(done).resolves.toEqual({ chunks: 2 })
+  })
+
+  it('rejects if the download errors before completing', async () => {
+    const dl = new DownloadManager(2)
+    const done = waitForComplete(dl)
+    // once() attaches an 'error' listener, so fail() rejects rather than throwing.
+    const assertion = expect(done).rejects.toThrow('network down')
+    dl.fail(new Error('network down'))
+    await assertion
+  })
+})
+
+describe('DownloadManager — configuration & validation', () => {
   it('honors options.maxListeners via getMaxListeners()', () => {
     const dl = new DownloadManager(2, { maxListeners: 25 })
     expect(dl.getMaxListeners()).toBe(25)
+  })
+
+  it('keeps the Node default max listeners (10) when no option is given', () => {
+    const dl = new DownloadManager(2)
+    expect(dl.getMaxListeners()).toBe(10)
   })
 
   it('throws RangeError for a non-positive-integer chunk count', () => {

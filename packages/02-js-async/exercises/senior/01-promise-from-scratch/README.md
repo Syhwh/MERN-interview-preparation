@@ -63,6 +63,12 @@ scheduling. Your instances are thenables, so the tests `await` them natively.
 - `.finally` on a rejected chain: reason passes through, callback still runs
 - A throw inside `.finally`'s callback replaces the original value *and* the original reason
 - `.then` with non-function arguments (missing, `null`, a string) — passthrough both ways
+- A non-function executor (`new MyPromise(null)`) throws a `TypeError` **synchronously**
+- Reading the adopted thenable's `.then` **getter** throwing → rejection with that error
+- A thenable that throws *after* it already called a callback → the first signal still wins
+- `.finally` with a non-function argument passes the value/reason through both ways
+- `resolve(pendingThenable)` **locks** the promise: a later `reject()` from the executor
+  is a no-op even though the promise has not settled yet
 
 ## Constraints
 

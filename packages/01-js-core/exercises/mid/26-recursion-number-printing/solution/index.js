@@ -4,6 +4,11 @@
  */
 
 export function range(from, to) {
+  if (!Number.isInteger(from) || !Number.isInteger(to)) {
+    // Guard first: non-integer bounds never reach `from === to`, so a naive recurse
+    // would overshoot forever and blow the stack. Fail loud and fast instead.
+    throw new RangeError('range requires integer bounds')
+  }
   if (from === to) return [from] // base case: a single element
   const step = from < to ? 1 : -1 // direction falls out of the sign
   return [from, ...range(from + step, to)]
@@ -64,6 +69,10 @@ function pyramidRow(k) {
 }
 
 export function pyramid(n) {
+  if (!Number.isInteger(n)) {
+    // A fractional n never lands on the `n <= 0` base case and recurses forever.
+    throw new RangeError('pyramid requires an integer row count')
+  }
   if (n <= 0) return [] // base case: empty pyramid
   return [...pyramid(n - 1), pyramidRow(n)]
 }

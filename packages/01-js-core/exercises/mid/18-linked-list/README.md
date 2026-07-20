@@ -29,10 +29,20 @@ Implement a `LinkedList` class with the operations below. Track a `size` so it's
 
 - `pop()` / `shift()` on an empty list return `undefined` and keep `size` at 0.
 - Single-element list: `pop`/`shift` empties it and correctly resets both head and tail.
-- `reverse()` on empty, one-element, and many-element lists.
-- `get(i)` with a negative index or `i >= size` returns `undefined`.
+- `reverse()` on empty, one-element, and many-element lists; `reverse()` twice is the
+  identity.
+- `get(i)` with a negative, out-of-range (`i >= size`), or **non-integer** (`1.5`, `NaN`)
+  index returns `undefined`.
 - After `pop`/`shift`/`reverse`, `head`/`tail`/`size` stay consistent (a subsequent
   `push` still lands at the real tail).
+- **Any value type is storable**, including `undefined`, `null`, `NaN`, and objects.
+  Values are held **by reference** (never cloned or mutated). Because a stored `undefined`
+  is indistinguishable from the empty-return `undefined`, callers use `size` — not the
+  return value — to tell an empty list from a list holding `undefined`.
+- The list is **re-iterable**: each `for...of` / spread starts a fresh walk from the head,
+  and `toArray()` matches the current iteration order (including after `reverse()`).
+- Large lists (100k+ nodes) must not overflow the stack — `reverse()` and iteration are
+  **iterative/generator-based**, not deeply recursive.
 
 ## Constraints
 

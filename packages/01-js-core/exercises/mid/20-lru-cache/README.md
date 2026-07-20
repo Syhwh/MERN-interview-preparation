@@ -26,13 +26,20 @@ Implement an `LRUCache` class backed by a `Map`.
 
 ## Edge cases you must handle
 
-- `capacity <= 0`, non-integer, or `NaN` → constructor throws `RangeError`.
+- `capacity <= 0`, non-integer, `NaN`, or `Infinity` → constructor throws `RangeError`.
 - `capacity: 1` — every new key evicts the previous one.
 - `get` on a missing key returns `undefined` and does not create an entry.
+- A stored **`undefined` value** is a real entry: `get` returns `undefined` for it, but
+  `has` returns `true` — `has` is how you distinguish present-with-`undefined` from absent.
+- Keys are compared by **SameValueZero / identity** (the `Map` contract): two structurally
+  equal but distinct objects are two keys; all `NaN` keys collapse to one. Values are stored
+  by reference, never cloned.
 - Updating an existing key via `put` refreshes recency and keeps `size` unchanged.
 - Eviction order reflects mixed `get`/`put` access: a key read via `get` survives an
   eviction that a stale key does not.
 - `has` must not count as an access (it doesn't rescue a key from being evicted next).
+- At scale (100k writes into a small capacity) `size` never exceeds `capacity`, only the
+  most-recently-used window survives, and eviction stays O(1) — no scanning for the LRU.
 
 ## Constraints
 

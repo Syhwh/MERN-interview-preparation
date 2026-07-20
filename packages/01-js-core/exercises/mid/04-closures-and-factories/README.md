@@ -35,6 +35,26 @@ instance — no shared module-level state.
 - `createCounter().reset()` returns to `start`, not to `0`, when `start` is non-zero.
 - `createToggle().set` coerces truthy/falsy values (`set(1)` → `true`, `set('')` → `false`).
 
+### Defined behavior for tricky inputs (pinned)
+
+- **`createCounter`** honors any numeric `step`, including **negative** and **decimal**
+  steps (`createCounter(0, -1).inc()` → `-1`; `createCounter(0, 0.5).inc()` → `0.5`). Every
+  mutator returns the new value, and `value()` always agrees with the last mutator.
+- **`once`** caches by a `called` flag, so an `undefined` first result is memoized (no
+  re-run). When `fn` returns an object, the **identical reference** is returned on every
+  later call. All arguments — not just the first — are forwarded to `fn` on the first call,
+  along with `this`; later calls ignore their arguments and receiver. The flag is set
+  **before** `fn` runs, which gives two consequences worth knowing: an `fn` that calls its
+  own wrapper does not recurse (the inner call returns the not-yet-assigned result), and a
+  first call that **throws** is not retried — the error propagates once, then later calls
+  return `undefined`. "Exactly one attempt" is the contract; see SOLUTION.md for the
+  rethrow and retry alternatives.
+- **`createCounter`** with `step: 0` makes `inc`/`dec` no-ops that still report the current
+  value.
+- **`createToggle`** coerces both its `initial` argument and every `set(v)` argument through
+  `Boolean(...)`: `set(1)` / `set('anything')` / `set([])` → `true`; `set(0)` / `set('')` /
+  `set(null)` / `set(NaN)` → `false`. `createToggle(1).value()` → `true`.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

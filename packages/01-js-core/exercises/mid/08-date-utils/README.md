@@ -25,9 +25,15 @@ accessors only.
 ## Edge cases you must handle
 
 - Month and year boundary crossings: `addDays(Dec 31, 1)` lands on Jan 1 of the next
-  year; `addDays(Jan 31, 1)` lands on Feb 1.
+  year; `addDays(Jan 31, 1)` lands on Feb 1; `addDays(2024-02-28, 1)` lands on the leap
+  day `2024-02-29`.
 - Negative `n` in `addDays`, and negative results from `diffInDays` (when `a` is before `b`).
-- **No mutation**: after any call, the original `Date`'s `getTime()` is unchanged.
+- `diffInDays` compares **UTC midnights**, so any time-of-day difference is ignored (two
+  timestamps on the same UTC day differ by `0`).
+- `formatISODate` uses the **0-based** `getUTCMonth()` (December → `12`) and zero-pads the
+  year to four digits (year `476` → `'0476'`).
+- **No mutation**: after any call, the original `Date`'s `getTime()` is unchanged, and
+  functions that produce a `Date` return a **new** instance.
 
 ## Constraints
 

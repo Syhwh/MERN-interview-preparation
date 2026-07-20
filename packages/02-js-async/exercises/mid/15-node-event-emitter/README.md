@@ -52,6 +52,8 @@ console.log(await done)                    // { chunks: 4 }
   the emitted args as an array — unwrap the first).
 - `waitForComplete` rejects if `'error'` is emitted before `'complete'`.
 - `'progress'` fires once per `advance()`, in order, with monotonically rising percent.
+- `advance()` returns the integer percent (`Math.round`ed, e.g. 3 chunks → 33, 67, 100)
+  and never exceeds 100 — advancing past the last chunk stays at 100%.
 - A listener removed via `.off`/`removeListener` stops receiving events.
 - `setMaxListeners` (via `options.maxListeners`) is reflected by `getMaxListeners()`.
 

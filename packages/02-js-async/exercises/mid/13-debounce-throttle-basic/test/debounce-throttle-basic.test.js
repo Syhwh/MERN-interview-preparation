@@ -87,7 +87,7 @@ describe('debounce — edge cases', () => {
     expect(fn).not.toHaveBeenCalled()
   })
 
-  it('cancel() on an idle debouncer is a harmless no-op', () => {
+  it('cancel() on an idle debouncer is a harmless no-op, and a later call still fires', () => {
     const fn = vi.fn()
     const debounced = debounce(fn, 100)
     expect(() => debounced.cancel()).not.toThrow()
@@ -95,6 +95,33 @@ describe('debounce — edge cases', () => {
     vi.advanceTimersByTime(100)
     expect(fn).toHaveBeenCalledTimes(1)
     expect(fn).toHaveBeenLastCalledWith('after')
+  })
+
+  it('a fresh call after cancel() begins a new burst that fires normally', () => {
+    const fn = vi.fn()
+    const debounced = debounce(fn, 100)
+    debounced('a')
+    debounced.cancel()
+    vi.advanceTimersByTime(100)
+    expect(fn).not.toHaveBeenCalled()
+    debounced('b')
+    vi.advanceTimersByTime(100)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveBeenLastCalledWith('b')
+  })
+
+  it('keeps independent debouncers from interfering', () => {
+    const f1 = vi.fn()
+    const f2 = vi.fn()
+    const d1 = debounce(f1, 100)
+    const d2 = debounce(f2, 200)
+    d1('a')
+    d2('b')
+    vi.advanceTimersByTime(100)
+    expect(f1).toHaveBeenCalledTimes(1)
+    expect(f2).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(100)
+    expect(f2).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -140,6 +167,18 @@ describe('throttle — edge cases', () => {
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
+  it('fires the trailing call exactly at the boundary: wait-1 no, +1 yes', () => {
+    const fn = vi.fn()
+    const throttled = throttle(fn, 100)
+    throttled('a') // leading
+    throttled('b') // pending trailing
+    vi.advanceTimersByTime(99)
+    expect(fn).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(1)
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(fn).toHaveBeenLastCalledWith('b')
+  })
+
   it('does not exceed one call per window under a steady stream', () => {
     const fn = vi.fn()
     const throttled = throttle(fn, 100)
@@ -154,6 +193,20 @@ describe('throttle — edge cases', () => {
     expect(fn.mock.calls.length).toBeGreaterThanOrEqual(2)
   })
 
+  it('forwards `this` on both the leading and trailing invocations', () => {
+    const fn = vi.fn(function () {
+      return this
+    })
+    const throttled = throttle(fn, 100)
+    const ctx = { id: 'ctx' }
+    throttled.call(ctx, 'a') // leading, this = ctx
+    throttled.call(ctx, 'b') // suppressed, this captured for trailing
+    vi.advanceTimersByTime(100)
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(fn.mock.instances[0]).toBe(ctx)
+    expect(fn.mock.instances[1]).toBe(ctx)
+  })
+
   it('cancel() drops the pending trailing call', () => {
     const fn = vi.fn()
     const throttled = throttle(fn, 100)
@@ -162,5 +215,24 @@ describe('throttle — edge cases', () => {
     throttled.cancel()
     vi.advanceTimersByTime(500)
     expect(fn).toHaveBeenCalledTimes(1) // only the leading survived
+  })
+
+  it('cancel() resets the window so the next call fires immediately as a fresh leading edge', () => {
+    const fn = vi.fn()
+    const throttled = throttle(fn, 100)
+    throttled('a') // leading
+    throttled('b') // trailing armed
+    throttled.cancel()
+    throttled('c') // fresh idle → leading again, no wait
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(fn).toHaveBeenLastCalledWith('c')
+  })
+
+  it('cancel() on an idle throttle is a harmless no-op', () => {
+    const fn = vi.fn()
+    const throttled = throttle(fn, 100)
+    expect(() => throttled.cancel()).not.toThrow()
+    throttled('a')
+    expect(fn).toHaveBeenCalledTimes(1)
   })
 })

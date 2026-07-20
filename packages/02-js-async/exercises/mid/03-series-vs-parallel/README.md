@@ -29,7 +29,9 @@ Implement `runSeries(tasks)`, `runParallel(tasks)`, and `mapSeries(items, asyncF
 - A single task.
 - Order preserved even when later tasks finish sooner (differing durations).
 - `runSeries`: a rejection stops the chain — later tasks are not started.
+- `mapSeries`: a rejection stops the walk — later items are not processed.
 - `runParallel`: still starts all tasks, but rejects fast on the first rejection.
+- None of the three mutate their input array.
 
 ## Constraints
 

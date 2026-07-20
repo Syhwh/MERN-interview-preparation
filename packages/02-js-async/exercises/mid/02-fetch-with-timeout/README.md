@@ -29,7 +29,12 @@ Implement `withTimeout(promiseOrFn, ms, message?)` and export a `TimeoutError` c
 - Underlying resolves before the timeout → timer cleared, no leaked timer.
 - Underlying rejects → that rejection passes through (not a `TimeoutError`).
 - Timeout elapses → rejects with a `TimeoutError` (custom message respected).
-- A plain (non-promise) value is accepted and resolved.
+- An **empty-string** custom message is honored (the default applies only when `message` is
+  `undefined` — `??`, not `||`).
+- `ms <= 0` → times out on the next tick.
+- A plain (non-promise) value — or a factory returning one — is accepted and resolved.
+- A late underlying rejection that settles **after** the timeout won is swallowed (no unhandled
+  rejection).
 
 ## Constraints
 

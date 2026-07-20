@@ -28,9 +28,14 @@ Implement `promisify(fn)` and `promisifyAll(obj)`.
 ## Edge cases you must handle
 
 - Error-first callback fires with an error → the twin rejects (Error or non-Error value).
+- A **falsy** error (`0`, `''`, `false`, `null`) means success → resolves with the result.
 - Success callback with no result (`cb(null)`) → resolves with `undefined`.
+- Only the **first** result after `err` is used; extra callback args (`cb(null, a, b)`) are ignored.
+- A deferred callback (fires on a later tick) still settles the promise; each call returns a
+  **fresh, independent** promise.
 - `this` binding preserved when the twin is called as a method.
-- `promisifyAll` leaves non-function properties untouched, adds no `<name>Async` for them.
+- `promisifyAll` leaves non-function properties untouched, adds no `<name>Async` for them, and
+  works on a **frozen** source without mutating it.
 - `promisify` on a non-function / `promisifyAll` on a non-object → `TypeError`.
 
 ## Constraints

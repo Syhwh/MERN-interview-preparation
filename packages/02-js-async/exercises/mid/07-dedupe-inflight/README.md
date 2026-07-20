@@ -30,6 +30,17 @@ Implement `singleFlight(fn, keyFn?)`.
 - Different keys → independent invocations.
 - A synchronous throw in `fn` still clears the entry (next call retries).
 
+## Defined behavior (pinned)
+
+These previously-underspecified cases are part of the contract and are tested:
+
+- **Falsy keys** (`0`, `''`, `null`) are valid, distinct keys — the map hit is decided by
+  the presence of an in-flight promise, never by the truthiness of the key.
+- A **no-argument call** dedupes on an `undefined` key.
+- `keyFn` receives **all** arguments, not just the first.
+- A call issued **after settle** returns a **fresh promise identity** (the window closed).
+- Each independent burst collapses on its own — exactly **one `fn` call per burst**.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

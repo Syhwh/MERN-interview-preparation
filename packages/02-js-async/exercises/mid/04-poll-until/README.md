@@ -25,9 +25,13 @@ Implement `pollUntil(fn, { intervalMs, timeoutMs })`.
 
 - Immediately truthy → resolves on the first poll with no wait.
 - Succeeds on the 3rd poll → `fn` called exactly 3 times.
+- Fixed cadence: one call immediately, then one per `intervalMs`.
+- Called with **no options** → uses the default interval/timeout.
 - Never truthy → rejects with `TimeoutError` after `timeoutMs`.
-- `fn` throwing (sync or async) → rejects with that error.
-- Falsy-but-defined values (`0`, `''`) mean "keep polling".
+- `fn` throwing/rejecting on **any** poll (not just the first) → rejects with that error.
+- Every falsy value (`0`, `''`, `null`, `false`, `undefined`) means "keep polling".
+- Deadline fires while an async `fn()` is still pending → `TimeoutError`; the late resolution is
+  dropped and no timer leaks.
 - After settling, `vi.getTimerCount()` is `0` (no leaked interval/deadline timers).
 
 ## Constraints

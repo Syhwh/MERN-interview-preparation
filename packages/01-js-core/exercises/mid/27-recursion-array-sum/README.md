@@ -21,9 +21,13 @@ recursion alive on inputs large enough to blow the call stack.
 2. `sumTail(arr, acc = 0)` — the same sum, but **tail-recursive**: the recursive call is
    the last thing evaluated and carries a running `acc`umulator. `sumTail([])` is `0`.
 3. `sumDeep(nested)` — the sum of **every number at any depth** of an arbitrarily nested
-   array (**tree recursion**: recurse into each sub-array). Non-number leaves — strings,
-   booleans, `null`, `undefined`, plain objects — are skipped. `NaN` is skipped too (it
-   would poison the total). `sumDeep([])` is `0`.
+   array (**tree recursion**: recurse into each sub-array). Non-number leaves — strings
+   (never coerced, so `'1'` contributes nothing), booleans, `null`, `undefined`, plain
+   objects (not recursed into) — are skipped, as are array **holes**. `NaN` is skipped too
+   (it would poison the total). `±Infinity`, by contrast, **is** summed — the only value
+   filtered out here is `NaN`, so `sumDeep([Infinity, 1])` is `Infinity` (this is a
+   deliberate contrast with sibling exercise 10's `deepSum`, which requires `isFinite`).
+   `sumDeep([])` is `0`.
 4. `sumSafe(arr)` — the sum of a flat array that must **not** throw
    `RangeError: Maximum call stack size exceeded`, even for 200 000 elements. Naive
    linear recursion overflows here; you must keep it recursive while staying stack-safe
@@ -34,8 +38,10 @@ recursion alive on inputs large enough to blow the call stack.
 - Empty array → `0` for all four functions.
 - Single element → that element.
 - Negative numbers sum correctly.
-- `sumDeep` over deeply nested arrays (e.g. `[1, [2, [3, [4]]]]`).
-- `sumDeep` ignores non-number leaves and skips `NaN`.
+- `sumDeep` over deeply nested arrays (e.g. `[1, [2, [3, [4]]]]`) and structures nested
+  hundreds of levels deep — it must recurse past one level, not just the top.
+- `sumDeep` ignores non-number leaves (strings, booleans, `null`, `undefined`, objects,
+  holes) and skips `NaN`, but **sums `±Infinity`**.
 - `sumSafe` sums a 200 000-element array without a stack overflow, while `sum` and
   `sumTail` stay correct on small inputs.
 

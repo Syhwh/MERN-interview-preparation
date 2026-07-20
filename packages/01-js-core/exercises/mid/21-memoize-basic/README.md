@@ -42,13 +42,22 @@ const memoized = memoize(fn, {
 ## Edge cases you must handle
 
 - Zero-argument functions
-- `1` vs `'1'`, `null` vs `undefined`, `f()` vs `f(undefined)`
+- `1` vs `'1'` vs `1n` vs `true`, `null` vs `undefined`, `f()` vs `f(undefined)` — all
+  distinct keys (the default key separates by primitive type, per argument)
 - `NaN` equals `NaN`; `+0` equals `-0` (SameValueZero)
-- Exact TTL boundary — age `=== ttlMs` is **stale** (recompute)
+- The key must not **collide across argument boundaries**: `memoized('a b')` (one arg) and
+  `memoized('a', 'b')` (two args) are different keys — a naive `.join(' ')` conflates them.
+- Under the **default** key, two distinct objects collapse to one entry (`{a:1}` and
+  `{b:2}` hit the same cache slot) — this is exactly why a `resolver` exists; the resolver's
+  derived key is also what `delete(...args)` targets.
+- Exact TTL boundary — age `=== ttlMs` is **stale** (recompute). Expiry is **lazy**: a
+  stale-but-unread entry still counts in `size` until it is read (recomputed) or deleted.
+- On a cache hit the **identical** cached reference is returned (it caches, not recomputes).
 - `clear()` empties the cache; `delete(...args)` returns whether an entry existed
 - `this` reaches both `fn` and `resolver`
-- A synchronous throw is not cached — the next call re-invokes `fn`
-- A custom resolver collapses two distinct objects with the same key to one cache entry
+- A synchronous throw is not cached — the next call re-invokes `fn`; frozen arguments are
+  never mutated
+- Lookups stay O(1) at scale (50k+ distinct keys) — a `Map`, not a per-call scan
 
 ## Constraints
 

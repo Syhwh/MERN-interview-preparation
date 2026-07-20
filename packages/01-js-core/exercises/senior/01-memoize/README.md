@@ -42,6 +42,10 @@ const memoized = memoize(fn, {
 
 - Zero-argument functions
 - `NaN`, `+0`/`-0`, `undefined` vs missing argument, `null` vs `undefined`
+- `bigint` keyed apart from an equal-valued `number` (`1n` ≠ `1`); registered
+  symbols (`Symbol.for('x')`) collapse to one key, distinct unregistered symbols
+  do not; a multi-arg list must never collide with its joined string (`('a','b')`
+  ≠ `('a,b')`) and `NaN` must never collide with `null`
 - Two different objects with identical shape → two different entries
 - `maxSize: 1` (every distinct call evicts the previous entry)
 - A cache hit on entry A, then inserting past capacity, must evict B — not A

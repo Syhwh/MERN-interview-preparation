@@ -30,6 +30,18 @@ backoff, jitter, and cancellation are the senior-tier exercise.)
 - Exact delay timing between attempts (boundary-exact under fake timers).
 - Sync throw handled identically to an async rejection.
 
+## Defined behavior (pinned)
+
+These previously-underspecified cases are part of the contract and are tested:
+
+- A **resolved falsy value** (`0`, `''`, `false`, `null`) is a **success**, not a failure —
+  it is returned immediately without another attempt.
+- The **rejection reason is passed through unchanged** — any thrown value (not just an
+  `Error`) surfaces as the final rejection.
+- `attempts` must be a **positive integer**: `0`, negatives, and non-integers (e.g. `2.5`)
+  throw a `RangeError` synchronously.
+- `delayMs` of `0` is permitted (retries with no pause).
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

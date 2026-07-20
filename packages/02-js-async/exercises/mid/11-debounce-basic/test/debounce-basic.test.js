@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { deepFreeze } from '#test-helpers'
 import { debounce } from '../src/index.js'
 
 beforeEach(() => {
@@ -8,7 +9,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('debounce — normal cases', () => {
+describe('debounce — correctness (trailing edge)', () => {
   it('collapses a burst into a single trailing invocation with the last args', () => {
     const fn = vi.fn((x) => x)
     const d = debounce(fn, 100)
@@ -21,7 +22,19 @@ describe('debounce — normal cases', () => {
     expect(fn).toHaveBeenLastCalledWith('c')
   })
 
-  it('returns the most recent actual result of fn', () => {
+  it('runs again for a second, separate burst after the first settles', () => {
+    const fn = vi.fn((x) => x)
+    const d = debounce(fn, 100)
+    d('first')
+    vi.advanceTimersByTime(100)
+    expect(fn).toHaveBeenCalledTimes(1)
+    d('second')
+    vi.advanceTimersByTime(100)
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(fn).toHaveBeenLastCalledWith('second')
+  })
+
+  it('returns the most recent actual result of fn (undefined before the first fire)', () => {
     const fn = vi.fn((x) => x.toUpperCase())
     const d = debounce(fn, 100)
     expect(d('a')).toBeUndefined() // nothing has fired yet
@@ -30,21 +43,9 @@ describe('debounce — normal cases', () => {
     vi.advanceTimersByTime(100)
     expect(d('c')).toBe('B')
   })
-
-  it('forwards `this` and the last args to the trailing invocation', () => {
-    const fn = vi.fn(function (n) {
-      return n + this.base
-    })
-    const obj = { base: 100, run: debounce(fn, 100) }
-    obj.run(1)
-    obj.run(5)
-    vi.advanceTimersByTime(100)
-    expect(fn).toHaveBeenCalledTimes(1)
-    expect(fn).toHaveReturnedWith(105)
-  })
 })
 
-describe('debounce — edge cases', () => {
+describe('debounce — boundary timing', () => {
   it('fires exactly at the boundary: wait-1 does not fire, +1 does', () => {
     const fn = vi.fn()
     const d = debounce(fn, 100)
@@ -55,17 +56,38 @@ describe('debounce — edge cases', () => {
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
-  it('leading:true fires immediately on the first call of a burst', () => {
+  it('a call arriving mid-wait resets the timer — only true quiet fires', () => {
+    const fn = vi.fn((x) => x)
+    const d = debounce(fn, 100)
+    d('a')
+    vi.advanceTimersByTime(60)
+    d('b') // resets the clock at t=60
+    vi.advanceTimersByTime(60) // 60ms since 'b' — not quiet long enough
+    expect(fn).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(40) // now 100ms since 'b'
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveBeenLastCalledWith('b')
+  })
+})
+
+describe('debounce — leading edge', () => {
+  it('leading:true fires immediately on the first call, then trailing with the LAST args', () => {
     const fn = vi.fn((x) => x)
     const d = debounce(fn, 100, { leading: true })
     d('a')
     expect(fn).toHaveBeenCalledTimes(1)
     expect(fn).toHaveBeenLastCalledWith('a')
-    d('b') // subsequent call in the burst owes a trailing invocation
+    d('b') // a subsequent call in the burst owes a trailing invocation
     expect(fn).toHaveBeenCalledTimes(1)
     vi.advanceTimersByTime(100)
     expect(fn).toHaveBeenCalledTimes(2)
     expect(fn).toHaveBeenLastCalledWith('b')
+  })
+
+  it('leading:true returns fn’s result synchronously on the leading call', () => {
+    const fn = vi.fn((x) => x * 2)
+    const d = debounce(fn, 100, { leading: true })
+    expect(d(5)).toBe(10)
   })
 
   it('leading:true on an isolated call does not fire again on the trailing edge', () => {
@@ -74,6 +96,19 @@ describe('debounce — edge cases', () => {
     d('solo')
     expect(fn).toHaveBeenCalledTimes(1)
     vi.advanceTimersByTime(100)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('debounce — control methods (cancel / flush / pending)', () => {
+  it('pending() is true while a trailing call is scheduled, false after it fires', () => {
+    const fn = vi.fn()
+    const d = debounce(fn, 100)
+    expect(d.pending()).toBe(false)
+    d('x')
+    expect(d.pending()).toBe(true)
+    vi.advanceTimersByTime(100)
+    expect(d.pending()).toBe(false)
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
@@ -93,7 +128,20 @@ describe('debounce — edge cases', () => {
     expect(fn).toHaveBeenLastCalledWith('b')
   })
 
-  it('flush() invokes the pending call now and returns its result', () => {
+  it('cancel() clears a trailing call that was armed after a leading fire', () => {
+    const fn = vi.fn((x) => x)
+    const d = debounce(fn, 100, { leading: true })
+    d('a') // leading fire
+    expect(fn).toHaveBeenCalledTimes(1)
+    d('b') // arms a trailing invocation
+    expect(d.pending()).toBe(true)
+    d.cancel()
+    expect(d.pending()).toBe(false)
+    vi.advanceTimersByTime(100)
+    expect(fn).toHaveBeenCalledTimes(1) // trailing dropped
+  })
+
+  it('flush() invokes the pending call now, returns its result, and clears the timer', () => {
     const fn = vi.fn((x) => x * 2)
     const d = debounce(fn, 100)
     d(5)
@@ -114,6 +162,20 @@ describe('debounce — edge cases', () => {
     expect(d.flush()).toBe(6)
     expect(fn).toHaveBeenCalledTimes(1)
   })
+})
+
+describe('debounce — this-binding & purity', () => {
+  it('forwards `this` and the last args to the trailing invocation', () => {
+    const fn = vi.fn(function (n) {
+      return n + this.base
+    })
+    const obj = { base: 100, run: debounce(fn, 100) }
+    obj.run(1)
+    obj.run(5)
+    vi.advanceTimersByTime(100)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveReturnedWith(105)
+  })
 
   it('this-binding works when invoked as an object method', () => {
     const fn = vi.fn(function () {
@@ -123,5 +185,14 @@ describe('debounce — edge cases', () => {
     obj.ping()
     vi.advanceTimersByTime(50)
     expect(fn).toHaveReturnedWith('obj-1')
+  })
+
+  it('does not mutate a (frozen) argument object it forwards', () => {
+    const fn = vi.fn((o) => o.n)
+    const d = debounce(fn, 100)
+    const arg = deepFreeze({ n: 7 })
+    d(arg)
+    expect(() => vi.advanceTimersByTime(100)).not.toThrow()
+    expect(fn).toHaveReturnedWith(7)
   })
 })

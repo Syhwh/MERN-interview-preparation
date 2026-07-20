@@ -26,13 +26,20 @@ Implement five pure functions.
 
 ## Edge cases you must handle
 
-- Negative bounds and values (`clamp(-5, -3, 3) === -3`).
+- Negative bounds and values (`clamp(-5, -3, 3) === -3`); `n` exactly at a boundary
+  returns that boundary (inclusive range).
 - Floating-point rounding: `roundTo(1.005, 2)` returns `1` — **not** `1.01` — because
   `1.005` is actually stored as `1.00499999…`. This is expected; the tests assert it.
-- `average([])` returns `NaN`.
+- `roundTo` rounds halves **toward +Infinity** (it uses `Math.round`), so `roundTo(2.5, 0)`
+  is `3` but `roundTo(-2.5, 0)` is `-2` (not `-3`). A **negative** `decimals` rounds to
+  tens/hundreds: `roundTo(12345, -2)` → `12300`.
+- `inRange` is half-open: the lower bound is included, the upper excluded, and an empty
+  interval (`start === end`) contains nothing.
+- `average([])` returns `NaN`; a `NaN` or `Infinity` element propagates into the mean.
 - Descending `range` (`range(5, 0)` → `[5, 4, 3, 2, 1]`).
 - A `step` that doesn't divide the span evenly stops **before** crossing `end`
-  (`range(0, 10, 3)` → `[0, 3, 6, 9]`).
+  (`range(0, 10, 3)` → `[0, 3, 6, 9]`). `step` is used as a **magnitude** (a negative
+  step behaves like its absolute value), and a **zero** step throws a `RangeError`.
 
 ## Constraints
 

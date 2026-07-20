@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { deepFreeze } from '#test-helpers'
 import { memoize } from '../src/index.js'
 
-describe('memoize — normal cases', () => {
+describe('memoize — correctness', () => {
   it('returns the same result as the original function', () => {
     const memoized = memoize((a, b) => a + b)
     expect(memoized(2, 3)).toBe(5)
@@ -29,26 +30,13 @@ describe('memoize — normal cases', () => {
     expect(fn).toHaveBeenCalledTimes(2)
   })
 
-  it('uses a custom resolver to key object arguments', () => {
-    const fn = vi.fn((user) => user.name.toUpperCase())
-    const memoized = memoize(fn, { resolver: (user) => user.id })
-    expect(memoized({ id: 1, name: 'ada' })).toBe('ADA')
-    // Different object, same resolver key → cache hit (first value returned).
-    expect(memoized({ id: 1, name: 'grace' })).toBe('ADA')
+  it('returns the identical cached reference on a hit (proves it caches, not recomputes)', () => {
+    const fn = vi.fn(() => ({ fresh: true }))
+    const memoized = memoize(fn)
+    const first = memoized('k')
+    const second = memoized('k')
+    expect(second).toBe(first) // same object reference
     expect(fn).toHaveBeenCalledTimes(1)
-    // Different id → miss.
-    expect(memoized({ id: 2, name: 'grace' })).toBe('GRACE')
-    expect(fn).toHaveBeenCalledTimes(2)
-  })
-
-  it('forwards `this` to the wrapped function', () => {
-    const obj = {
-      factor: 10,
-      scale: memoize(function (n) {
-        return n * this.factor
-      }),
-    }
-    expect(obj.scale(3)).toBe(30)
   })
 
   it('exposes clear(), delete(...args) and size', () => {
@@ -71,14 +59,7 @@ describe('memoize — normal cases', () => {
   })
 })
 
-describe('memoize — edge cases', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
+describe('memoize — key derivation (SameValueZero, per-argument)', () => {
   it('handles zero-argument functions', () => {
     const fn = vi.fn(() => 42)
     const memoized = memoize(fn)
@@ -87,62 +68,92 @@ describe('memoize — edge cases', () => {
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
-  it('distinguishes primitive types: 1 vs "1", null vs undefined', () => {
+  it('distinguishes primitive types: number vs string vs bigint vs boolean', () => {
     const fn = vi.fn((x) => typeof x)
     const memoized = memoize(fn)
-    expect(memoized(1)).toBe('number')
-    expect(memoized('1')).toBe('string')
-    expect(memoized(null)).toBe('object')
-    expect(memoized(undefined)).toBe('undefined')
-    expect(fn).toHaveBeenCalledTimes(4)
+    memoized(1)
+    memoized('1')
+    memoized(1n)
+    memoized(true)
+    memoized('true')
+    expect(fn).toHaveBeenCalledTimes(5)
   })
 
-  it('distinguishes f() from f(undefined)', () => {
-    const fn = vi.fn((...args) => args.length)
+  it('distinguishes null vs undefined vs f() vs f(undefined)', () => {
+    const fn = vi.fn((...args) => `${args.length}:${String(args[0])}`)
     const memoized = memoize(fn)
-    expect(memoized()).toBe(0)
-    expect(memoized(undefined)).toBe(1)
-    expect(fn).toHaveBeenCalledTimes(2)
+    memoized(null)
+    memoized(undefined)
+    memoized() // zero args
+    expect(fn).toHaveBeenCalledTimes(3)
+    memoized() // f() again → cached
+    memoized(undefined) // f(undefined) again → cached
+    expect(fn).toHaveBeenCalledTimes(3)
   })
 
   it('treats NaN as equal to NaN, and +0 as equal to -0 (SameValueZero)', () => {
     const fn = vi.fn((x) => x)
     const memoized = memoize(fn)
-    memoized(NaN)
-    memoized(NaN)
+    memoized(Number.NaN)
+    memoized(Number.NaN)
     expect(fn).toHaveBeenCalledTimes(1)
     memoized(+0)
     memoized(-0)
     expect(fn).toHaveBeenCalledTimes(2)
   })
 
-  it('recomputes once age reaches ttlMs, treating the exact boundary as stale', () => {
-    const fn = vi.fn((n) => n * 2)
-    const memoized = memoize(fn, { ttlMs: 1000 })
-    memoized(5)
-    vi.advanceTimersByTime(999)
-    memoized(5) // age 999 < 1000 → cached
-    expect(fn).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(1) // age is now exactly ttlMs → stale
-    memoized(5)
-    expect(fn).toHaveBeenCalledTimes(2)
-    // Fresh entry is cached again from the recompute.
-    memoized(5)
+  it('does not collide across argument boundaries (key is not a naive join)', () => {
+    // memoized('a b') (one arg) must differ from memoized('a', 'b') (two args);
+    // a `.join(' ')` key without escaping would conflate them.
+    const fn = vi.fn((...args) => args.join('|'))
+    const memoized = memoize(fn)
+    expect(memoized('a b')).toBe('a b')
+    expect(memoized('a', 'b')).toBe('a|b')
     expect(fn).toHaveBeenCalledTimes(2)
   })
 
-  it('does not cache a synchronous throw', () => {
-    let shouldThrow = true
-    const fn = vi.fn((n) => {
-      if (shouldThrow) throw new Error('boom')
-      return n
-    })
+  it('collapses distinct objects under the default key (the documented resolver limitation)', () => {
+    const fn = vi.fn((obj) => Object.keys(obj))
     const memoized = memoize(fn)
-    expect(() => memoized(1)).toThrow('boom')
-    expect(memoized.size).toBe(0)
-    shouldThrow = false
-    expect(memoized(1)).toBe(1)
+    expect(memoized({ a: 1 })).toEqual(['a'])
+    // A different object → same default tag → cache hit returns the FIRST result.
+    expect(memoized({ b: 2 })).toEqual(['a'])
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('memoize — custom resolver', () => {
+  it('uses a custom resolver to key object arguments meaningfully', () => {
+    const fn = vi.fn((user) => user.name.toUpperCase())
+    const memoized = memoize(fn, { resolver: (user) => user.id })
+    expect(memoized({ id: 1, name: 'ada' })).toBe('ADA')
+    // Different object, same resolver key → cache hit (first value returned).
+    expect(memoized({ id: 1, name: 'grace' })).toBe('ADA')
+    expect(fn).toHaveBeenCalledTimes(1)
+    // Different id → miss.
+    expect(memoized({ id: 2, name: 'grace' })).toBe('GRACE')
     expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('delete(...args) targets the resolver-derived key', () => {
+    const fn = vi.fn((user) => user.name)
+    const memoized = memoize(fn, { resolver: (user) => user.id })
+    memoized({ id: 7, name: 'x' })
+    expect(memoized.size).toBe(1)
+    expect(memoized.delete({ id: 7, name: 'whatever' })).toBe(true)
+    expect(memoized.size).toBe(0)
+  })
+})
+
+describe('memoize — this binding', () => {
+  it('forwards `this` to the wrapped function', () => {
+    const obj = {
+      factor: 10,
+      scale: memoize(function (n) {
+        return n * this.factor
+      }),
+    }
+    expect(obj.scale(3)).toBe(30)
   })
 
   it('forwards `this` to the resolver too', () => {
@@ -161,5 +172,82 @@ describe('memoize — edge cases', () => {
     obj.run(1)
     expect(fn).toHaveBeenCalledTimes(1)
     expect(seen).toEqual(['S', 'S'])
+  })
+})
+
+describe('memoize — TTL (lazy expiry)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('recomputes once age reaches ttlMs, treating the exact boundary as stale', () => {
+    const fn = vi.fn((n) => n * 2)
+    const memoized = memoize(fn, { ttlMs: 1000 })
+    memoized(5)
+    vi.advanceTimersByTime(999)
+    memoized(5) // age 999 < 1000 → cached
+    expect(fn).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(1) // age is now exactly ttlMs → stale
+    memoized(5)
+    expect(fn).toHaveBeenCalledTimes(2)
+    // Fresh entry is cached again from the recompute.
+    memoized(5)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('a stale-but-untouched entry still counts in size until read or deleted', () => {
+    const fn = vi.fn((n) => n)
+    const memoized = memoize(fn, { ttlMs: 1000 })
+    memoized(1)
+    expect(memoized.size).toBe(1)
+    vi.advanceTimersByTime(5000) // entry is now stale but never touched
+    expect(memoized.size).toBe(1) // still counted — expiry is lazy
+    memoized(1) // read recomputes and refreshes the same key
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(memoized.size).toBe(1)
+  })
+})
+
+describe('memoize — failure & purity', () => {
+  it('does not cache a synchronous throw', () => {
+    let shouldThrow = true
+    const fn = vi.fn((n) => {
+      if (shouldThrow) throw new Error('boom')
+      return n
+    })
+    const memoized = memoize(fn)
+    expect(() => memoized(1)).toThrow('boom')
+    expect(memoized.size).toBe(0)
+    shouldThrow = false
+    expect(memoized(1)).toBe(1)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not mutate frozen arguments', () => {
+    const fn = vi.fn((cfg) => cfg.a + cfg.b)
+    const memoized = memoize(fn, { resolver: (cfg) => `${cfg.a},${cfg.b}` })
+    const cfg = deepFreeze({ a: 1, b: 2 })
+    expect(memoized(cfg)).toBe(3)
+    expect(memoized(cfg)).toBe(3)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('memoize — O(1) lookup at scale (performance)', () => {
+  // A Map-backed cache keeps every hit an O(1) get. A per-call scan of all entries
+  // would be O(n) per call → O(n^2) over the run and would time out here.
+  it('caches many distinct keys and answers repeats without rescanning', () => {
+    const fn = vi.fn((n) => n * n)
+    const memoized = memoize(fn)
+    const N = 50_000
+    for (let i = 0; i < N; i++) expect(memoized(i)).toBe(i * i)
+    expect(memoized.size).toBe(N)
+    expect(fn).toHaveBeenCalledTimes(N)
+    // A second full pass is all cache hits — fn is not called again.
+    for (let i = 0; i < N; i++) expect(memoized(i)).toBe(i * i)
+    expect(fn).toHaveBeenCalledTimes(N)
   })
 })

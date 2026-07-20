@@ -25,9 +25,15 @@ Implement `settleAll(promises)`, `firstSuccessful(promises)`, and `allKeyed(obj)
 ## Edge cases you must handle
 
 - `settleAll([])` → `{ fulfilled: [], rejected: [] }`; all-reject still resolves.
-- `firstSuccessful` where **all** reject → `AggregateError` (including empty input).
-- `allKeyed({})` → `{}`.
+- `settleAll` keeps each bucket in **input order**, not settle order.
+- `firstSuccessful` where **all** reject → `AggregateError` (including empty input), reasons in
+  input order.
+- `firstSuccessful` returns the **earliest-fulfilling** input by time; a rejection that settles
+  first does **not** win (it is `any`, not `race`).
+- `allKeyed({})` → `{}`; binds each key to its own value regardless of settle order; fails fast
+  on the first rejection.
 - Mixed inputs: plain (non-promise) values alongside promises.
+- Inputs are not mutated (`settleAll` array, `allKeyed` source object).
 
 ## Constraints
 

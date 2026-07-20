@@ -28,6 +28,20 @@ Implement a `TaskQueue` class with concurrency 1.
 - `onIdle()` resolves when the queue drains.
 - `onIdle()` on an empty/idle queue resolves immediately.
 
+## Defined behavior (pinned)
+
+These previously-underspecified cases are part of the contract and are tested:
+
+- A task returning a **plain value** (not a promise) resolves with that value.
+- A **synchronous throw** in a task is isolated exactly like a rejection — only its own
+  promise rejects and the queue keeps draining.
+- `size` returns to `0` once the queue drains, even after a task rejected.
+- `onIdle()` resolves **even when the draining task(s) rejected**.
+- The queue is **reusable**: `onIdle()` re-arms across drain cycles, and multiple pending
+  `onIdle()` waiters all resolve on the same drain.
+- A task **enqueued from within an `onIdle()` callback** runs on the re-armed drain loop
+  (no second concurrent loop is ever spawned — concurrency stays 1).
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

@@ -64,7 +64,11 @@ release file handles and abort in-flight requests.
 - Array source: the same chain `.toArray()`s twice with equal results; generator source: second pass is empty
 - Truncation by `take` runs the source generator's `finally` (cleanup)
 - `first()` runs the source generator's `finally`, and terminates on an infinite chain
-- `reduce` on an empty sequence with no initial value → `TypeError`
+- `reduce` on an empty sequence with no initial value → `TypeError`; **with** an
+  initial value → that initial value (reducer never called); a single-element
+  sequence with no initial value returns that element (reducer never called)
+- `flatMap` over a `Map` flattens into its `[key, value]` entries (a Map is
+  iterable and not a string); `seq('abc')` yields one character per element
 
 ## Constraints
 

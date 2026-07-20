@@ -28,12 +28,22 @@ their sources on demand.
 
 ## Edge cases you must handle
 
-- `zip` on uneven-length inputs stops at the shortest.
+- `zip` on uneven-length inputs stops at the shortest; a **single** iterable yields
+  1-tuples (`[...zip([1, 2])]` → `[[1], [2]]`); **no** iterables yields nothing.
 - Any function over an empty iterable yields nothing (`[...enumerate([])]` → `[]`).
-- `chunk`'s last chunk is short when the length isn't a multiple of `size`.
-- `chunk(iterable, 0)` / non-integer / negative size throws a `RangeError`.
-- `range` counts down for a negative step; `range(0, 0)` yields nothing.
-- These work over any iterable — arrays, strings, `Set`s, other generators.
+- `chunk`'s last chunk is short when the length isn't a multiple of `size`; a `size`
+  larger than the input yields one short chunk.
+- `chunk(iterable, 0)` / non-integer / negative / `NaN` size throws a `RangeError`.
+- `range` counts down for a negative step; `range(0, 0)` yields nothing; a **fractional**
+  `step` is allowed (only `step === 0` throws). `range` yields nothing whenever the start
+  is already past `end` in the step's direction (e.g. `range(0, 5, -1)` → `[]`).
+- Because these are generators, the `RangeError` guards fire on the **first pull**
+  (`gen.next()` / first spread), not before — a generator body doesn't run until iterated.
+- These work over any iterable — arrays, strings, `Set`s, other generators — consumed via
+  the iteration protocol. Strings iterate by **code point**, so a surrogate-pair emoji is a
+  single value (`[...chunk('a😀b', 2)]` → `[['a', '😀'], ['b']]`), never split.
+- `enumerate` supports a **negative** `start`; `zip` pairs a lazy/infinite source against a
+  short one and stops at the shortest without pre-measuring lengths.
 
 ## Constraints
 

@@ -50,6 +50,9 @@ store.replaceReducer(nextReducer)
 ## Edge cases you must handle
 
 - Dispatching a non-object, or an action with a missing/non-string `type` → `TypeError`
+- An empty-string `type` (`''`) is a *valid* action — it is a string, so it must not throw
+- A non-function reducer, `nextReducer`, or listener, or a non-function
+  `combineReducers` slice → `TypeError` (boundary guard)
 - Dispatching from inside a reducer → throws
 - Calling `getState()` while dispatching → throws
 - A `combineReducers` slice reducer returning `undefined` → throws

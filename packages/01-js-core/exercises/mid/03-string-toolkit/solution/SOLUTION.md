@@ -6,12 +6,13 @@
   strip anything that is not a unicode letter/digit/dash, collapse dash runs, and finally
   trim edge dashes. The unicode class `[^\p{L}\p{N}-]` with the `u` flag is what keeps
   accented text intact.
-- `truncate` short-circuits when the string already fits, otherwise slices to
-  `max - ellipsis.length` and appends the ellipsis so the total length is exactly `max`.
+- `truncate` rejects invalid bounds, short-circuits when the string already fits, and
+  budgets the ellipsis into `max`. If the ellipsis itself does not fit, it is sliced to
+  the available length rather than allowing the result to exceed `max`.
 - `capitalizeWords` and `countWords` share the same tokenizer: `split(/\s+/)` then
   `filter(Boolean)` to drop the empty strings that leading/trailing whitespace produces.
 - `template` uses one global `replace` with a callback. The capture group is the key;
-  `key in vars` decides between the substituted value and `''`.
+  an own-property check decides between the stringified supplied value and `''`.
 
 ## Key decisions & tradeoffs
 
@@ -19,10 +20,10 @@
   the `u` flag is the correct, if slightly less obvious, choice — worth calling out.
 - **Ellipsis counts toward `max`.** Truncating "to 8 chars" should yield 8 characters,
   ellipsis included, not 8 + 1. The `max - ellipsis.length` slice is the crux; a naive
-  `slice(0, max) + '…'` overshoots.
-- **`key in vars` vs `vars[key] != null`.** Using `in` means a key explicitly set to
-  `undefined` still counts as "present" and stringifies — only genuinely absent keys
-  become `''`. Matches the "missing key" wording precisely.
+  `slice(0, max) + '…'` overshoots. Slicing an oversized ellipsis handles small bounds.
+- **Own keys, not the prototype chain.** An own-property check keeps names such as
+  `constructor` and `toString` from resolving through `Object.prototype`, while a key
+  explicitly set to `undefined` still counts as present and stringifies.
 - **Whitespace is normalized, not preserved.** `capitalizeWords` collapses runs to single
   spaces. Chosen for simplicity and tested explicitly so the behavior is unambiguous.
 

@@ -31,6 +31,18 @@ Implement `createLoader(batchFn)`.
 - `batchFn` rejecting/throwing → all callers of that batch reject.
 - Results resolved strictly by index (ids need not be sorted).
 
+## Defined behavior (pinned)
+
+These previously-underspecified cases are part of the contract and are tested:
+
+- **Duplicate ids** in one tick are passed through as-is (**no dedup**); each caller is
+  resolved by its own index.
+- **Falsy results** (`0`, `null`, `undefined`, `false`) resolve their callers normally —
+  only a **length mismatch or non-array** rejects the batch.
+- A **synchronous throw** in `batchFn` rejects the whole batch, exactly like an async
+  rejection.
+- A load issued **while a batch is dispatching** starts a new batch.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM). Do not use `dataloader`.

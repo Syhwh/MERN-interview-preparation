@@ -1,5 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { all, allSettled, any, race } from '../src/index.js'
 
 const delayed = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms))
@@ -18,18 +17,32 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('promise combinators — normal cases', () => {
-  it('all: fulfills in INPUT order even when settlement order is reversed', async () => {
+describe('all — correctness', () => {
+  it('fulfills in INPUT order even when settlement order is reversed', async () => {
     const p = all([delayed(30, 'slowest'), delayed(10, 'fastest'), 'sync'])
     await vi.advanceTimersByTimeAsync(30)
     await expect(p).resolves.toEqual(['slowest', 'fastest', 'sync'])
   })
 
-  it('all: passes non-promise values through', async () => {
+  it('passes non-promise values through in place', async () => {
     await expect(all([1, 'two', null, undefined])).resolves.toEqual([1, 'two', null, undefined])
   })
 
-  it('all: rejects with the first rejection, before slower entries settle (fail-fast)', async () => {
+  it('adopts plain thenable entries, not just native promises', async () => {
+    const thenable = { then: (res) => res('viaThenable') }
+    await expect(all([thenable, 'plain'])).resolves.toEqual(['viaThenable', 'plain'])
+  })
+
+  it('the same promise appearing twice fills two independent slots', async () => {
+    const shared = delayed(5, 'shared')
+    const p = all([shared, delayed(10, 'own'), shared])
+    await vi.advanceTimersByTimeAsync(10)
+    await expect(p).resolves.toEqual(['shared', 'own', 'shared'])
+  })
+})
+
+describe('all — fail-fast & leak safety', () => {
+  it('rejects with the first rejection, before slower entries settle', async () => {
     const boom = new Error('upstream down')
     const p = all([delayed(50, 'never observed'), delayedReject(10, boom)])
     const caught = p.catch((e) => e)
@@ -37,7 +50,18 @@ describe('promise combinators — normal cases', () => {
     expect(await caught).toBe(boom)
   })
 
-  it('allSettled: reports mixed outcomes in input order and never rejects', async () => {
+  it('ignores later rejections after it already rejected fail-fast (no unhandled rejection)', async () => {
+    const first = new Error('first failure')
+    const p = all([delayedReject(5, first), delayedReject(10, new Error('second failure'))])
+    const caught = p.catch((e) => e)
+    await vi.advanceTimersByTimeAsync(10) // both rejections fire; the loser must be handled
+    expect(await caught).toBe(first)
+    await flushMicrotasks()
+  })
+})
+
+describe('allSettled — correctness', () => {
+  it('reports mixed outcomes in input order and never rejects', async () => {
     const boom = new Error('flaky')
     const p = allSettled([delayed(20, 'ok'), delayedReject(5, boom), 'sync'])
     await vi.advanceTimersByTimeAsync(20)
@@ -48,7 +72,20 @@ describe('promise combinators — normal cases', () => {
     ])
   })
 
-  it('any: first FULFILLMENT wins, even when an earlier entry rejected first', async () => {
+  it('an all-rejecting input still resolves (never rejects) with every rejection recorded', async () => {
+    const a = new Error('a')
+    const b = new Error('b')
+    const p = allSettled([delayedReject(5, a), delayedReject(10, b)])
+    await vi.advanceTimersByTimeAsync(10)
+    await expect(p).resolves.toEqual([
+      { status: 'rejected', reason: a },
+      { status: 'rejected', reason: b },
+    ])
+  })
+})
+
+describe('any — correctness', () => {
+  it('the first FULFILLMENT wins, even when an earlier entry rejected first', async () => {
     const p = any([
       delayedReject(5, new Error('replica 1 down')),
       delayed(10, 'replica 2 healthy'),
@@ -58,7 +95,14 @@ describe('promise combinators — normal cases', () => {
     await expect(p).resolves.toBe('replica 2 healthy')
   })
 
-  it('any: rejects with AggregateError when ALL reject, .errors in input order', async () => {
+  it('a synchronous value fulfills immediately, alongside a rejecting entry', async () => {
+    // No timer advance: the sync value resolves on microtasks; the rejecting entry
+    // never fires (its timer is never advanced) so nothing leaks.
+    const p = any([delayedReject(5, new Error('down')), 'sync'])
+    await expect(p).resolves.toBe('sync')
+  })
+
+  it('rejects with AggregateError when ALL reject, .errors in INPUT order', async () => {
     const first = new Error('first in input, settles last')
     const second = new Error('second in input, settles first')
     const p = any([delayedReject(20, first), delayedReject(5, second)])
@@ -69,24 +113,41 @@ describe('promise combinators — normal cases', () => {
     expect(error.errors).toEqual([first, second]) // input order, not settlement order
     expect(error.message).toMatch(/all promises were rejected/i)
   })
+})
 
-  it('race: settles with the first fulfillment', async () => {
+describe('race — correctness', () => {
+  it('settles with the first fulfillment', async () => {
     const p = race([delayed(20, 'slow'), delayed(5, 'fast')])
     await vi.advanceTimersByTimeAsync(5)
     await expect(p).resolves.toBe('fast')
   })
 
-  it('race: settles with the first rejection when it comes first', async () => {
+  it('settles with the first rejection when it comes first', async () => {
     const boom = new Error('fastest was a failure')
     const p = race([delayed(20, 'slow'), delayedReject(5, boom)])
     const caught = p.catch((e) => e)
     await vi.advanceTimersByTimeAsync(5)
     expect(await caught).toBe(boom)
   })
+
+  it('a synchronous value beats timer-delayed promises', async () => {
+    // Promise.resolve(value) settles on the microtask queue, before any (fake) timer.
+    const p = race(['sync', delayed(5, 'slow')])
+    await expect(p).resolves.toBe('sync')
+  })
+
+  it('ignores a losing rejection after the winner (no unhandled rejection)', async () => {
+    const p = race([delayed(5, 'winner'), delayedReject(10, new Error('late loser'))])
+    await vi.advanceTimersByTimeAsync(10) // let the loser reject too
+    await expect(p).resolves.toBe('winner')
+    // race() must have attached a rejection handler to the loser at subscription time;
+    // an unhandledRejection here would fail the test run.
+    await flushMicrotasks()
+  })
 })
 
-describe('promise combinators — edge cases', () => {
-  it('accepts a generator as input', async () => {
+describe('combinators — iterable generality', () => {
+  it('accepts a generator as input (single-shot, no length)', async () => {
     function* sources() {
       yield delayed(10, 'a')
       yield 'b'
@@ -107,13 +168,32 @@ describe('promise combinators — edge cases', () => {
     ])
   })
 
+  it('rejects the returned promise if the iterable throws while iterating (not a sync throw)', async () => {
+    const boom = new Error('bad iterator')
+    const badIterable = {
+      [Symbol.iterator]() {
+        return {
+          next() {
+            throw boom
+          },
+        }
+      },
+    }
+    // The for…of runs inside the executor, so iteration errors reject rather than throw.
+    await expect(all(badIterable)).rejects.toBe(boom)
+    await expect(any(badIterable)).rejects.toBe(boom)
+  })
+})
+
+describe('combinators — empty iterable (the vacuous cases)', () => {
   it('all and allSettled fulfill [] for an empty iterable', async () => {
     await expect(all([])).resolves.toEqual([])
     await expect(allSettled(new Set())).resolves.toEqual([])
   })
 
   it('any([]) rejects immediately with an AggregateError with empty .errors', async () => {
-    const error = await any([]).catch((e) => e) // no timer advance — must settle on microtasks alone
+    // No timer advance — must settle on microtasks alone.
+    const error = await any([]).catch((e) => e)
     expect(error).toBeInstanceOf(AggregateError)
     expect(error.errors).toEqual([])
   })
@@ -131,14 +211,9 @@ describe('promise combinators — edge cases', () => {
     await vi.advanceTimersByTimeAsync(10_000) // sentinel: plenty of time + microtask flushes
     expect(settled).toBe(false)
   })
+})
 
-  it('the same promise appearing twice fills two independent slots', async () => {
-    const shared = delayed(5, 'shared')
-    const p = all([shared, delayed(10, 'own'), shared])
-    await vi.advanceTimersByTimeAsync(10)
-    await expect(p).resolves.toEqual(['shared', 'own', 'shared'])
-  })
-
+describe('combinators — asynchronous settlement (never sync)', () => {
   it('all-synchronous inputs still fulfill asynchronously (microtask, not sync)', async () => {
     let observed
     all([1, 2, 3]).then((values) => {
@@ -149,20 +224,30 @@ describe('promise combinators — edge cases', () => {
     expect(observed).toEqual([1, 2, 3])
   })
 
-  it('race ignores a losing rejection after the winner (and does not unhandled-reject)', async () => {
-    const p = race([delayed(5, 'winner'), delayedReject(10, new Error('late loser'))])
-    await vi.advanceTimersByTimeAsync(10) // let the loser reject too
-    await expect(p).resolves.toBe('winner')
-    // The loser's rejection must have a handler attached by race() itself —
-    // an unhandledRejection here would fail the test run.
+  it('all-synchronous allSettled and any also defer to a microtask', async () => {
+    let settledObserved
+    let anyObserved
+    allSettled(['x']).then((r) => {
+      settledObserved = r
+    })
+    any(['y']).then((v) => {
+      anyObserved = v
+    })
+    expect(settledObserved).toBeUndefined()
+    expect(anyObserved).toBeUndefined()
     await flushMicrotasks()
+    expect(settledObserved).toEqual([{ status: 'fulfilled', value: 'x' }])
+    expect(anyObserved).toBe('y')
   })
+})
 
-  it('all ignores later rejections after it already rejected fail-fast', async () => {
-    const first = new Error('first failure')
-    const p = all([delayedReject(5, first), delayedReject(10, new Error('second failure'))])
-    const caught = p.catch((e) => e)
-    await vi.advanceTimersByTimeAsync(10) // both rejections fire
-    expect(await caught).toBe(first)
+describe('combinators — determinism', () => {
+  it('all returns a fresh, independent array each call', async () => {
+    const items = [1, 2, 3]
+    const a = await all(items)
+    const b = await all(items)
+    expect(a).toEqual([1, 2, 3])
+    expect(b).toEqual([1, 2, 3])
+    expect(a).not.toBe(b) // no shared/leaked results buffer between calls
   })
 })

@@ -65,6 +65,8 @@ const result = await retry((attempt) => callUpstream(payload), {
 - Success after N failures → resolves with the value, `fn` called exactly N+1 times
 - `fn` throwing synchronously on some attempts and rejecting on others — same treatment
 - `RetryError.cause` is the **last** error when attempts fail with different errors
+- `jitter` returning `0` retries on the next tick with no measurable wait (timers stay clean)
+- A provided but never-aborted `signal` is inert; success leaves no pending timers/listeners
 
 ## Constraints
 

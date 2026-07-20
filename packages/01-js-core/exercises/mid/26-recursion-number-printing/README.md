@@ -20,7 +20,9 @@ Implement `range`, `numberToWords`, and `pyramid`.
 1. `range(from, to)` — return the inclusive integer array from `from` to `to`, built
    recursively. It works **both directions**: ascending when `from <= to`
    (`range(1, 4) → [1, 2, 3, 4]`) and descending when `from > to`
-   (`range(4, 1) → [4, 3, 2, 1]`). `range(n, n) → [n]`.
+   (`range(4, 1) → [4, 3, 2, 1]`). `range(n, n) → [n]`. A **non-integer** bound throws a
+   `RangeError` — an integer walk would never land on the `from === to` base case and
+   would recurse until the stack overflows, so the guard fails fast and loud instead.
 2. `numberToWords(n)` — the English words for an integer `n`, built by recursing over
    **thousand-groups**. `0 → "zero"`. Negatives are `"negative "` followed by the words for
    `-n`. Handles values up to at least the billions. Rules:
@@ -29,7 +31,9 @@ Implement `range`, `numberToWords`, and `pyramid`.
    - Words are joined by single spaces, no leading/trailing space.
 3. `pyramid(n)` — return an **array of `n` strings** forming a left-aligned number pyramid,
    built recursively. Row `i` (1-indexed) is the digits `1` through `i` concatenated:
-   `pyramid(3) → ["1", "12", "123"]`. `pyramid(1) → ["1"]` and `pyramid(0) → []`.
+   `pyramid(3) → ["1", "12", "123"]`. `pyramid(1) → ["1"]` and `pyramid(0) → []`. Any
+   `n <= 0` yields `[]`; a **non-integer** `n` throws a `RangeError` (it would otherwise
+   never reach the base case and recurse forever).
 
 ## Edge cases you must handle
 
@@ -39,6 +43,11 @@ Implement `range`, `numberToWords`, and `pyramid`.
 - Teens and tens boundaries — `13 → "thirteen"`, `20 → "twenty"`, `21 → "twenty-one"`,
   `100 → "one hundred"`, `1000 → "one thousand"`.
 - Negatives — `numberToWords(-45) → "negative forty-five"`.
+- `numberToWords` rejects `2.5`, `NaN`, and `±Infinity` with a `RangeError` (all fail
+  `Number.isInteger`). Every scale up to at least a **quadrillion** is spelled, and empty
+  interior groups drop out (`2_000_000_005 → "two billion five"`, never a `"thousand"`).
+- `range` and `pyramid` reject non-integer inputs with a `RangeError` (`range(1, 2.5)`,
+  `pyramid(3.5)`); `pyramid(-3)` → `[]`.
 - `pyramid(1)` → `["1"]`; `pyramid(0)` → `[]` (empty).
 
 ## Constraints
