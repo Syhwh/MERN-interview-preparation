@@ -13,7 +13,12 @@ export function maxBy<T>(arr: T[], fn: (element: T) => number): T | undefined {
   if (!arr.length) return undefined;
   let max: T | undefined = arr[0];
   for (const element of arr) {
-    if (max!== undefined && fn(element) > fn(max)) {
+    const currentValue = fn(element);
+    const bestValue = fn(max!);
+
+    const bestIsNaN = Number.isNaN(bestValue);
+    const currentIsNaN = Number.isNaN(currentValue);
+    if ((bestIsNaN && !currentIsNaN) || currentValue > bestValue) {
       max = element;
     }
   }
@@ -26,17 +31,17 @@ export function countBy<T>(
   fn: (element: T) => unknown,
 ): Record<string, number> {
   if (!arr.length) return {};
-  const grouped: Record<string, number> = {};
-  arr.map((element) => {
+  const grouped = new Map<string, number>();
+  arr.forEach((element) => {
     const key = String(fn(element));
 
-    if (grouped[key]) {
-      grouped[key] = grouped[key] + 1;
+    if (grouped.has(key)) {
+      grouped.set(key, (grouped.get(key) ?? 0) + 1);
       return;
     }
-    grouped[key] = 1;
+    grouped.set(key, 1);
   });
-  return grouped;
+  return Object.fromEntries(grouped);
 }
 
 /** A new array of `element[key]` for each element. */
@@ -51,11 +56,19 @@ export function sortByKey<T>(
   key: keyof T,
   dir: 'asc' | 'desc' = 'asc',
 ): T[] {
+  function isUnordered(value: T[keyof T]): boolean {
+    return (
+      value === undefined || (typeof value === 'number' && Number.isNaN(value))
+    );
+  }
   return arr.toSorted((a, b) => {
     const av = a[key];
     const bv = b[key];
     let result = 0;
-    if (av === bv) return 0;
+
+    if (av === bv || (isUnordered(av) && isUnordered(bv))) return 0;
+    if (isUnordered(av)) return 1;
+    if (isUnordered(bv)) return -1;
 
     if (av > bv) {
       result = 1;
