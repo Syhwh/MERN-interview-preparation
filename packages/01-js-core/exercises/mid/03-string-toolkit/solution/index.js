@@ -17,7 +17,11 @@ export function slugify(s) {
  * Truncate `s` to length `max` (ellipsis counts toward `max`). No cut if within `max`.
  */
 export function truncate(s, max, ellipsis = '…') {
+  if (!Number.isInteger(max) || max < 0) {
+    throw new RangeError('max must be a non-negative integer')
+  }
   if (s.length <= max) return s
+  if (ellipsis.length >= max) return ellipsis.slice(0, max)
   return s.slice(0, max - ellipsis.length) + ellipsis
 }
 
@@ -45,6 +49,6 @@ export function countWords(s) {
  */
 export function template(str, vars) {
   return str.replace(/\{\{(\w+)\}\}/g, (_match, key) =>
-    key in vars ? String(vars[key]) : '',
+    Object.hasOwn(vars, key) ? String(vars[key]) : '',
   )
 }

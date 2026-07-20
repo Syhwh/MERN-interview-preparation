@@ -28,6 +28,13 @@ describe('slugify', () => {
     it('is empty for the empty string', () => {
       expect(slugify('')).toBe('')
     })
+    it('treats tabs, newlines and carriage returns as whitespace', () => {
+      expect(slugify('\tHello\nWorld\r')).toBe('hello-world')
+    })
+    it('trims literal dash boundaries', () => {
+      expect(slugify('---Hello---')).toBe('hello')
+      expect(slugify('  Version ٢ -- 3  ')).toBe('version-٢-3')
+    })
     it('handles leading/trailing/multiple spaces', () => {
       expect(slugify('  Hello   World  ')).toBe('hello-world')
     })
@@ -82,6 +89,20 @@ describe('truncate', () => {
     it('one char over max triggers truncation', () => {
       expect(truncate('abcdef', 5)).toBe('abcd…')
       expect(truncate('abcdef', 5)).toHaveLength(5)
+    })
+    it('never exceeds max when the ellipsis does not fit', () => {
+      // `max - ellipsis.length` goes negative here, and slice(0, -n) counts from the END
+      // — a naive implementation returns MORE of the string the smaller max gets.
+      expect(truncate('hello', 0)).toBe('')
+      expect(truncate('hello', 1)).toBe('…')
+      expect(truncate('hello', 2, '...')).toBe('..')
+      for (const max of [0, 1, 2, 3]) {
+        expect(truncate('hello world', max, '...').length).toBeLessThanOrEqual(max)
+      }
+    })
+    it('rejects a max that is not a non-negative integer', () => {
+      expect(() => truncate('hello', -1)).toThrow(RangeError)
+      expect(() => truncate('hello', 1.5)).toThrow(RangeError)
     })
   })
 
@@ -189,6 +210,32 @@ describe('template', () => {
     it('leaves placeholders that are not \\w+ literal (dots, spaces)', () => {
       expect(template('{{a.b}}', { 'a.b': 'x' })).toBe('{{a.b}}')
       expect(template('{{ name }}', { name: 'x' })).toBe('{{ name }}')
+    })
+    it('resolves own keys only — inherited members never leak into output', () => {
+      // `key in vars` walks the prototype chain, so {{constructor}} would render
+      // "function Object() { [native code] }" straight into the output.
+      const vars = Object.create({ inherited: 'secret' })
+      vars.name = 'Ada'
+      expect(template('{{name}}/{{inherited}}/{{constructor}}/{{toString}}', vars)).toBe(
+        'Ada///',
+      )
+    })
+    it('treats an own "__proto__" key as an ordinary variable', () => {
+      expect(template('{{__proto__}}', JSON.parse('{"__proto__":"safe"}'))).toBe('safe')
+    })
+    it('accepts a null-prototype vars object', () => {
+      const vars = Object.freeze(Object.assign(Object.create(null), { name: 'Ada' }))
+      expect(template('{{name}} {{missing}}', vars)).toBe('Ada ')
+      expect(vars.name).toBe('Ada')
+    })
+    it('inserts replacement text literally ($& and $1 are not expanded)', () => {
+      // The second argument to String#replace treats $& / $1 / $$ as patterns; a
+      // callback-based implementation is immune, a string-concat one is not.
+      expect(template('{{x}}/{{x}}/{{y}}', { x: '$&', y: '$1/$$' })).toBe('$&/$&/$1/$$')
+    })
+    it('does not recursively expand substituted text', () => {
+      // A second pass would let user data inject placeholders — template injection.
+      expect(template('{{a}}', { a: '{{b}}', b: 'X' })).toBe('{{b}}')
     })
     it('leaves text with no placeholders unchanged', () => {
       expect(template('nothing to do', { a: 1 })).toBe('nothing to do')
