@@ -38,6 +38,13 @@ describe('createCounter', () => {
       expect(c.inc()).toBe(0.5)
       expect(c.inc()).toBe(1)
     })
+    it('supports a zero step (inc/dec become no-ops that still report the value)', () => {
+      const counter = createCounter(3, 0)
+      expect(counter.inc()).toBe(3)
+      expect(counter.dec()).toBe(3)
+      expect(counter.reset()).toBe(3)
+      expect(counter.value()).toBe(3)
+    })
     it('reset returns to a non-zero start, not to 0', () => {
       const c = createCounter(7, 2)
       c.inc()
@@ -108,6 +115,35 @@ describe('once', () => {
       const first = wrapped()
       const second = wrapped()
       expect(second).toBe(first)
+    })
+    it('makes exactly one attempt even when the first call throws', () => {
+      // The `called` flag is set BEFORE invoking fn, so a throwing first call is not
+      // retried. The error surfaces once; later calls return the (never-assigned)
+      // cached result. Pinned deliberately — see SOLUTION.md for the retry/rethrow
+      // alternatives and why "one attempt" is the contract here.
+      const fn = vi.fn(() => {
+        throw new Error('boom')
+      })
+      const wrapped = once(fn)
+      expect(() => wrapped()).toThrow('boom')
+      expect(wrapped()).toBeUndefined()
+      expect(fn).toHaveBeenCalledTimes(1)
+    })
+    it('prevents reentrant execution (a recursive call does not re-enter fn)', () => {
+      // Setting the flag before the call is what stops an fn that calls its own wrapper
+      // from recursing forever; the inner call sees the not-yet-assigned result.
+      let wrapped
+      const fn = vi.fn(() => {
+        expect(wrapped()).toBeUndefined()
+        return 'ready'
+      })
+      wrapped = once(fn)
+      expect(wrapped()).toBe('ready')
+      expect(wrapped()).toBe('ready')
+      expect(fn).toHaveBeenCalledTimes(1)
+    })
+    it('the wrapper exposes no own enumerable state', () => {
+      expect(Object.keys(once(() => undefined))).toEqual([])
     })
     it('ignores the receiver on later calls', () => {
       const wrapped = once(function () {
