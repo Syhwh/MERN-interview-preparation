@@ -87,6 +87,21 @@ describe('maxBy', () => {
       const items = [{ n: 3 }, { n: Number.NaN }, { n: 5 }]
       expect(maxBy(items, (x) => x.n)).toEqual({ n: 5 })
     })
+    it('a LEADING NaN is displaced — the answer cannot depend on input order', () => {
+      // Every comparison against NaN is false, so `value > best` alone lets a NaN that
+      // arrives first pin itself as the incumbent and never be displaced.
+      expect(maxBy([{ v: Number.NaN }, { v: 5 }], (x) => x.v)).toEqual({ v: 5 })
+      expect(maxBy([{ v: 5 }, { v: Number.NaN }], (x) => x.v)).toEqual({ v: 5 })
+      expect(maxBy([{ v: Number.NaN }, { v: 3 }, { v: 7 }], (x) => x.v)).toEqual({
+        v: 7,
+      })
+    })
+    it('handles negative values and Infinity', () => {
+      expect(maxBy([{ v: -5 }, { v: -1 }, { v: -3 }], (x) => x.v)).toEqual({ v: -1 })
+      expect(maxBy([{ v: 1 }, { v: Number.POSITIVE_INFINITY }], (x) => x.v)).toEqual({
+        v: Number.POSITIVE_INFINITY,
+      })
+    })
     it('an all-NaN projection falls back to the first element', () => {
       const items = [{ id: 'a' }, { id: 'b' }]
       expect(maxBy(items, () => Number.NaN).id).toBe('a')
@@ -114,11 +129,11 @@ describe('countBy', () => {
         2: 2,
       })
     })
-    it('returns something that behaves like a plain object map', () => {
+    it('returns a plain object map carrying only its own tallies', () => {
       const result = countBy(people, (p) => p.name[0])
       expect(result).toEqual({ A: 2, G: 1 })
-      expect(typeof result).toBe('object')
-      expect(result).not.toBeNull()
+      expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+      expect(Object.keys(result)).toEqual(['A', 'G'])
     })
   })
 
@@ -136,6 +151,38 @@ describe('countBy', () => {
     it('collapses distinct values that share a String() form', () => {
       // 1 (number) and '1' (string) both stringify to '1'.
       expect(countBy([1, '1', 1], (x) => x)).toEqual({ 1: 3 })
+    })
+  })
+
+  describe('key safety (projections that collide with Object.prototype)', () => {
+    // `countBy(users, u => u.role)` will eventually meet a role named 'constructor'.
+    // Accumulating with `counts[key] = (counts[key] ?? 0) + 1` on a plain {} reads
+    // through the prototype chain, and `??` does not guard it: an inherited
+    // `constructor` is a function, not nullish, so `+ 1` string-concatenates.
+    it('counts keys that collide with inherited members', () => {
+      expect(countBy(['a', 'a'], () => 'constructor')).toEqual({ constructor: 2 })
+      expect(countBy(['a', 'a'], () => 'toString')).toEqual({ toString: 2 })
+      expect(countBy(['a'], () => 'hasOwnProperty')).toEqual({ hasOwnProperty: 1 })
+    })
+    it('tallies are numbers, never a string concatenated onto an inherited value', () => {
+      for (const key of ['constructor', 'toString', 'valueOf']) {
+        const count = countBy(['a', 'a'], () => key)[key]
+        expect(typeof count).toBe('number')
+        expect(count).toBe(2)
+      }
+    })
+    it('counts a "__proto__" projection without losing it or repointing the prototype', () => {
+      // The inherited __proto__ setter silently rejects the write, so a naive
+      // implementation drops this tally entirely.
+      const result = countBy(['a', 'a', 'b'], (s) => (s === 'a' ? '__proto__' : 'ok'))
+      expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+      expect(Object.getOwnPropertyDescriptor(result, '__proto__')?.value).toBe(2)
+      expect(result.ok).toBe(1)
+    })
+    it('does not pollute Object.prototype', () => {
+      countBy(['a'], () => '__proto__')
+      countBy(['a'], () => 'polluted')
+      expect({}.polluted).toBeUndefined()
     })
   })
 
@@ -220,18 +267,39 @@ describe('sortByKey', () => {
       expect(out).toEqual([{ age: 5 }])
       expect(out).not.toBe(arr)
     })
-    it('treats missing keys (undefined) as mutually equal, order preserved', () => {
-      const rows = [
-        { id: 'a' },
-        { id: 'b', age: 1 },
-        { id: 'c' },
-        { id: 'd', age: 0 },
-      ]
-      // Present keys sort among themselves; undefined keys neither < nor > anything,
-      // so they hold their relative position (stable).
-      const out = pluck(sortByKey(rows, 'age'), 'id')
-      // 'a' and 'c' (undefined) keep original order relative to each other.
-      expect(out.indexOf('a')).toBeLessThan(out.indexOf('c'))
+    it('sorts numbers numerically, not as strings', () => {
+      // A bare `[...arr].sort()` (no comparator) yields 10, 2, 9.
+      expect(pluck(sortByKey([{ n: 10 }, { n: 9 }, { n: 2 }], 'n'), 'n')).toEqual([
+        2, 9, 10,
+      ])
+    })
+  })
+
+  describe('unordered keys sink to the end (NULLS LAST — pinned)', () => {
+    // `undefined < x` and `undefined > x` are BOTH false, so a comparator that only asks
+    // those two questions reports "equal to everything". That is not merely an odd
+    // placement — it makes the comparator non-transitive (3 ≈ undefined, undefined ≈ 1,
+    // yet 3 > 1), which violates sort's precondition and lets the engine return the array
+    // arbitrarily jumbled. NaN fails identically. Both are partitioned out instead.
+    it('sorts the present values even when some elements are missing the key', () => {
+      const rows = [{ n: 3 }, { tag: 'none' }, { n: 1 }, { n: 2 }]
+      expect(pluck(sortByKey(rows, 'n'), 'n')).toEqual([1, 2, 3, undefined])
+    })
+    it('keeps missing keys last in BOTH directions', () => {
+      const rows = [{ n: 3 }, {}, { n: 1 }]
+      expect(pluck(sortByKey(rows, 'n', 'asc'), 'n')).toEqual([1, 3, undefined])
+      // Direction flips the values, not the blanks — absence is not a value to reverse.
+      expect(pluck(sortByKey(rows, 'n', 'desc'), 'n')).toEqual([3, 1, undefined])
+    })
+    it('sinks NaN keys as well', () => {
+      const rows = [{ n: 3 }, { n: Number.NaN }, { n: 1 }, { n: 2 }]
+      const out = pluck(sortByKey(rows, 'n'), 'n')
+      expect(out.slice(0, 3)).toEqual([1, 2, 3])
+      expect(out[3]).toBeNaN()
+    })
+    it('holds unordered elements in their original relative order', () => {
+      const rows = [{ id: 'a' }, { id: 'b', n: 5 }, { id: 'c' }]
+      expect(pluck(sortByKey(rows, 'n'), 'id')).toEqual(['b', 'a', 'c'])
     })
   })
 

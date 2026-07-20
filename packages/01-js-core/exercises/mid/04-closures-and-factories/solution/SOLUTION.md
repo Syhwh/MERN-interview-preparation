@@ -33,8 +33,23 @@ are the only handles on it:
 ## What interviewers probe next
 
 - *"What if `once`'s `fn` throws on the first call?"* — This version marks `called` before
-  invoking, so a throw leaves it "called" with `result` still `undefined`; a retry-on-
-  throw variant would set the flag only after a successful call.
+  invoking, so a throw leaves it "called" with `result` still `undefined`. Three defensible
+  contracts, and the choice is the answer:
+  1. **One attempt, silent after** (this version): simplest, but a failed initializer is
+     indistinguishable from one that legitimately returned `undefined` — the failure mode
+     is silent, which is the reason to be uneasy about it.
+  2. **Cache the rejection and rethrow** the same error on every later call: keeps "runs
+     once" honest and keeps the failure loud. Usually the best default.
+  3. **Retry on throw** — set the flag only after a successful call: right when `fn` is a
+     genuinely retryable side effect (opening a connection), wrong when it isn't
+     idempotent, since "once" stops being a guarantee.
+- *"Why is the flag set before the call rather than after?"* — Reentrancy. An `fn` that
+  reaches its own wrapper would otherwise recurse until the stack blows; setting the flag
+  first makes the inner call return the not-yet-assigned `result` and unwind. It is the
+  same line that causes the throw behavior above — one decision, two consequences.
+- *"Does `once` leak memory?"* — It closes over `fn` forever. For a wrapper held for the
+  process lifetime over a closure capturing a large payload, releasing the reference
+  (`fn = undefined`) after the first call is the hardened version.
 - *"Why closures instead of a class?"* — True privacy without `#fields`, no `this` binding
   hazards, and each factory call is trivially independent — which the shared-state tests
   check directly.
