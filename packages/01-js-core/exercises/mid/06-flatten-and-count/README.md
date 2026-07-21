@@ -25,6 +25,9 @@ Implement four pure functions over arrays.
    arbitrarily nested array. Non-numbers (strings, booleans, `null`, objects) are
    ignored, and `NaN` is ignored too (only real numeric values contribute).
 
+`deepFlatten` and `sumNested` both throw a `TypeError` on a circular input rather than
+recursing until the call stack is exhausted.
+
 ## Edge cases you must handle
 
 - Empty arrays for every function.
@@ -40,6 +43,19 @@ Implement four pure functions over arrays.
 - `sumNested` skips non-numbers, array holes, **and** `NaN`, so the result is never `NaN`.
   `±Infinity`, however, **are** numbers and **do** contribute — a total containing
   `Infinity` is `Infinity` (this is the one way the result can be non-finite).
+  Note this differs deliberately from `10-recursion-basics`'s `deepSum`, which sums
+  **finite** numbers only and ignores `±Infinity`. Two contracts, so you have to read them.
+- **Circular references throw a `TypeError`**, they do not recurse until the stack dies.
+  `deepFlatten` and `sumNested` must detect a cycle — direct (`a` contains `a`) or
+  indirect (`a` → `b` → `a`) — and fail with a message naming the problem.
+  "Maximum call stack size exceeded" tells the caller nothing about which input was bad.
+- **Cycle detection tracks the current path, not every array ever visited.** The *same*
+  array appearing twice as a sibling is legitimate sharing, not a cycle:
+  `deepFlatten([shared, shared])` → both copies of its contents.
+- **A large sub-array must not break the recursion.** `result.push(...deepFlatten(item))`
+  passes every element as a separate argument and throws past roughly 125k of them — and
+  reports it as "Maximum call stack size exceeded" even when the nesting is one level
+  deep. Push in a loop (or concatenate) instead of spreading.
 
 ## Constraints
 
