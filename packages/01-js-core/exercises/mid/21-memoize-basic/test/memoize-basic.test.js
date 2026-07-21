@@ -39,6 +39,16 @@ describe('memoize — correctness', () => {
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
+  it('caches falsy and undefined results by membership, not truthiness', () => {
+    const fn = vi.fn((value) => value)
+    const memoized = memoize(fn)
+    for (const value of [undefined, false, 0, '']) {
+      expect(memoized(value)).toBe(value)
+      expect(memoized(value)).toBe(value)
+    }
+    expect(fn).toHaveBeenCalledTimes(4)
+  })
+
   it('exposes clear(), delete(...args) and size', () => {
     const fn = vi.fn((n) => n + 1)
     const memoized = memoize(fn)
@@ -56,6 +66,13 @@ describe('memoize — correctness', () => {
     expect(memoized.size).toBe(0)
     memoized(2)
     expect(fn).toHaveBeenCalledTimes(4)
+  })
+
+  it('exposes size as readonly', () => {
+    const memoized = memoize((n) => n)
+    memoized(1)
+    expect(Reflect.set(memoized, 'size', 999)).toBe(false)
+    expect(memoized.size).toBe(1)
   })
 })
 
@@ -118,6 +135,25 @@ describe('memoize — key derivation (SameValueZero, per-argument)', () => {
     expect(memoized({ a: 1 })).toEqual(['a'])
     // A different object → same default tag → cache hit returns the FIRST result.
     expect(memoized({ b: 2 })).toEqual(['a'])
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('keys symbols by identity rather than their description', () => {
+    const fn = vi.fn((value) => value)
+    const memoized = memoize(fn)
+    const first = Symbol('same-description')
+    const second = Symbol('same-description')
+    expect(memoized(first)).toBe(first)
+    expect(memoized(first)).toBe(first)
+    expect(memoized(second)).toBe(second)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('collapses object and function arguments to the same default reference tag', () => {
+    const fn = vi.fn((value) => typeof value)
+    const memoized = memoize(fn)
+    expect(memoized({ id: 1 })).toBe('object')
+    expect(memoized(() => {})).toBe('object')
     expect(fn).toHaveBeenCalledTimes(1)
   })
 })
@@ -208,6 +244,15 @@ describe('memoize — TTL (lazy expiry)', () => {
     memoized(1) // read recomputes and refreshes the same key
     expect(fn).toHaveBeenCalledTimes(2)
     expect(memoized.size).toBe(1)
+  })
+
+  it('delete removes a stale-but-unread entry', () => {
+    const memoized = memoize((n) => n, { ttlMs: 1000 })
+    memoized(1)
+    vi.advanceTimersByTime(5000)
+    expect(memoized.size).toBe(1)
+    expect(memoized.delete(1)).toBe(true)
+    expect(memoized.size).toBe(0)
   })
 })
 

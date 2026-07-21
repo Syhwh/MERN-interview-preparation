@@ -59,6 +59,7 @@ describe('intersection', () => {
 
     it('accepts Sets and arrays interchangeably', () => {
       expect(intersection(new Set([1, 2, 3]), [2])).toEqual([2])
+      expect(intersection([1, 2, 3], new Set([2]))).toEqual([2])
     })
   })
 })
@@ -80,6 +81,11 @@ describe('difference', () => {
     it('de-duplicates within the result', () => {
       expect(difference([1, 1, 4], [4])).toEqual([1])
     })
+
+    it('accepts Sets and arrays interchangeably', () => {
+      expect(difference(new Set([1, 2, 3]), [2])).toEqual([1, 3])
+      expect(difference([1, 2, 3], new Set([2]))).toEqual([1, 3])
+    })
   })
 })
 
@@ -93,6 +99,11 @@ describe('symmetricDifference', () => {
     it('is empty for equal sets', () => {
       expect(symmetricDifference([1, 2, 3], [3, 2, 1])).toEqual([])
       expect(symmetricDifference([], [])).toEqual([])
+    })
+
+    it('accepts Sets and arrays interchangeably', () => {
+      expect(symmetricDifference(new Set([1, 2]), [2, 3])).toEqual([1, 3])
+      expect(symmetricDifference([1, 2], new Set([2, 3]))).toEqual([1, 3])
     })
   })
 })
@@ -113,6 +124,11 @@ describe('isSubset', () => {
 
     it('accepts Sets and arrays interchangeably', () => {
       expect(isSubset(new Set([1]), [1, 2])).toBe(true)
+      expect(isSubset([1], new Set([1, 2]))).toBe(true)
+    })
+
+    it('does not confuse duplicate occurrences with distinct members', () => {
+      expect(isSubset([1, 1], [1])).toBe(true)
     })
   })
 })
@@ -148,6 +164,20 @@ describe('cross-cutting: object identity (all operations)', () => {
     expect(intersection([a, b], [a])).toEqual([a])
     expect(difference([a, b], [a])).toEqual([b])
     expect(union([a], [b])).toEqual([a, b])
+    expect(symmetricDifference([a], [b])).toEqual([a, b])
+    expect(isSubset([a], [a, b])).toBe(true)
+    expect(isSubset([a], [b])).toBe(false)
+  })
+})
+
+describe('cross-cutting: SameValueZero (all membership operations)', () => {
+  it('handles NaN and signed zero consistently', () => {
+    const left = [Number.NaN, +0]
+    const right = new Set([Number.NaN, -0])
+    expect(intersection(left, right)).toEqual([Number.NaN, 0])
+    expect(difference([...left, 1], right)).toEqual([1])
+    expect(symmetricDifference(left, right)).toEqual([])
+    expect(isSubset(left, right)).toBe(true)
   })
 })
 
@@ -169,6 +199,20 @@ describe('cross-cutting: purity (inputs are never mutated)', () => {
     const a = [1, 2, 3]
     expect(dedupe(a)).not.toBe(a)
     expect(union(a, [])).not.toBe(a)
+  })
+
+  it('does not mutate Set inputs', () => {
+    const a = new Set([1, 2, 3])
+    const b = new Set([2, 4])
+    const beforeA = [...a]
+    const beforeB = [...b]
+    union(a, b)
+    intersection(a, b)
+    difference(a, b)
+    symmetricDifference(a, b)
+    isSubset(a, b)
+    expect([...a]).toEqual(beforeA)
+    expect([...b]).toEqual(beforeB)
   })
 })
 
@@ -199,6 +243,10 @@ describe('cross-cutting: complexity (CI-safe perf gate)', () => {
 
   it('difference of two large arrays is linear', () => {
     expect(difference(first, second)).toHaveLength(N / 2)
+  })
+
+  it('symmetric difference of two large arrays is linear', () => {
+    expect(symmetricDifference(first, second)).toHaveLength(N)
   })
 
   it('isSubset over a large superset is linear', () => {
