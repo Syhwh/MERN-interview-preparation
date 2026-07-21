@@ -86,6 +86,10 @@ describe('inRange', () => {
     it('an empty interval (start === end) contains nothing', () => {
       expect(inRange(5, 5, 5)).toBe(false)
     })
+    it('a reversed interval (start > end) contains nothing', () => {
+      expect(inRange(5, 10, 0)).toBe(false)
+      expect(inRange(10, 10, 0)).toBe(false)
+    })
   })
 
   describe('quality', () => {
@@ -155,15 +159,26 @@ describe('range', () => {
     })
     it('uses the step magnitude, so a negative step is treated as positive', () => {
       expect(range(0, 6, -2)).toEqual([0, 2, 4])
+      expect(range(6, 0, -2)).toEqual([6, 4, 2])
     })
     it('supports a fractional step', () => {
       expect(range(0, 1, 0.25)).toEqual([0, 0.25, 0.5, 0.75])
+    })
+    it('uses ordinary IEEE-754 arithmetic for non-binary fractional steps', () => {
+      expect(range(0, 0.5, 0.1)).toEqual([
+        0,
+        0.1,
+        0.2,
+        0.30000000000000004,
+        0.4,
+      ])
     })
   })
 
   describe('input validation', () => {
     it('throws RangeError on a zero step (cannot advance)', () => {
       expect(() => range(0, 5, 0)).toThrow(RangeError)
+      expect(() => range(4, 4, 0)).toThrow(RangeError)
     })
   })
 

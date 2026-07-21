@@ -30,6 +30,9 @@ describe('flattenOnce', () => {
     it('drops holes (Array.prototype.flat semantics)', () => {
       // eslint-disable-next-line no-sparse-arrays
       expect(flattenOnce([1, , 3])).toEqual([1, 3])
+      // Holes inside a child array are also removed when that array is flattened.
+      // eslint-disable-next-line no-sparse-arrays
+      expect(flattenOnce([[1, , 3]])).toEqual([1, 3])
     })
   })
 
@@ -79,7 +82,9 @@ describe('deepFlatten', () => {
     })
     it('treats a plain object as a leaf (does NOT recurse into it)', () => {
       const obj = { children: [1, 2] }
-      expect(deepFlatten([obj, [3]])).toEqual([obj, 3])
+      const result = deepFlatten([obj, [3]])
+      expect(result).toEqual([obj, 3])
+      expect(result[0]).toBe(obj)
     })
   })
 
@@ -167,7 +172,7 @@ describe('sumNested', () => {
     it('ignores non-number values (strings, booleans, null, objects)', () => {
       expect(sumNested([1, [2, 'x', [3]], null, true, { n: 9 }])).toBe(6)
     })
-    it('ignores NaN so the total is never NaN', () => {
+    it('ignores NaN inputs so they do not poison an otherwise numeric total', () => {
       const total = sumNested([1, [Number.NaN, 'nope'], 2])
       expect(total).toBe(3)
       expect(Number.isNaN(total)).toBe(false)
@@ -186,6 +191,11 @@ describe('sumNested', () => {
       expect(sumNested([Number.NEGATIVE_INFINITY, 1])).toBe(
         Number.NEGATIVE_INFINITY,
       )
+    })
+    it('follows standard arithmetic when opposing infinities produce NaN', () => {
+      expect(
+        sumNested([Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]),
+      ).toBeNaN()
     })
   })
 
@@ -214,6 +224,7 @@ describe('recursion hazards (cross-cutting — pinned)', () => {
       const cyclic = [1, 2]
       cyclic.push(cyclic)
       expect(() => sumNested(cyclic)).toThrow(TypeError)
+      expect(() => sumNested(cyclic)).toThrow(/circular/i)
     })
     it('rejects an indirect cycle (a -> b -> a), not just a direct self-reference', () => {
       const a = [1]

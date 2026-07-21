@@ -40,9 +40,10 @@ recursing until the call stack is exhausted.
 - `countOccurrences` collapses all `NaN` occurrences into a single Map entry, treats
   `+0`/`-0` as one key, keys objects by **reference identity**, and preserves first-seen
   key order.
-- `sumNested` skips non-numbers, array holes, **and** `NaN`, so the result is never `NaN`.
-  `±Infinity`, however, **are** numbers and **do** contribute — a total containing
-  `Infinity` is `Infinity` (this is the one way the result can be non-finite).
+- `sumNested` skips non-numbers, array holes, **and `NaN` inputs**, so an input `NaN`
+  cannot poison an otherwise numeric total. `±Infinity`, however, **are** numbers and do
+  contribute: one infinity determines the corresponding infinite total, while combining
+  `Infinity` and `-Infinity` follows standard arithmetic and produces `NaN`.
   Note this differs deliberately from `10-recursion-basics`'s `deepSum`, which sums
   **finite** numbers only and ignores `±Infinity`. Two contracts, so you have to read them.
 - **Circular references throw a `TypeError`**, they do not recurse until the stack dies.
