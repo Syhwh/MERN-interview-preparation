@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { deepFreeze, expectDeterministic } from '#test-helpers'
 import {
   groupByToMap,
@@ -127,6 +127,18 @@ describe('groupByToMap', () => {
       expect(groups.size).toBe(1)
       expect(groups.get(Number.NaN)).toEqual([1, 2, 3])
     })
+
+    it('treats +0 and -0 as the same key (SameValueZero)', () => {
+      const groups = groupByToMap([1, 2], (n) => (n === 1 ? +0 : -0))
+      expect(groups.size).toBe(1)
+      expect(groups.get(0)).toEqual([1, 2])
+    })
+
+    it('calls keyFn exactly once per element', () => {
+      const keyFn = vi.fn((n) => n % 2)
+      groupByToMap([1, 2, 3, 4], keyFn)
+      expect(keyFn).toHaveBeenCalledTimes(4)
+    })
   })
 
   describe('purity', () => {
@@ -178,6 +190,20 @@ describe('invertMap', () => {
       )
       expect(inverted.get(1)).toBe('c')
       expect(inverted.size).toBe(1)
+    })
+
+    it('overwriting a duplicate value does not reorder its first-seen position', () => {
+      const inverted = invertMap(
+        new Map([
+          ['a', 1],
+          ['b', 2],
+          ['c', 1],
+        ]),
+      )
+      expect([...inverted.entries()]).toEqual([
+        [1, 'c'],
+        [2, 'b'],
+      ])
     })
 
     it('object values become keys by identity, primitives are not stringified', () => {
@@ -263,6 +289,29 @@ describe('mergeMaps', () => {
       expect(merged.get(1)).toBe('a')
       expect(merged.get(key)).toBe('b')
       expect(merged.has('1')).toBe(false)
+    })
+
+    it('uses SameValueZero and object identity for collisions', () => {
+      const shared = { id: 'shared' }
+      const distinct = { id: 'shared' }
+      const merged = mergeMaps(
+        new Map([
+          [Number.NaN, 'first-nan'],
+          [+0, 'first-zero'],
+          [shared, 'first-object'],
+        ]),
+        new Map([
+          [Number.NaN, 'last-nan'],
+          [-0, 'last-zero'],
+          [shared, 'last-object'],
+          [distinct, 'distinct-object'],
+        ]),
+      )
+      expect([...merged.keys()]).toEqual([Number.NaN, 0, shared, distinct])
+      expect(merged.get(Number.NaN)).toBe('last-nan')
+      expect(merged.get(0)).toBe('last-zero')
+      expect(merged.get(shared)).toBe('last-object')
+      expect(merged.get(distinct)).toBe('distinct-object')
     })
   })
 

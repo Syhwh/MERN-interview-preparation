@@ -32,6 +32,12 @@ describe('pipe', () => {
     it('forwards ALL initial arguments to the first function only', () => {
       expect(pipe((a, b) => a + b, double)(3, 4)).toBe(14) // (3+4)*2
     })
+    it('passes only the previous result to later functions', () => {
+      const later = vi.fn(function (value) {
+        return [value, arguments.length]
+      })
+      expect(pipe((a, b) => a + b, later)(3, 4)).toEqual([7, 1])
+    })
   })
 
   describe('purity & quality', () => {
@@ -60,6 +66,15 @@ describe('compose', () => {
     })
     it('with a single function just applies it', () => {
       expect(compose(double)(3)).toBe(6)
+    })
+    it('forwards ALL initial arguments to the rightmost function', () => {
+      expect(compose(double, (a, b) => a + b)(3, 4)).toBe(14)
+    })
+    it('passes only the previous result to later functions', () => {
+      const later = vi.fn(function (value) {
+        return [value, arguments.length]
+      })
+      expect(compose(later, (a, b) => a + b)(3, 4)).toEqual([7, 1])
     })
   })
 
@@ -118,6 +133,24 @@ describe('memoizeSimple', () => {
       expect(memo('1')).toBe('string')
       expect(fn).toHaveBeenCalledTimes(2)
     })
+    it('keys objects by reference identity', () => {
+      const fn = vi.fn((value) => ({ value }))
+      const memo = memoizeSimple(fn)
+      const firstKey = { id: 1 }
+      const secondKey = { id: 1 }
+
+      const firstResult = memo(firstKey)
+      expect(memo(firstKey)).toBe(firstResult)
+      expect(memo(secondKey)).not.toBe(firstResult)
+      expect(fn).toHaveBeenCalledTimes(2)
+    })
+    it('treats +0 and -0 as the same key (SameValueZero)', () => {
+      const fn = vi.fn((value) => value)
+      const memo = memoizeSimple(fn)
+      memo(+0)
+      memo(-0)
+      expect(fn).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('quality', () => {
@@ -162,6 +195,7 @@ describe('tap', () => {
       const result = tap(spy)(42)
       expect(result).toBe(42)
       expect(spy).toHaveBeenCalledWith(42)
+      expect(spy).toHaveBeenCalledTimes(1)
     })
   })
 

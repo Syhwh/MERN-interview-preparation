@@ -8,9 +8,10 @@ Two separable concerns behind a closure:
    primitives it implements SameValueZero for free: `String(NaN) === 'NaN'` makes `NaN`
    self-equal, and `String(-0) === '0'` collapses `+0`/`-0`. Type tags (`num:`, `str:`,
    `bool:`, …) keep `1` distinct from `'1'`, and `JSON.stringify` on strings escapes the
-   ` ` joiner so string content can't forge a boundary. Object/function/symbol args fall
-   through to their `String()` tag — deliberately weak, which is why callers pass a
-   `resolver` (`(user) => user.id`) to key object arguments.
+   ` ` joiner so string content can't forge a boundary. Symbols receive stable ids so
+   identity is preserved even when descriptions match. Object/function arguments share
+   one deliberately weak `ref` tag, which is why callers pass a resolver such as
+   `(user) => user.id` when reference distinctions matter.
 
 2. **Storage + expiry** — a single `Map<key, { value, expiresAt }>`. A read is a `get`
    plus a `now < expiresAt` compare; `expiresAt = now + ttlMs` at write time (or
