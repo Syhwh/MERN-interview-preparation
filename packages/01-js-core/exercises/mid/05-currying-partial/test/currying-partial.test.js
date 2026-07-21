@@ -42,6 +42,10 @@ describe('curry', () => {
       expect(curry(add3)(1, 2, 3, 4)).toBe(6)
       expect(curry(add3)(1)(2, 3, 99)).toBe(6)
     })
+    it('observably forwards extra arguments on a later resolving call', () => {
+      const collect = (a, b, ...extras) => [a, b, ...extras]
+      expect(curry(collect)(1)(2, 3, 4)).toEqual([1, 2, 3, 4])
+    })
   })
 
   describe('independence & determinism (no shared accumulator)', () => {
@@ -90,6 +94,11 @@ describe('partial', () => {
       const tag = (a, b) => [a, b]
       expect(partial(tag, undefined)('x')).toEqual([undefined, 'x'])
     })
+    it('invokes the original function again with different later arguments', () => {
+      const greetHello = partial(greet, 'Hello')
+      expect(greetHello('Ada')).toBe('Hello, Ada!')
+      expect(greetHello('Bob')).toBe('Hello, Bob!')
+    })
   })
 
   describe('independence', () => {
@@ -124,6 +133,11 @@ describe('partialRight', () => {
     it('forwards multiple later args before the presets', () => {
       const join = (...xs) => xs.join(',')
       expect(partialRight(join, 'y', 'z')('a', 'b')).toBe('a,b,y,z')
+    })
+    it('invokes the original function again with different later arguments', () => {
+      const greetAda = partialRight(greet, 'Ada')
+      expect(greetAda('Hello')).toBe('Hello, Ada!')
+      expect(greetAda('Welcome')).toBe('Welcome, Ada!')
     })
   })
 

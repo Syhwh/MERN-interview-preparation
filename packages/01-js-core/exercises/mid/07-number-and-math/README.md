@@ -39,7 +39,9 @@ Implement five pure functions.
 - Descending `range` (`range(5, 0)` → `[5, 4, 3, 2, 1]`).
 - A `step` that doesn't divide the span evenly stops **before** crossing `end`
   (`range(0, 10, 3)` → `[0, 3, 6, 9]`). `step` is used as a **magnitude** (a negative
-  step behaves like its absolute value), and a **zero** step throws a `RangeError`.
+  step behaves like its absolute value), and a **zero** step throws a `RangeError`, even
+  when `start === end`. Fractional steps use ordinary IEEE-754 arithmetic, so generated
+  values may expose representations such as `0.30000000000000004`.
 
 ## Constraints
 

@@ -58,5 +58,6 @@
   decide. If deduplication is actually wanted, that is a different function.
 - *"Why does a plain object mishandle the counting?"* — Key coercion: everything becomes a
   string, merging `1`/`'1'` and losing `NaN`/`-0` distinctions. Map sidesteps all of it.
-- *"Should `sumNested` treat `Infinity` as a number?"* — Yes; it is a real number and
-  passes the guard. Only `NaN` is excluded, deliberately, to keep totals meaningful.
+- *"Should `sumNested` treat `Infinity` as a number?"* — Yes; it is a JavaScript number
+  and passes the guard. Input `NaN` values are excluded deliberately, although standard
+  arithmetic still produces `NaN` when positive and negative infinity are combined.
