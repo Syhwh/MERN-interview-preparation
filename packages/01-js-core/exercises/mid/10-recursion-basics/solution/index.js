@@ -48,22 +48,49 @@ export function deepSum(nested) {
  * Returns the original node references — cloning would waste work and lose identity.
  */
 export function flattenTree(node, childrenKey = 'children') {
-  const result = [node]
-  const children = node[childrenKey] ?? []
-  for (const child of children) {
-    result.push(...flattenTree(child, childrenKey))
+  const result = []
+  const walk = (current, seen) => {
+    result.push(current)
+    // Own-property check: a bare `current[childrenKey]` reads through the prototype
+    // chain, so a node created with Object.create({children: [...]}) would traverse
+    // children it does not actually have.
+    if (!Object.hasOwn(current, childrenKey)) return
+    const children = current[childrenKey]
+    if (children == null) return
+    // A non-array `children` is malformed data, not a leaf. Without this guard a string
+    // value iterates its characters and silently yields bogus "nodes".
+    if (!Array.isArray(children)) {
+      throw new TypeError(
+        `flattenTree: node[${JSON.stringify(childrenKey)}] must be an array or nullish`,
+      )
+    }
+    for (const child of children) {
+      if (seen.has(child)) {
+        throw new TypeError('flattenTree: input contains a circular reference')
+      }
+      seen.add(child)
+      walk(child, seen)
+      seen.delete(child)
+    }
   }
+  walk(node, new Set([node]))
   return result
 }
 
 /**
  * base ** exp for a non-negative integer exp, computed recursively. power(base, 0) === 1.
  * A negative or non-integer exp throws a RangeError (rather than recursing forever).
+ *
+ * Exponentiation by squaring: O(log exp) frames instead of O(exp). The linear version
+ * recurses once per unit of `exp`, so it dies on the stack long before the contract's
+ * "a result too large overflows to Infinity" can happen — power(2, 100000) threw a
+ * RangeError instead of returning Infinity. At log depth even power(2, 1e9) is ~30 frames.
  */
 export function power(base, exp) {
   if (!Number.isInteger(exp) || exp < 0) {
     throw new RangeError('power requires a non-negative integer exponent')
   }
   if (exp === 0) return 1
-  return base * power(base, exp - 1)
+  const half = power(base, Math.floor(exp / 2))
+  return exp % 2 === 0 ? half * half : half * half * base
 }

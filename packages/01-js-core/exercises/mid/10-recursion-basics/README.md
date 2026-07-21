@@ -38,10 +38,21 @@ Implement five functions.
 ### `flattenTree(node, childrenKey = 'children')`
 - Return a flat array of every node in **pre-order** (the node itself, then each child's
   subtree, left to right).
-- Children live under `node[childrenKey]`. A missing key, `undefined`, or an empty array
-  means the node is a leaf. Sibling order is preserved.
+- Children live under `node[childrenKey]`. A missing key, `undefined`, `null`, or an empty
+  array means the node is a leaf. Sibling order is preserved.
+- The key is read as an **own** property. A node created with
+  `Object.create({ children: [...] })` is a **leaf** — inherited children are never
+  traversed.
+- A `children` value that is present but **not an array** (a string, a number, an
+  array-like object) is malformed data and throws a `TypeError`. Without that guard
+  `for...of` walks a string's characters and silently yields bogus nodes.
+- A **cycle** (`parent → child → parent`, or a node listed as its own child) throws a
+  `TypeError` rather than exhausting the stack. Detection tracks the current path, so the
+  same node appearing twice as a **sibling** is legitimate sharing, not a cycle.
 - Works for nodes with **any** shape — do not assume an `id` or any particular property.
 - Must not mutate the tree.
+- Accumulate with a loop push, not `result.push(...flattenTree(child))`: spreading passes
+  every descendant as a separate argument and throws past roughly 125k of them.
 
 ### `power(base, exp)`
 - `base ** exp` for a **non-negative integer** `exp`, computed recursively.
@@ -49,6 +60,11 @@ Implement five functions.
 - `power(base, 0) === 1` for any base (including `power(0, 0) === 1`); `power(0, n>0) === 0`.
 - `base` may be negative (sign follows even/odd `exp`) or any number. A result too large
   for `Number` overflows to `Infinity` — that's acceptable, not an error.
+- Must use **O(log exp)** recursion depth — exponentiation by squaring, not one frame per
+  unit of `exp`. This is what makes the overflow rule above actually reachable: a linear
+  `base * power(base, exp - 1)` exhausts the stack around `exp ≈ 10⁴`, so it throws a
+  `RangeError` exactly where the contract promises `Infinity`. `power(2, 1e9)` must return
+  `Infinity`, not throw.
 
 ## Edge cases you must handle
 
@@ -60,7 +76,16 @@ Implement five functions.
   `deepSum([Infinity, 1])` → `1`; `deepSum([1, [2, [3, [4]]]])` → `10`.
 - `flattenTree` on a node with no children key, an empty array, or a custom `childrenKey`;
   wide trees (all siblings visited, not just the first); nodes carrying arbitrary metadata.
-- `power(-2, 3)` → `-8`; `power(-2, 4)` → `16`; a huge exp → `Infinity`.
+- `flattenTree(Object.create({ children: [x] }))` → just that node (inherited children are
+  not traversed); `flattenTree({ children: 'ab' })` → `TypeError`; a cyclic tree →
+  `TypeError`; a subtree of 200 000 children → works.
+- `power(-2, 3)` → `-8`; `power(-2, 4)` → `16`; a huge exp → `Infinity` (`power(2, 1e9)`
+  returns `Infinity` rather than blowing the stack).
+- `fib(78)` is the **last exactly-representable** result (`8944394323791464`). `fib(79)`
+  exceeds `Number.MAX_SAFE_INTEGER` and is silently inexact — it does not throw, which is
+  precisely why the contract stops guaranteeing exactness there.
+- `factorial(171)` → `Infinity` (float overflow, not an error); `factorial` overflows long
+  before its recursion depth becomes a problem.
 - None of the functions mutate their inputs; repeated calls are deterministic.
 
 ## Constraints
