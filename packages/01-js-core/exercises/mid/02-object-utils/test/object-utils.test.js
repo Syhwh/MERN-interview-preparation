@@ -173,6 +173,9 @@ describe('getPath', () => {
     it('returns undefined by default when the terminal is missing', () => {
       expect(getPath({}, 'a.b.c')).toBeUndefined()
     })
+    it('returns the fallback when the terminal own value is undefined', () => {
+      expect(getPath({ a: undefined }, 'a', 'fb')).toBe('fb')
+    })
     it('preserves a falsy TERMINAL value (0, false, "", null) rather than fallback', () => {
       expect(getPath({ a: 0 }, 'a', 'fb')).toBe(0)
       expect(getPath({ a: false }, 'a', 'fb')).toBe(false)
