@@ -199,3 +199,51 @@ describe('sumNested', () => {
     })
   })
 })
+
+describe('recursion hazards (cross-cutting — pinned)', () => {
+  describe('circular references throw instead of exhausting the stack', () => {
+    // "Maximum call stack size exceeded" tells a caller nothing about WHICH input was
+    // bad. A named TypeError points straight at the data.
+    it('deepFlatten rejects a self-referencing array', () => {
+      const cyclic = [1, 2]
+      cyclic.push(cyclic)
+      expect(() => deepFlatten(cyclic)).toThrow(TypeError)
+      expect(() => deepFlatten(cyclic)).toThrow(/circular/i)
+    })
+    it('sumNested rejects a self-referencing array', () => {
+      const cyclic = [1, 2]
+      cyclic.push(cyclic)
+      expect(() => sumNested(cyclic)).toThrow(TypeError)
+    })
+    it('rejects an indirect cycle (a -> b -> a), not just a direct self-reference', () => {
+      const a = [1]
+      const b = [2, a]
+      a.push(b)
+      expect(() => deepFlatten(a)).toThrow(TypeError)
+      expect(() => sumNested(a)).toThrow(TypeError)
+    })
+    it('the SAME array appearing twice as a sibling is not a cycle', () => {
+      // Detection must track the current path, not every array ever seen — otherwise
+      // legitimate shared references are misreported.
+      const shared = [1, 2]
+      expect(deepFlatten([shared, shared])).toEqual([1, 2, 1, 2])
+      expect(sumNested([shared, shared])).toBe(6)
+    })
+  })
+
+  describe('large inputs', () => {
+    it('deepFlatten handles a sub-array larger than the argument-spread limit', () => {
+      // `result.push(...deepFlatten(item))` passes every element as a separate argument
+      // and blows up past ~125k — reported as "Maximum call stack size exceeded" even
+      // though the nesting is only one level deep.
+      const big = Array.from({ length: 200_000 }, (_, i) => i)
+      const out = deepFlatten([big])
+      expect(out).toHaveLength(200_000)
+      expect(out[199_999]).toBe(199_999)
+    })
+    it('sumNested totals a large flat sub-array', () => {
+      const big = Array.from({ length: 200_000 }, () => 1)
+      expect(sumNested([big])).toBe(200_000)
+    })
+  })
+})

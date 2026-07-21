@@ -255,3 +255,79 @@ describe('power', () => {
     })
   })
 })
+
+describe('flattenTree — malformed and hostile trees (pinned)', () => {
+  it('reads childrenKey as an OWN property, never through the prototype chain', () => {
+    // A bare node[childrenKey] would traverse children the node does not actually have.
+    const node = Object.create({ children: [{ v: 'inherited' }] })
+    expect(flattenTree(node)).toEqual([node])
+  })
+  it('rejects a non-array children value instead of iterating it', () => {
+    // for...of happily walks a string, silently yielding 'a' and 'b' as "nodes".
+    expect(() => flattenTree({ children: 'ab' })).toThrow(TypeError)
+    expect(() => flattenTree({ children: 42 })).toThrow(TypeError)
+    expect(() => flattenTree({ children: { 0: {} } })).toThrow(TypeError)
+  })
+  it('still treats a missing or nullish children key as a leaf', () => {
+    const bare = { v: 1 }
+    const nulled = { v: 2, children: null }
+    const undef = { v: 3, children: undefined }
+    const empty = { v: 4, children: [] }
+    expect(flattenTree(bare)).toEqual([bare])
+    expect(flattenTree(nulled)).toEqual([nulled])
+    expect(flattenTree(undef)).toEqual([undef])
+    expect(flattenTree(empty)).toEqual([empty])
+  })
+  it('rejects a cycle rather than exhausting the stack', () => {
+    const node = { v: 1 }
+    node.children = [node]
+    expect(() => flattenTree(node)).toThrow(TypeError)
+    expect(() => flattenTree(node)).toThrow(/circular/i)
+  })
+  it('rejects an indirect cycle (parent -> child -> parent)', () => {
+    const parent = { v: 'p' }
+    const child = { v: 'c', children: [parent] }
+    parent.children = [child]
+    expect(() => flattenTree(parent)).toThrow(TypeError)
+  })
+  it('the same node appearing twice as a sibling is not a cycle', () => {
+    const shared = { v: 'shared' }
+    expect(flattenTree({ v: 'root', children: [shared, shared] })).toHaveLength(3)
+  })
+  it('handles a subtree wider than the argument-spread limit', () => {
+    // result.push(...flattenTree(child)) passes each descendant as a separate argument.
+    const wide = Array.from({ length: 200_000 }, (_, i) => ({ i }))
+    const tree = { v: 'root', children: [{ v: 'mid', children: wide }] }
+    expect(flattenTree(tree)).toHaveLength(200_002)
+  })
+})
+
+describe('numeric limits (pinned)', () => {
+  it('power runs in logarithmic depth, so a huge exp overflows rather than throwing', () => {
+    // The contract promises "a result too large overflows to Infinity, not an error".
+    // A linear O(exp) recursion cannot honor that — it dies on the stack first.
+    expect(power(2, 100_000)).toBe(Number.POSITIVE_INFINITY)
+    expect(power(2, 1_000_000_000)).toBe(Number.POSITIVE_INFINITY)
+    expect(power(1, 1_000_000_000)).toBe(1)
+  })
+  it('power stays exact for the ordinary cases after the algorithm change', () => {
+    expect(power(2, 10)).toBe(1024)
+    expect(power(3, 5)).toBe(243)
+    expect(power(-2, 3)).toBe(-8)
+    expect(power(-2, 4)).toBe(16)
+    expect(power(0, 0)).toBe(1)
+    expect(power(0, 5)).toBe(0)
+    expect(power(2.5, 2)).toBe(6.25)
+  })
+  it('fib is exact through 78 and documented-inexact beyond it', () => {
+    // fib(79) is the first value above Number.MAX_SAFE_INTEGER. It does not throw — it
+    // silently loses precision, which is why the contract stops guaranteeing exactness.
+    expect(fib(78)).toBe(8944394323791464)
+    expect(fib(78)).toBeLessThanOrEqual(Number.MAX_SAFE_INTEGER)
+    expect(fib(79)).toBeGreaterThan(Number.MAX_SAFE_INTEGER)
+  })
+  it('factorial overflows to Infinity well before it exhausts the stack', () => {
+    expect(factorial(170)).toBeLessThan(Number.POSITIVE_INFINITY)
+    expect(factorial(171)).toBe(Number.POSITIVE_INFINITY)
+  })
+})

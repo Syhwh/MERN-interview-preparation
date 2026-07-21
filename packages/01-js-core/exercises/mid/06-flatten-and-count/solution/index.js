@@ -8,16 +8,29 @@ export function flattenOnce(arr) {
 
 /**
  * A new array with all nesting removed, to arbitrary depth, via recursion.
+ *
+ * A self-referencing array throws a TypeError instead of recursing until the stack dies:
+ * "Maximum call stack size exceeded" gives a caller nothing to act on, whereas naming the
+ * cycle points straight at the bad data. `seen` tracks only the arrays on the current
+ * path, so a value that legitimately appears twice as a sibling is not mistaken for one.
  */
 export function deepFlatten(arr) {
   const result = []
-  for (const item of arr) {
-    if (Array.isArray(item)) {
-      result.push(...deepFlatten(item))
-    } else {
-      result.push(item)
+  const walk = (current, seen) => {
+    for (const item of current) {
+      if (!Array.isArray(item)) {
+        result.push(item)
+        continue
+      }
+      if (seen.has(item)) {
+        throw new TypeError('deepFlatten: input contains a circular reference')
+      }
+      seen.add(item)
+      walk(item, seen)
+      seen.delete(item)
     }
   }
+  walk(arr, new Set([arr]))
   return result
 }
 
@@ -39,13 +52,21 @@ export function countOccurrences(arr) {
  * NaN are ignored.
  */
 export function sumNested(arr) {
-  let total = 0
-  for (const item of arr) {
-    if (Array.isArray(item)) {
-      total += sumNested(item)
-    } else if (typeof item === 'number' && !Number.isNaN(item)) {
-      total += item
+  const walk = (current, seen) => {
+    let total = 0
+    for (const item of current) {
+      if (Array.isArray(item)) {
+        if (seen.has(item)) {
+          throw new TypeError('sumNested: input contains a circular reference')
+        }
+        seen.add(item)
+        total += walk(item, seen)
+        seen.delete(item)
+      } else if (typeof item === 'number' && !Number.isNaN(item)) {
+        total += item
+      }
     }
+    return total
   }
-  return total
+  return walk(arr, new Set([arr]))
 }
