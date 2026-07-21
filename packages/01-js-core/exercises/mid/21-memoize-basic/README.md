@@ -44,6 +44,8 @@ const memoized = memoize(fn, {
 - Zero-argument functions
 - `1` vs `'1'` vs `1n` vs `true`, `null` vs `undefined`, `f()` vs `f(undefined)` — all
   distinct keys (the default key separates by primitive type, per argument)
+- Symbols follow identity: the same symbol is the same key, while two separate
+  `Symbol('x')` values are distinct despite sharing a description.
 - `NaN` equals `NaN`; `+0` equals `-0` (SameValueZero)
 - The key must not **collide across argument boundaries**: `memoized('a b')` (one arg) and
   `memoized('a', 'b')` (two args) are different keys — a naive `.join(' ')` conflates them.
@@ -81,7 +83,9 @@ price('abc') // recomputed (TTL expired, calls === 2)
 
 - A single `Map<key, { value, expiresAt }>`; hits are a `get` + a timestamp compare, not a scan.
 - Per-argument key derivation that gets SameValueZero for free (`String(NaN) === 'NaN'`,
-  `String(-0) === '0'`) rather than reaching for `JSON.stringify(args)`.
+  `String(-0) === '0'`), assigns stable ids to symbols, and deliberately normalizes every
+  object/function argument to one shared tag rather than reaching for
+  `JSON.stringify(args)`.
 - Invokes `fn` **before** writing the cache, so a synchronous throw stores nothing.
 - Lazy TTL: `now < expiresAt` on read, and `>= ttlMs` treated as stale — no `setTimeout` bookkeeping.
 - Forwards `this` with `fn.apply(this, args)` (a `function`, not an arrow) to both `fn` and the resolver.

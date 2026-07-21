@@ -1,11 +1,10 @@
 /**
  * Serializes one argument into a collision-safe key fragment. For primitives this
  * implements SameValueZero: `String(NaN) === 'NaN'` (self-equal) and
- * `String(-0) === '0'` (so +0 and -0 share a key). Object/function/symbol args all
- * collapse to their `String()` tag — the documented reason to pass a `resolver`
- * when you memoize over object arguments.
+ * `String(-0) === '0'` (so +0 and -0 share a key). Object/function args collapse to a
+ * shared tag. Symbols receive stable identity ids within one memoized function.
  */
-function keyPart(arg) {
+function keyPart(arg, symbolIds, nextSymbolId) {
   switch (typeof arg) {
     case 'undefined':
       return 'undef'
@@ -19,10 +18,11 @@ function keyPart(arg) {
       // JSON.stringify escapes the joiner character, preventing collisions.
       return `str:${JSON.stringify(arg)}`
     case 'symbol':
-      return `sym:${String(arg)}`
+      if (!symbolIds.has(arg)) symbolIds.set(arg, nextSymbolId())
+      return `sym:${symbolIds.get(arg)}`
     default:
       // object (incl. null) and function
-      return arg === null ? 'null' : `ref:${String(arg)}`
+      return arg === null ? 'null' : 'ref'
   }
 }
 
@@ -34,9 +34,15 @@ export function memoize(fn, options = {}) {
   const { ttlMs = Infinity, resolver } = options
   /** @type {Map<unknown, { value: unknown, expiresAt: number }>} */
   const cache = new Map()
+  const symbolIds = new Map()
+  let nextSymbolId = 0
 
   function keyFor(thisArg, args) {
-    return resolver ? resolver.apply(thisArg, args) : args.map(keyPart).join(' ')
+    return resolver
+      ? resolver.apply(thisArg, args)
+      : args
+          .map((arg) => keyPart(arg, symbolIds, () => nextSymbolId++))
+          .join(' ')
   }
 
   function memoized(...args) {
@@ -61,6 +67,8 @@ export function memoize(fn, options = {}) {
 
   memoized.clear = () => {
     cache.clear()
+    symbolIds.clear()
+    nextSymbolId = 0
   }
   memoized.delete = function (...args) {
     return cache.delete(keyFor(this, args))

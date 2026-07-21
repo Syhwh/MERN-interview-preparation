@@ -29,6 +29,11 @@ describe('factorial', () => {
       expect(() => factorial(2.5)).toThrow(RangeError)
       expect(() => factorial(0.1)).toThrow(RangeError)
     })
+    it('throws RangeError on non-finite integer candidates', () => {
+      expect(() => factorial(Number.NaN)).toThrow(RangeError)
+      expect(() => factorial(Number.POSITIVE_INFINITY)).toThrow(RangeError)
+      expect(() => factorial(Number.NEGATIVE_INFINITY)).toThrow(RangeError)
+    })
   })
 
   describe('quality', () => {
@@ -62,6 +67,11 @@ describe('fib', () => {
     })
     it('throws RangeError on a non-integer', () => {
       expect(() => fib(3.5)).toThrow(RangeError)
+    })
+    it('throws RangeError on non-finite integer candidates', () => {
+      expect(() => fib(Number.NaN)).toThrow(RangeError)
+      expect(() => fib(Number.POSITIVE_INFINITY)).toThrow(RangeError)
+      expect(() => fib(Number.NEGATIVE_INFINITY)).toThrow(RangeError)
     })
   })
 
@@ -129,6 +139,9 @@ describe('deepSum', () => {
     })
     it('ignores objects nested in the array (does not recurse them)', () => {
       expect(deepSum([1, { value: 100 }, [2]])).toBe(3)
+    })
+    it('ignores non-array iterables rather than traversing them', () => {
+      expect(deepSum([1, new Float64Array([100, 200]), [2]])).toBe(3)
     })
   })
 
@@ -244,6 +257,11 @@ describe('power', () => {
       expect(() => power(2, 0.5)).toThrow(RangeError)
       expect(() => power(2, 2.5)).toThrow(RangeError)
     })
+    it('throws RangeError on non-finite exponents', () => {
+      expect(() => power(2, Number.NaN)).toThrow(RangeError)
+      expect(() => power(2, Number.POSITIVE_INFINITY)).toThrow(RangeError)
+      expect(() => power(2, Number.NEGATIVE_INFINITY)).toThrow(RangeError)
+    })
   })
 
   describe('overflow & quality', () => {
@@ -261,6 +279,10 @@ describe('flattenTree — malformed and hostile trees (pinned)', () => {
     // A bare node[childrenKey] would traverse children the node does not actually have.
     const node = Object.create({ children: [{ v: 'inherited' }] })
     expect(flattenTree(node)).toEqual([node])
+  })
+  it('applies the own-property rule to a custom childrenKey', () => {
+    const node = Object.create({ kids: [{ v: 'inherited' }] })
+    expect(flattenTree(node, 'kids')).toEqual([node])
   })
   it('rejects a non-array children value instead of iterating it', () => {
     // for...of happily walks a string, silently yielding 'a' and 'b' as "nodes".
