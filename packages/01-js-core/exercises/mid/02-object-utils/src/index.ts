@@ -52,7 +52,20 @@ export function getPath(
   path: string,
   fallback?: unknown,
 ): unknown {
+  let current = obj;
+  if (path === '') return fallback;
+  const arrPath = path.split('.');
 
+  for (const element of arrPath) {
+    const container = current as Record<string, unknown>;
+
+    if (current == null) return fallback;
+    if (!Object.hasOwn(container, element)) return fallback;
+
+    current = container[element];
+  }
+
+  return current === undefined ? fallback : current;
 }
 
 /** A new object with the same keys, each value replaced by `fn(value, key)`. */
