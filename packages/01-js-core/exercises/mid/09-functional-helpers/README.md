@@ -46,26 +46,118 @@ functions, never mutating anything.
 - `pipe`/`compose` pass **all** arguments to the first function in the chain, then thread
   single values through the rest.
 
-## Example
+## Examples and mental model
+
+Every helper in this exercise has **two call stages**:
 
 ```js
-const clean = pipe(
-  (s) => s.trim(),
-  (s) => s.toLowerCase(),
-  (s) => s.replace(/\s+/g, '-'),
-)
-clean('  Hello World  ')            // 'hello-world'
-
-const inc = (n) => n + 1
-compose(inc, (n) => n * 2)(5)       // 11  (double, then inc)
-
-const isEven = (n) => n % 2 === 0
-negate(isEven)(3)                   // true
-
-let calls = 0
-const square = memoizeSimple((n) => { calls++; return n * n })
-square(4); square(4)                // calls === 1
+const configuredFunction = helper(functions) // stage 1: store/configure functions
+const result = configuredFunction(values)    // stage 2: supply runtime values
 ```
+
+The first stage does not process the runtime value. It returns a new function that waits
+for that value. A compact expression such as `pipe(add, double)(3, 4)` is simply those two
+calls written together.
+
+### `pipe`: left to right
+
+```js
+const add = (a, b) => a + b
+const double = (n) => n * 2
+const asLabel = (n) => `Result: ${n}`
+
+const calculate = pipe(add, double, asLabel) // configure the pipeline
+calculate(3, 4)                              // 'Result: 14'
+```
+
+Execution trace:
+
+```text
+add(3, 4)       → 7     first function receives ALL initial arguments
+double(7)       → 14    later functions receive one previous result
+asLabel(14)     → "Result: 14"
+```
+
+With no functions, the returned function is the identity function:
+
+```js
+const unchanged = pipe()
+unchanged(99) // 99
+```
+
+### `compose`: right to left
+
+`compose` has the same two-stage call shape, but the rightmost function runs first.
+
+```js
+const add = (a, b) => a + b
+const double = (n) => n * 2
+
+const calculate = compose(double, add)
+calculate(3, 4) // 14
+```
+
+Execution trace:
+
+```text
+add(3, 4) → 7      rightmost function receives ALL initial arguments
+double(7) → 14     move left using the previous result
+```
+
+Order changes the answer:
+
+```js
+const inc = (n) => n + 1
+const double = (n) => n * 2
+
+pipe(inc, double)(5)    // 12: double(inc(5))
+compose(inc, double)(5) // 11: inc(double(5))
+```
+
+### `memoizeSimple`: remember one result per key
+
+```js
+let calls = 0
+const square = memoizeSimple((n) => {
+  calls += 1
+  return n * n
+})
+
+square(4) // 16; computed, calls === 1
+square(4) // 16; cached,   calls === 1
+square(5) // 25; computed, calls === 2
+```
+
+The returned function owns its cache through a closure. Repeating the same key reuses the
+stored value; a different key runs the original function again.
+
+### `negate`: create the opposite predicate
+
+```js
+const isBetween = (value, min, max) => min <= value && value <= max
+const isOutside = negate(isBetween)
+
+isOutside(5, 1, 10)  // false
+isOutside(20, 1, 10) // true
+```
+
+All arguments are forwarded to the original predicate, and its result is converted to the
+opposite boolean.
+
+### `tap`: perform a side effect without changing the flowing value
+
+```js
+const seen = []
+const record = tap((value) => {
+  seen.push(value)
+  return 'ignored'
+})
+
+record(42) // 42 — returns the INPUT, not the callback's return value
+seen       // [42]
+```
+
+This makes `tap` useful in the middle of a pipeline for logging, measurement, or debugging.
 
 ## What a strong answer looks like
 

@@ -87,6 +87,15 @@ describe('compose', () => {
       expect(compose(f, g)(2)).toBe(21) // (2*10)+1
     })
   })
+
+  describe('purity & quality', () => {
+    it('does not consume or reorder its functions across repeated invocations', () => {
+      const composed = compose(inc, double)
+      expect(composed(5)).toBe(11)
+      expect(composed(5)).toBe(11)
+      expect(composed(2)).toBe(5)
+    })
+  })
 })
 
 describe('memoizeSimple', () => {
@@ -206,7 +215,7 @@ describe('tap', () => {
     })
     it('returns the same reference and does not mutate a frozen value', () => {
       const frozen = deepFreeze({ a: 1 })
-      const out = tap(() => {})(frozen)
+      const out = tap(() => { })(frozen)
       expect(out).toBe(frozen)
     })
   })
