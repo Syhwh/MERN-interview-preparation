@@ -1,4 +1,3 @@
-
 /**
  * Recursion basics. See README.md for the full contract.
  */
@@ -8,37 +7,34 @@
  * A negative OR non-integer n throws a RangeError.
  */
 export function factorial(n: number): number {
-  if (n === 0) return 1
+  if (n === 0) return 1;
   if (n < 0) {
-    throw new RangeError("n must be non-negative")
+    throw new RangeError('n must be non-negative');
   }
-  return n * factorial(n - 1)
-
+  return n * factorial(n - 1);
 }
 
 /**
  * The n-th Fibonacci number (fib(0) === 0, fib(1) === 1). Must run in linear time
  * (memoize or iterate). A negative OR non-integer n throws a RangeError.
  */
-export function fib(n: number,): number {
+export function fib(n: number): number {
   if (!Number.isInteger(n) || n < 0) {
-    throw new RangeError("n must be a non-negative integer")
+    throw new RangeError('n must be a non-negative integer');
   }
-  const cache = new Map<number, number>()
-  function calculate(num: number): number {
-    if (cache.has(num)) {
-      return cache.get(num)!
+  const cache = new Map<number, number>();
+  cache.set(0, 0);
+  cache.set(1, 1);
+  function calculate(n: number): number {
+    if (cache.has(n)) {
+      return cache.get(n)!;
+    } else {
+      const result = calculate(n - 1) + calculate(n - 2);
+      cache.set(n, result);
+      return result;
     }
-    if (num === 0) return 0;
-    if (num === 1) return 1;
-
-    const results = calculate(num - 1) + calculate(num - 2)
-    cache.set(num, results)
-    return results
-
   }
-
-  return calculate(n)
+  return calculate(n);
 }
 
 /**
@@ -46,14 +42,16 @@ export function fib(n: number,): number {
  * NaN, ±Infinity, strings, and all non-numbers are ignored (no coercion). Pure.
  */
 export function deepSum(nested: unknown[]): number {
-  return nested.reduce<number>((sum, element) => {
-    if (Array.isArray(element)) {
-      return sum + deepSum(element)
-    } else if (typeof element === "number" && Number.isFinite(element)) {
-      return sum + element
+  return nested.reduce((result: number, current: unknown) => {
+    if (Array.isArray(current)) {
+      return result + deepSum(current);
+    } else {
+      if (typeof current !== 'number' || !Number.isFinite(current)) {
+        return result;
+      }
+      return result + current;
     }
-    return sum
-  }, 0)
+  }, 0);
 }
 
 /**
@@ -64,19 +62,37 @@ export function flattenTree(
   node: Record<string, any>,
   childrenKey: string = 'children',
 ): Record<string, any>[] {
-  // if (!node) return []
-  const result: Record<string, any>[] = []
-  const children = node[childrenKey]
-  result.push(node)
-  if (!children || children.length === 0) {
-    return result
-  }
-  else {
-    for (const child of children) {
-      result.push(...flattenTree(child, childrenKey))
+  const result: Record<string, any>[] = [];
+  const activePath = new Set<Record<string, any>>();
+
+  function flatTree(node: Record<string, any>): void {
+    if (activePath.has(node)) {
+      throw new TypeError('flattenTree: input contains a circular reference');
+    }
+    result.push(node);
+    if (!Object.hasOwn(node, childrenKey)) {
+      return;
+    }
+    const children = node[childrenKey];
+    if (children == null) {
+      return;
+    }
+    if (!Array.isArray(children)) {
+      throw new TypeError('malformed children');
+    }
+
+    try {
+      activePath.add(node);
+
+      for (const child of children) {
+        flatTree(child);
+      }
+    } finally {
+      activePath.delete(node);
     }
   }
-  return result
+  flatTree(node);
+  return result;
 }
 
 /**
@@ -84,9 +100,15 @@ export function flattenTree(
  * A negative OR non-integer exp throws a RangeError.
  */
 export function power(base: number, exp: number): number {
-  if (exp < 0) {
-    throw new RangeError("Exponent must be non-negative");
+  if (exp < 0 || !Number.isInteger(exp)) {
+    throw new RangeError('Exponent must be non-negative');
   }
-  if (exp === 0) return 1
-  return base * power(base, exp - 1)
+  if (exp === 0) return 1;
+  if (exp % 2 === 0) {
+    const half = power(base, exp / 2);
+    return half * half;
+  } else {
+    const half = power(base, (exp - 1) / 2);
+    return base * half * half;
+  }
 }
