@@ -94,7 +94,161 @@ Implement five functions.
   which may iterate — the point there is linear time, not the recursion itself).
 - `fib` must not recompute subproblems exponentially.
 
-## Example
+## Examples and mental models
+
+These examples describe the observable behavior. They are intended to make the task
+clear without prescribing a particular implementation.
+
+### `factorial`: reduce the problem by one
+
+Factorial multiplies every positive integer from `n` down to `1`:
+
+```text
+factorial(4)
+= 4 * factorial(3)
+= 4 * 3 * factorial(2)
+= 4 * 3 * 2 * factorial(1)
+= 4 * 3 * 2 * 1
+= 24
+```
+
+The important design questions are:
+
+- Which inputs must be rejected before recursion begins?
+- Which input is the base case that stops recursion?
+- How does one call make the problem smaller?
+
+Examples:
+
+```js
+factorial(0)    // 1
+factorial(5)    // 120
+factorial(-1)   // throws RangeError
+factorial(2.5)  // throws RangeError
+```
+
+### `fib`: reuse previously calculated values
+
+The sequence begins:
+
+```text
+index:  0  1  2  3  4  5  6
+value:  0  1  1  2  3  5  8
+```
+
+Therefore `fib(6)` returns `8`. A direct recursive definition branches into two calls,
+and those calls repeatedly calculate the same indices. Your implementation must retain
+earlier results (memoization) or build the sequence once (iteration), so the amount of
+work grows linearly with `n`.
+
+```js
+fib(0)   // 0
+fib(1)   // 1
+fib(6)   // 8
+fib(10)  // 55
+```
+
+### `deepSum`: each recursive call returns a subtotal
+
+Think of the accumulator as "the sum found so far in the current array." When an element
+is another array, its recursive result is a subtotal that must be added to that existing
+accumulator.
+
+```text
+deepSum([1, [2, [3, 'x']], 4])
+
+outer array:  0 + 1 + subtotal([2, [3, 'x']]) + 4
+middle array: 0 + 2 + subtotal([3, 'x'])
+inner array:  0 + 3 + 0 (the string is ignored)
+
+result: 10
+```
+
+Invalid elements contribute nothing; they do not erase the sum accumulated before them:
+
+```js
+deepSum([])                              // 0
+deepSum([1, '2', false, null, 3])        // 4
+deepSum([1.5, [-2, NaN], Infinity, 4])   // 3.5
+deepSum([1, { value: 100 }, [2]])        // 3 (plain object ignored)
+```
+
+### `flattenTree`: visit the node before its children
+
+The result contains the **original node objects**, not their IDs and not clones. IDs are
+used below only to make the visiting order easy to see.
+
+```js
+const tree = {
+  id: 'a',
+  children: [
+    { id: 'b' },
+    { id: 'c', children: [{ id: 'd' }] },
+  ],
+}
+
+const nodes = flattenTree(tree)
+nodes.map((node) => node.id) // ['a', 'b', 'c', 'd']
+nodes[0] === tree            // true: the original root reference
+```
+
+This is **pre-order** traversal:
+
+```text
+visit a (push a)
+  visit b (push b; it has no children, so return)
+  visit c (push c)
+    visit d (push d; it has no children, so return)
+
+result order: a, b, c, d
+```
+
+A leaf is still included—it simply has no descendants to visit:
+
+```js
+const leaf = { id: 'only' }
+flattenTree(leaf) // [leaf]
+```
+
+The property name is configurable, so traversal must use `childrenKey` rather than always
+reading `.children`:
+
+```js
+const menu = {
+  name: 'File',
+  items: [{ name: 'New' }, { name: 'Open' }],
+}
+
+flattenTree(menu, 'items').map((node) => node.name)
+// ['File', 'New', 'Open']
+```
+
+Shared nodes and cycles are different. A shared node may appear in two separate branches
+and is included twice. A cycle points back to a node on the current recursive path and
+must throw instead of recurring forever.
+
+### `power`: shrink the exponent quickly
+
+The mathematical base case is an exponent of zero:
+
+```js
+power(7, 0)   // 1
+power(2, 5)   // 32
+power(-2, 3)  // -8
+power(-2, 4)  // 16
+```
+
+To keep recursion depth logarithmic, split the exponent into halves instead of subtracting
+one on every call. For an even exponent, calculate the half-power once and square it. For
+an odd exponent, account for one additional factor of the base.
+
+```text
+2^8 -> use 2^4 -> use 2^2 -> use 2^1
+
+Only a logarithmic number of recursive levels is needed.
+```
+
+## Quick examples
 
 ```js
 factorial(5)                        // 120
