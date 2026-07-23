@@ -71,19 +71,6 @@ const app = createApp()
 // GET /anything-else→ 404 { error: { message: 'Not Found', status: 404 } }
 ```
 
-## What a strong answer looks like
-
-- One error funnel: routes stay `try/catch`-free and throw freely; a single 4-arg
-  handler renders every failure.
-- Expected vs unexpected errors handled differently — typed `HttpError` is trusted and
-  surfaced; anything else is sanitized to a generic 500 (no message/stack leak).
-- The `res.headersSent` guard: knows you can't rewrite a response mid-flight and defers
-  to Express instead of throwing "headers already sent".
-- `asyncHandler` built on `Promise.resolve(fn(...)).catch(next)` — forwards rejections
-  without ever double-calling `next` on success.
-- Middleware ordering understood: the 404 catch-all sits after all routes, the error
-  handler dead last.
-
 ## Run
 
 - `pnpm vitest run packages/04-node-express/exercises/mid/02-error-handling` — your implementation

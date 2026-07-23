@@ -25,7 +25,7 @@ createApp(logger: Logger): Express
 ## Requirements
 
 1. **`requestLogger(logger)`** — returns a middleware that, **after the response
-   finishes** (the response `'finish'` event), calls `logger.log` once with:
+   finishes**, calls `logger.log` once with:
    - `method` — the HTTP method (`'GET'`, `'POST'`, …).
    - `path` — the request path **without** the query string (`/ping`, not `/ping?x=1`).
    - `statusCode` — the response's final status code.
@@ -53,8 +53,8 @@ createApp(logger: Logger): Express
 
 - The logger is **injected** — no `console.log`, no global logger. `createApp(logger)`
   and `requestLogger(logger)` receive the sink.
-- Capture the final status via the response lifecycle (`res.on('finish', …)`), not by
-  guessing before the handler runs.
+- The logged `statusCode` must be the response's real final status, not a value read
+  before the handler ran.
 - Don't call `app.listen`; no timers left running.
 
 ## Example
@@ -70,19 +70,6 @@ const app = createApp({ log: (e) => entries.push(e) })
 // GET /whoami  with header X-Request-Id: trace-1
 //   → body { requestId: 'trace-1' }, response header X-Request-Id: trace-1
 ```
-
-## What a strong answer looks like
-
-- Logging hooked on `res.on('finish')` — understands the status code and duration aren't
-  known until the response completes, so logging at handler entry would be wrong.
-- Timing with a monotonic clock (`process.hrtime`/`performance.now`), not `Date.now`,
-  because wall-clock time can jump and yield negative or skewed durations.
-- The logger injected behind a tiny interface — testable, swappable (JSON logger, no-op
-  in tests, transport in prod) — instead of reaching for `console`.
-- Request id middleware ordered first, reusing an inbound id for cross-service tracing
-  and validating it (blank → regenerate) rather than trusting the header blindly.
-- One entry per request, id on both `req` and the response header — the correlation id a
-  client sees is the same one the log records.
 
 ## Run
 

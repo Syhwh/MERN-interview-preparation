@@ -67,18 +67,6 @@ const app = createApp()
 // DELETE /items/<id>  (twice)            → 204, 204
 ```
 
-## What a strong answer looks like
-
-- REST status codes chosen deliberately: 201 + body on create, 204 + empty body on
-  delete, 404 for unknown ids — not everything as 200.
-- Validation factored into one reusable helper that returns a result rather than
-  scattering `if` checks across each route; a single error envelope shape.
-- DELETE treated as idempotent (missing id → 204), not a 404.
-- PUT understood as full replacement (omitted fields revert to defaults), distinct from
-  a partial update.
-- State encapsulated in the closure — no shared global, so the app is trivially testable
-  and each instance is isolated.
-
 ## Run
 
 - `pnpm vitest run packages/04-node-express/exercises/mid/01-basic-router` — your implementation

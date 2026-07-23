@@ -83,18 +83,6 @@ const app = createApp(twentyFiveItems)
 // GET /items?page=99               → { items: [], page: 99, total: 25, totalPages: 3 }
 ```
 
-## What a strong answer looks like
-
-- Each parameter parsed by a small, named helper (`parsePage`, `parseLimit`, `parseSort`)
-  — not one tangled block of `if`s.
-- A single, explicit, documented policy for bad input (coerce vs 400) applied uniformly,
-  and the effective values echoed back.
-- Numeric vs lexical sort handled correctly, with the sortable fields allow-listed
-  (never `item[req.query.sort]` straight from user input).
-- Filtering applied before pagination so `total`/`totalPages` describe the filtered set.
-- The injected array treated as immutable — copies for filter/sort, the original left
-  untouched (verified by a test).
-
 ## Run
 
 - `pnpm vitest run packages/04-node-express/exercises/mid/03-query-and-pagination` — your implementation

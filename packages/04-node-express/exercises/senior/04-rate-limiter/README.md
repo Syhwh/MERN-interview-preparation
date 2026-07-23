@@ -54,7 +54,7 @@ interface HitResult {
    seen. A key whose every timestamp has aged out is removed, so `store.size` drops.
 6. `keyFn` is configurable (e.g. a per-user header) and defaults to `req.ip`.
 7. The default store is in-memory and self-contained; a Redis store would implement
-   the same `RateLimitStore` interface (sorted-set `ZADD`/`ZREMRANGEBYSCORE`/`ZCARD`).
+   the same `RateLimitStore` interface.
 
 ## Edge cases you must handle
 
@@ -87,22 +87,6 @@ app.use(rateLimit({ windowMs: 60_000, max: 100 }))
 // the 101st within the same minute → 429 + Retry-After
 // one request drops out of the trailing minute → exactly one more allowed
 ```
-
-## What a senior answer looks like
-
-- Stores per-key **timestamps** (the "log"), not a single counter — and can explain
-  precisely how that defeats the fixed-window boundary burst
-- Prunes lazily on access (drop-old-then-measure) and deletes emptied keys, so memory
-  tracks active traffic; can contrast with a background sweep
-- Computes `Reset`/`Retry-After` from the **oldest surviving hit**, not a naïve
-  `windowMs`, so clients get an accurate wait
-- Designs the store interface so Redis drops in (mentions `ZADD` + `ZREMRANGEBYSCORE`
-  + `ZCARD`, or a Lua script for atomicity), and knows the in-memory version isn't
-  safe across processes
-- Uses standard `RateLimit-*` headers, sets `Retry-After` on the 429, and does not
-  call `next()` after responding
-- Knows the memory tradeoff of the log (O(max) timestamps/key) vs a sliding-window
-  *counter* approximation, and when each is appropriate
 
 ## Run
 
