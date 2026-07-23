@@ -46,16 +46,7 @@ console.log(await done)                    // { chunks: 4 }
 
 ## Edge cases you must handle
 
-- `fail(err)` with **no** `'error'` listener → throws `err`.
-- `fail(err)` **with** an `'error'` listener → delivered, no throw.
-- `waitForComplete` resolves with the exact `'complete'` payload (`events.once` returns
-  the emitted args as an array — unwrap the first).
-- `waitForComplete` rejects if `'error'` is emitted before `'complete'`.
-- `'progress'` fires once per `advance()`, in order, with monotonically rising percent.
-- `advance()` returns the integer percent (`Math.round`ed, e.g. 3 chunks → 33, 67, 100)
-  and never exceeds 100 — advancing past the last chunk stays at 100%.
-- A listener removed via `.off`/`removeListener` stops receiving events.
-- `setMaxListeners` (via `options.maxListeners`) is reflected by `getMaxListeners()`.
+- Advancing past the last chunk stays at 100% — the percent never exceeds 100.
 
 ## Constraints
 
@@ -75,18 +66,6 @@ dl.fail(new Error('disk full')) // delivered (listener present), no throw
 const dl2 = new DownloadManager(2)
 dl2.fail(new Error('boom'))      // THROWS — no 'error' listener
 ```
-
-## What a strong answer looks like
-
-- Knows the `'error'` convention cold: an unheard `'error'` must be loud, so Node throws;
-  says "that's why you always attach an error listener" unprompted.
-- Bridges event → promise with `events.once`, and knows it returns the emitted args as an
-  **array** and auto-rejects on `'error'` — no manual listener wiring, no leak.
-- Reaches for `setMaxListeners` (or explains the default-10 `MaxListenersExceededWarning`)
-  instead of ignoring the warning when many observers are expected.
-- Validates `totalChunks` up front; emits well-typed payloads (percent as an integer,
-  a structured `complete` result).
-- Cleans up: no dangling listeners, no unhandled rejection when the download errors.
 
 ## Run
 

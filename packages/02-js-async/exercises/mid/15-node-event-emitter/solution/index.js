@@ -31,10 +31,14 @@ export class DownloadManager extends EventEmitter {
   }
 
   advance() {
-    if (this.#received < this.#total) this.#received++
+    // Only a real chunk moves the counter; over-advances are no-ops at 100%.
+    const advanced = this.#received < this.#total
+    if (advanced) this.#received++
     const percent = Math.round((this.#received / this.#total) * 100)
     this.emit('progress', percent)
-    if (this.#received >= this.#total) {
+    // 'complete' fires exactly once — on the advance that lands the final
+    // chunk. Later over-advances must not re-emit it (per README req. 3).
+    if (advanced && this.#received === this.#total) {
       this.emit('complete', { chunks: this.#total })
     }
     return percent

@@ -42,6 +42,35 @@ describe('DownloadManager — lifecycle events', () => {
     expect(fn).toHaveBeenCalledWith({ chunks: 2 })
   })
 
+  it('emits "complete" exactly once even when advanced past 100% repeatedly', () => {
+    const dl = new DownloadManager(2)
+    const fn = vi.fn()
+    dl.on('complete', fn)
+    dl.advance() // 50%
+    dl.advance() // 100% → complete
+    dl.advance() // over-advance — must NOT re-emit 'complete'
+    dl.advance() // over-advance — must NOT re-emit 'complete'
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveBeenCalledWith({ chunks: 2 })
+  })
+
+  it('begin() emits "start" first: full lifecycle order is start → progress… → complete', () => {
+    const dl = new DownloadManager(2)
+    const events = []
+    dl.on('start', (total) => events.push(['start', total]))
+    dl.on('progress', (pct) => events.push(['progress', pct]))
+    dl.on('complete', (result) => events.push(['complete', result]))
+    dl.begin()
+    dl.advance()
+    dl.advance()
+    expect(events).toEqual([
+      ['start', 2],
+      ['progress', 50],
+      ['progress', 100],
+      ['complete', { chunks: 2 }],
+    ])
+  })
+
   it('supports .once for a single delivery', () => {
     const dl = new DownloadManager(3)
     const fn = vi.fn()
