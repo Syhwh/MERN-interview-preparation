@@ -91,20 +91,6 @@ const missing = await client.getNote('does-not-exist')
 // { ok: false, status: 404, error: "note 'does-not-exist' not found" }
 ```
 
-## What a strong answer looks like
-
-- The contract module is the only place a `Note` shape is written; server and client both
-  `z.infer` from it — a contract change is one edit that fails both sides at compile time.
-- The server maps zod issues into its own stable `ApiError` wire shape instead of leaking
-  zod's internal error format to clients, and every error path goes through one helper.
-- The client has one `request()` core — fetch → classify (network / HTTP error / contract
-  violation / ok) → validated `Result` — and the four methods are one-liners on top.
-- Failure channels are distinguishable by the caller: HTTP status vs `0` vs `-1` are
-  documented, exported constants, not stringly-typed guesswork.
-- Response validation is understood as the runtime counterpart of the static types: the
-  drift test is the proof the client catches an off-contract body instead of propagating
-  `undefined`.
-
 ## Run
 
 - `pnpm vitest run packages/07-capstones/exercises/mid/02-mini-typed-client` — your implementation
