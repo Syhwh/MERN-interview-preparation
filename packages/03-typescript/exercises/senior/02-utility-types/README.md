@@ -1,6 +1,6 @@
 # 02 — Utility Types
 
-**Difficulty**: Senior · **Time box**: 75 min · **Topics**: mapped types, conditional types, key remapping, homomorphic mapping, exactOptionalPropertyTypes
+**Difficulty**: Senior · **Time box**: 75 min · **Topics**: mapped types, conditional types, exactOptionalPropertyTypes
 
 ## Statement
 
@@ -84,22 +84,6 @@ const defineConfig = exact<{ port: number; host?: string }>()
 defineConfig({ port: 8080 })              // ✓
 defineConfig({ port: 8080, hots: 'x' })   // ✗ compile error — excess (typo'd) key
 ```
-
-## What a senior answer looks like
-
-- Knows what makes a mapped type **homomorphic** and uses it: `{ [K in keyof T]... }`
-  preserves `?`/`readonly` modifiers and maps arrays/tuples element-wise for free
-- Orders conditional branches deliberately (functions/`Date`/`Map`/`Set` checked
-  *before* the generic object branch — everything is an object to `keyof`)
-- Uses `(...args: never[]) => unknown` (not `Function`, not `any`) to match every
-  callable soundly
-- Detects optionality with the `{} extends Pick<T, K>` probe and can explain why
-  checking `undefined extends T[K]` is wrong under `exactOptionalPropertyTypes`
-- Builds `RequireAtLeastOne` as a distributed union (`{ [P in K]: ... }[K]`) rather
-  than hand-writing combinations, and uses `-?` so optional source keys don't leak
-  `undefined` into the union
-- Knows `Exact` can't be a plain type alias check at use sites — it needs a generic
-  function boundary to bite, which is what `exact()` provides
 
 ## Run
 

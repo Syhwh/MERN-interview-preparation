@@ -61,18 +61,6 @@ s.brightness   // 100 (initial 500 clamped)
 s.theme        // 'dark' (no initializer → default)
 ```
 
-## What a strong answer looks like
-
-- `@clamp` returns `{ get, set, init }`, delegating storage to the provided
-  `target.get`/`target.set` rather than managing a field itself — the auto-accessor
-  owns the backing slot.
-- Clamping logic is written once and reused across `set` and `init`, so the initial
-  value gets the same treatment as later assignments.
-- `@defaultValue` returns an **initializer** (`(initial) => initial ?? value`) — it
-  understands that field decorators transform the initial value, per instance, rather
-  than mutating a shared field.
-- The decorators are generic in `This` and preserve the field types; no `any`.
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/mid/16-accessor-and-field-decorators`

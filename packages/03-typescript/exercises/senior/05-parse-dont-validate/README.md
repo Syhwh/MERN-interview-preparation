@@ -34,9 +34,10 @@ the parsed TypeScript type from any schema value.
    human-readable, non-empty message.
 2. `literal(v)` accepts exactly `v` (compared with `===`) and its schema type is the
    literal type: `literal('admin')` is a `Schema<'admin'>`.
-3. `optional(schema)` returns an `OptionalSchema<T>` (a `Schema<T | undefined>`
-   carrying an `optional: true` marker): `undefined` parses to `undefined`;
-   anything else delegates to the inner schema.
+3. `optional(schema)` returns a `Schema<T | undefined>`: `undefined` parses to
+   `undefined`; anything else delegates to the inner schema. `object(...)` must be
+   able to tell optional properties apart from required ones (see requirement 5
+   and `Infer`).
 4. `nullable(schema)` is a `Schema<T | null>`: `null` parses to `null`, everything
    else delegates.
 5. `object(shape)` (shape = record of schemas):
@@ -97,21 +98,6 @@ userSchema.parse({ id: 'u1', tags: ['a', 1], junk: true })
 userSchema.parse({ id: 'u1', tags: [] })
 // → { ok: true, value: { id: 'u1', tags: [] } }   (junk stripped, age absent)
 ```
-
-## What a senior answer looks like
-
-- `Result<T>` used as a real discriminated union — narrowing on `ok`, never casting
-- `Infer` falls out of the design: schemas carry `T` structurally, so
-  `S extends Schema<infer T> ? T : never` does the work — the cleverness lives in
-  `object`'s return type (key remapping to split required/optional keys), not in `Infer`
-- Optional properties produced with a real `?` modifier and `Exclude<…, undefined>`
-  on the value side — demonstrates understanding of `exactOptionalPropertyTypes`
-- Issue paths built by *prefixing at each layer* (`[key, ...issue.path]`) — no
-  global mutable path state threaded through
-- Combinators compose: `object`/`array`/`union` recurse through `schema.parse`
-  and only translate paths, so each combinator stays single-responsibility
-- Runtime `optional` detection via the marker property, mirroring the type-level
-  marker — one source of truth for both worlds
 
 ## Run
 

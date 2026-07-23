@@ -34,8 +34,8 @@ function hasKey<T>(obj: T, key: PropertyKey): key is keyof T
 
 - No external libraries. Strict TS must pass.
 - Constrain the key parameter with `K extends keyof T` — don't accept `string` and cast.
-- `hasKey` checks own properties only (`Object.hasOwn`), and must work when `obj` is not
-  a plain object literal.
+- `hasKey` checks own properties only, and must work when `obj` is not a plain object
+  literal.
 
 ## Example
 
@@ -51,17 +51,6 @@ if (hasKey(user, key)) {
   getProp(user, key) // key is now 'id' | 'name'
 }
 ```
-
-## What a strong answer looks like
-
-- Constrains the key with `K extends keyof T` so both the accepted keys and the return
-  type follow the object — no `string` parameter, no `as` on the result
-- Knows `T[K]` is the indexed-access type and can explain why `getProp(user, 'id')`
-  returns `number` while `getProp(user, 'name')` returns `string` from one signature
-- Writes `hasKey` as a `key is keyof T` guard and uses it to turn an untrusted
-  `PropertyKey` into something safe to index with
-- Uses `Object.hasOwn` (own-property, no prototype walk) rather than `in`, and can say
-  why that matters for a guard that gates indexing
 
 ## Run
 

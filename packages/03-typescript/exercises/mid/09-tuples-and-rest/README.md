@@ -1,6 +1,6 @@
 # 09 — Tuples and Rest
 
-**Difficulty**: Mid · **Time box**: 35 min · **Topics**: tuples, rest parameters, variadic generics, basic `infer`
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: tuples, rest parameters, variadic generics, type-level tuple accessors
 
 ## Statement
 
@@ -26,8 +26,7 @@ function tail<T>(arr: readonly T[]): T[]
 3. **`head` / `tail`** operate on arrays: `head` returns the first element or
    `undefined`; `tail` returns a **fresh** array of the remaining elements.
 4. **`Head<T>` / `Tail<T>`** are type-level: `Head<[1,2,3]>` is `1`, `Tail<[1,2,3]>` is
-   `[2,3]`. Use a single conditional with `infer` — no recursion needed. `Head<[]>` is
-   `never`; `Tail<[]>` is `[]`.
+   `[2,3]`. `Head<[]>` is `never`; `Tail<[]>` is `[]`.
 
 ## Edge cases you must handle
 
@@ -40,8 +39,7 @@ function tail<T>(arr: readonly T[]): T[]
 ## Constraints
 
 - No external libraries. Strict TS must pass.
-- `tail` must return a new array (`slice`), never the input.
-- `Head`/`Tail` are single-level conditional types — no recursive tuple walking.
+- `tail` must return a new array, never the input.
 
 ## Example
 
@@ -54,17 +52,6 @@ tail([10, 20, 30]) // [20, 30]
 type H = Head<[1, 2, 3]> // 1
 type T = Tail<[1, 2, 3]> // [2, 3]
 ```
-
-## What a strong answer looks like
-
-- Bounds `zip` by `Math.min(a.length, b.length)` so a mismatch truncates cleanly rather
-  than pairing a real value with `undefined`
-- Uses a rest parameter for `sum` and knows it arrives as a real `number[]` (idiomatic
-  over reading `arguments`)
-- Writes `Head`/`Tail` with one `infer` in a tuple pattern and can read the pattern
-  aloud: `[infer H, ...unknown[]]` and `[unknown, ...infer Rest]`
-- Keeps `tail` non-mutating with `slice`, and lets `noUncheckedIndexedAccess` type
-  `head` as `T | undefined` instead of asserting
 
 ## Run
 

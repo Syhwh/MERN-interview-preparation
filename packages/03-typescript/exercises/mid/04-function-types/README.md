@@ -54,18 +54,6 @@ parseInput(0) // Date at the Unix epoch
 // parseInput(true) // ✗ does not compile
 ```
 
-## What a strong answer looks like
-
-- Writes the overload signatures separately from the implementation signature, and can
-  explain why the implementation signature (`string | number`) is not part of the
-  public API
-- Types `value` as optional in `Callback` and knows that makes it `T | undefined` at the
-  call site — the caller must handle the missing-value case
-- Guards the parse with `Number.isNaN(date.getTime())` instead of trusting `new Date`,
-  which returns an `Invalid Date` object rather than throwing
-- Doesn't reach for `any` in the callback type — the generic carries the value type
-  through to the handler
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/mid/04-function-types`

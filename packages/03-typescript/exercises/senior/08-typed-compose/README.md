@@ -91,20 +91,6 @@ const total = await pipeAsync(
 ) // Promise<number>
 ```
 
-## What a senior answer looks like
-
-- Overload sets (or a recursive helper) that infer each intermediate type variable,
-  so `pipe`/`flow` reject a mismatched link *at the call site*, not with a downstream
-  `unknown`
-- `MyAwaited` reads like the spec: `null | undefined` passthrough, then structural
-  match on `{ then(onfulfilled: infer F) }`, recursing on `F`'s value parameter — no
-  reliance on the built-in
-- `pipeAsync`'s result typed as `Promise<MyAwaited<Last>>` and its runtime a simple
-  `for … of await` loop — sequencing correct, no `Promise.all` where order matters
-- Variadic `any` sequestered to the implementation signature; the public overloads
-  and inferred results are `any`-free
-- Identity/empty cases handled deliberately at both the type and runtime level
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/senior/08-typed-compose` — your

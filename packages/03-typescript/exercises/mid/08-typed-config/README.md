@@ -52,17 +52,6 @@ parseConfig({}) // { port: 3000, debug: false, name: 'app' }
 parseConfig({ PORT: 'nope' }) // throws
 ```
 
-## What a strong answer looks like
-
-- Separates "missing → default" from "present but invalid → throw"; a wrong value is a
-  bug to surface, not a reason to silently use the default
-- Gives each field a small dedicated coercer that owns its default and validation, so
-  `parseConfig` reads as a flat assembly rather than a nested pile of `if`s
-- Validates `PORT` as an integer in range (`Number.isInteger` + bounds), not just
-  `Number(x)` truthiness — `'80.5'` and `'70000'` are both rejected
-- Returns a value whose type is exactly `AppConfig`, so downstream code never re-checks
-  or re-coerces
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/mid/08-typed-config`

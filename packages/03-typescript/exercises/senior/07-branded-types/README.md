@@ -1,6 +1,6 @@
 # 07 — Branded Types
 
-**Difficulty**: Senior · **Time box**: 75 min · **Topics**: nominal typing, smart constructors, `NoInfer`, bigint money, half-even rounding, `Intl`
+**Difficulty**: Senior · **Time box**: 75 min · **Topics**: nominal typing, smart constructors, bigint money, half-even rounding, `Intl`
 
 ## Statement
 
@@ -73,20 +73,6 @@ format(withTax, 'en-US')                     // "$11.37"
 
 add(price, money(500n, 'EUR'))               // ✗ compile error: currency mismatch
 ```
-
-## What a senior answer looks like
-
-- Brand carried by a phantom, `readonly` tag that exists only in the type world —
-  the smart constructor is the *only* way in, `unsafe*` the documented exception
-- `add` blocks cross-currency at compile time via `NoInfer` on the second parameter
-  (or an equivalent), so `C` is pinned by the first argument — not a runtime `if`
-- Rounding done in **exact integer/bigint arithmetic**: `factor` decomposed to a
-  rational, multiplied into the bigint, then divided with explicit ties-to-even —
-  no IEEE-754 in the money path
-- `InvalidIdError` is a real `Error` subclass with `.value` and `cause`-friendly
-  shape, not a bare `throw`
-- `format` derives the minor-unit digit count from `Intl` itself and builds the
-  decimal string from the bigint, so huge amounts never lose precision
 
 ## Run
 

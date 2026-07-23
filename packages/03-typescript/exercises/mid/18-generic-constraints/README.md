@@ -54,16 +54,6 @@ repo.add({ id: 'u1', name: 'Ada' })
 repo.get('u1') // { id: 'u1', name: 'Ada' }
 ```
 
-## What a strong answer looks like
-
-- `merge` builds a fresh object (`Object.assign({}, a, b)` or a spread) so inputs are
-  never mutated, and its return type is the honest intersection `T & U`.
-- Constraints are minimal but real: `extends object` / `extends Identifiable` — enough
-  to guarantee the operations, nothing more, so callers stay flexible.
-- The default type parameter (`= Identifiable`) makes `new Repository()` ergonomic
-  while still allowing a precise `Repository<User>`.
-- `pluckById` takes a `readonly T[]` — it only reads, so it advertises that.
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/mid/18-generic-constraints` — your

@@ -58,16 +58,6 @@ const q = new QueryBuilder().select('id').where('active', '=', true).build()
 'orderBy' in q // false
 ```
 
-## What a strong answer looks like
-
-- Every mutating method returns `this` (not `QueryBuilder`), so the fluent chain
-  survives subclassing.
-- `build()` deep-enough-copies the accumulated state (spreads the arrays and filter
-  objects) so the returned `Query` is an independent snapshot.
-- Optional keys are set **conditionally**, respecting `exactOptionalPropertyTypes` —
-  `if (limit !== undefined) query.limit = limit` rather than always assigning.
-- Internal state is `#private`; nothing leaks a live reference callers could mutate.
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/mid/20-builder-pattern-typed` — your

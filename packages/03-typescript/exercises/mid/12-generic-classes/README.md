@@ -64,16 +64,6 @@ m.set('a', 1).set('b', 2)
 m.keys() // ['a', 'b']
 ```
 
-## What a strong answer looks like
-
-- `Box.map` returns a fresh `Box<U>` and never mutates — pure transformation.
-- `Result` splits into `Ok`/`Err` arms so `isOk` narrows structurally; `map` and
-  `unwrapOr` live where they belong instead of branching on a boolean flag.
-- Default type params (`E = Error`, `T = never` on `err`) are chosen so the common
-  call sites need no explicit arguments.
-- `TypedMap` delegates to a private `Map` and exposes arrays from its iterators —
-  no leaking of the underlying `Map` reference.
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/mid/12-generic-classes` — your

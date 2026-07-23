@@ -85,21 +85,6 @@ emitter.emit('tick', 2) // returns false
 const [n] = await emitter.waitFor('tick', { timeoutMs: 1000, filter: (n) => n > 2 })
 ```
 
-## What a senior answer looks like
-
-- The event map does the typing: public methods are generic in `K extends keyof Events`
-  and never repeat payload shapes; listener params infer from `Events[K]`
-- Internal storage erases per-event tuples behind **one** typed accessor with a
-  single justified cast — no `any` leaking into the public surface
-- Registration entries are identity objects, so unsubscribe is idempotent by
-  construction (`indexOf`/`splice` on the entry, not the fn)
-- `emit` iterates a snapshot copy; `once` deletes from the live list *before*
-  invoking — reentrancy falls out correctly instead of being special-cased
-- `waitFor` wires resolve/timeout so **both** paths unsubscribe and clear the
-  timer — no leaked listeners, no timers firing after resolution
-- Rejects with a dedicated `TimeoutError` subclass (instanceof-checkable), not a
-  generic `Error`
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/senior/06-typed-event-emitter` — your

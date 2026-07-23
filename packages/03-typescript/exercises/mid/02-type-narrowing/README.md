@@ -42,8 +42,7 @@ function describe(x: string | number | Date): string
 ## Constraints
 
 - No external libraries. Strict TS must pass.
-- Use `typeof` guards, not casts, inside the guard bodies.
-- `describe` must reach `Date` by elimination, not with an `instanceof` cast-around.
+- No casts inside the guard bodies or in `describe`.
 
 ## Example
 
@@ -62,18 +61,6 @@ function label(c: Color): string {
   }
 }
 ```
-
-## What a strong answer looks like
-
-- Writes guards returning `x is T`, not `boolean` — the predicate is what earns the
-  narrowing at the call site
-- Uses `isDefined` as an array `.filter` argument and knows it narrows `T[]` to
-  `NonNullable<T>[]`
-- Can explain the `assertNever` trick: exhaustiveness is enforced by the `never`
-  parameter, so a new union member surfaces as a type error rather than a silent
-  fallthrough
-- Reaches `Date` in `describe` by elimination (after `string`/`number` guards) rather
-  than an extra `instanceof` check the types already prove
 
 ## Run
 

@@ -61,17 +61,6 @@ publicUser(u) // { id, name, email, role } — no passwordHash
 summary(u) // { id: 1, name: 'Ada' }
 ```
 
-## What a strong answer looks like
-
-- Uses object spread for the immutable update and can explain why the return type
-  stays `User` (present-key override, absent-key fallthrough)
-- Reaches for `Omit`/`Pick`/`Partial`/`Record` instead of re-typing shapes, so the
-  helpers stay correct automatically when `User` gains a field
-- Knows `publicUser` must actually drop the key at runtime, not just narrow the type —
-  destructure-and-rest, not a cast
-- Understands `Record<Role, T>` is exhaustive by construction: omit a role and it stops
-  compiling, which is the safety you want for a permissions table
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/mid/03-using-utility-types`

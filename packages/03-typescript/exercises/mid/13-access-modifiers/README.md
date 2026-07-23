@@ -55,16 +55,6 @@ Temperature.fromFahrenheit(212).celsius // 100
 new LabeledTemperature(220.04, 'Oven').describe() // 'Oven: 220°C'
 ```
 
-## What a strong answer looks like
-
-- The constructor parameter property does double duty — declares *and* initialises
-  the private field in one place.
-- Getters expose derived values; the only stored state is the Celsius reading.
-- `private` vs `protected` is chosen deliberately: `toFahrenheit` is an internal
-  detail (private), `roundTo` is a reusable helper the subclass needs (protected).
-- Immutability is structural: `withDelta` and `fromFahrenheit` construct new
-  instances rather than mutating, so instances are safe to share.
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/mid/13-access-modifiers` — your

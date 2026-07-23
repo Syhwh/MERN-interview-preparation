@@ -90,20 +90,6 @@ const [strings, numbers] = partition(
 ) // strings: string[], numbers: number[]
 ```
 
-## What a senior answer looks like
-
-- Reaches for `Partial<Record<K, ...>>` and can say *why*: a fixed-key `Record` claims
-  every key exists, which `noUncheckedIndexedAccess` exists to prevent
-- Builds `groupBy`/`keyBy` results on `Object.create(null)` (or guards otherwise) so a
-  `'__proto__'` key can't walk up the prototype chain
-- `pick` checks presence before copying instead of blindly assigning `undefined` —
-  and can explain how `exactOptionalPropertyTypes` makes the blind copy a type error
-  waiting to happen
-- Knows overload ordering matters (guard overload first) and why the implementation
-  signature is looser than both public overloads
-- Exactly one commented cast per function at the construction site — not `as any`
-  sprinkled through the body
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/senior/01-generic-collections` — runs the
