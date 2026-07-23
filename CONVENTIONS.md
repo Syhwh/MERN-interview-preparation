@@ -150,6 +150,39 @@ the README (to pin behavior); flag any change to the reference's actual behavior
 - `SOLUTION.md` sections: **Approach**, **Key decisions & tradeoffs**, **Complexity**,
   **What interviewers probe next** (2–4 likely follow-up questions with brief answers).
 
+## Decision records (DECISION.md)
+
+Exercises that hand a real design choice to the learner ship a `DECISION.md` at the
+exercise root. The learner fills it in **before implementing**; the evaluator grades it
+(Design judgment dimension in `ASSESSMENT_RUBRIC.md`, or as review evidence for
+exercises). A defended choice the tests don't expect is a *pass* if the defense holds
+and the implementation matches the recorded choice.
+
+Template (copy verbatim into the exercise, replace the placeholders):
+
+```markdown
+# Decision record — <exercise>
+
+## The choice
+<What are you deciding between? State at least two viable options.>
+
+## What each optimizes for
+<One paragraph per option. What does it make easy, what does it make expensive?>
+
+## Your choice and why
+<The decision, and the constraint that drove it.>
+
+## What would change your mind
+<What fact about scale, traffic shape, team, or failure tolerance flips this?>
+
+## What breaks first
+<Under what conditions does your choice fail, and how would you notice?>
+```
+
+Where a test would otherwise pin one side of a handed-back decision, the suite either
+accepts both defensible branches or splits into branch-keyed describes; the exercise
+README says which.
+
 ## Assessments
 
 Assessments are **closed-book, time-boxed transfer checks** — a different artifact from
