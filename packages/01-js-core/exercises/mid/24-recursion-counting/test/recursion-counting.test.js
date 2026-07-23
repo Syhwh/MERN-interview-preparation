@@ -152,4 +152,20 @@ describe('maxDepth', () => {
       expectDeterministic(maxDepth, input)
     })
   })
+
+  describe('large inputs (pinned)', () => {
+    it('handles a node wider than the argument-spread limit', () => {
+      // `Math.max(0, ...childDepths)` passes each child's depth as a separate
+      // argument and blows up past ~125k — reported as "Maximum call stack
+      // size exceeded" even though the nesting is only two levels deep. The
+      // same hazard mid/06 and mid/10 gate against.
+      const wide = Array.from({ length: 200_000 }, (_, i) => i)
+      expect(maxDepth([wide])).toBe(2)
+    })
+
+    it('a deep branch hiding behind the wide node is still found', () => {
+      const wide = Array.from({ length: 200_000 }, (_, i) => i)
+      expect(maxDepth({ wide, deep: [[[9]]] })).toBe(4)
+    })
+  })
 })

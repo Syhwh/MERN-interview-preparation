@@ -206,3 +206,99 @@ describe('encapsulation & independent-instance state', () => {
     expect(b.wasVisited(node)).toBe(false)
   })
 })
+
+// ---------------------------------------------------------------------------
+// Weak retention (gc probe)
+// ---------------------------------------------------------------------------
+// The defining property of WeakMap/WeakSet is that an entry does NOT keep its
+// key object alive. A Map/Set-backed impostor passes every identity/validation
+// test above yet pins every key forever — the exact leak this exercise exists
+// to prevent. Observing reclamation needs a forced GC, so this probe runs only
+// when the engine exposes one (`node --expose-gc` / NODE_OPTIONS=--expose-gc)
+// and skips LOUDLY otherwise.
+describe('weak retention (gc probe)', () => {
+  const hasGc = typeof globalThis.gc === 'function'
+
+  if (!hasGc) {
+    it.skip('skipped: run with --expose-gc to verify weak retention', () => {})
+    return
+  }
+
+  // Generous ceiling for slow CI; the poll loop below finishes in well under
+  // a second either way, so this can never hang.
+  const PROBE_TIMEOUT_MS = 15_000
+
+  /**
+   * Allocate the probe key inside a helper frame and hand it to `use`. When
+   * this function returns, no strong reference to the key survives on the
+   * test's own stack frame — only whatever `use` stored is left to pin it.
+   */
+  function seedKey(use) {
+    use({ probe: 'gc-canary' })
+  }
+
+  /**
+   * Bounded gc/poll loop: force a collection, yield a macrotask so
+   * FinalizationRegistry callbacks can run, re-check. At most `rounds`
+   * iterations regardless of outcome — the test never spins forever.
+   */
+  async function gcUntil(didFinalize, rounds = 50) {
+    for (let round = 0; round < rounds && !didFinalize(); round += 1) {
+      globalThis.gc()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    return didFinalize()
+  }
+
+  it(
+    'createPrivateStore does not keep its keys alive (a Map-backed store would)',
+    async () => {
+      let finalized = false
+      const registry = new FinalizationRegistry(() => {
+        finalized = true
+      })
+      const store = createPrivateStore()
+      seedKey((key) => {
+        registry.register(key, 'private-store-key')
+        store.set(key, { secret: 'payload' })
+      })
+      expect(await gcUntil(() => finalized)).toBe(true)
+    },
+    PROBE_TIMEOUT_MS,
+  )
+
+  it(
+    'memoizeByObject does not keep cached arguments alive',
+    async () => {
+      let finalized = false
+      const registry = new FinalizationRegistry(() => {
+        finalized = true
+      })
+      const memoized = memoizeByObject(() => 'cached-result')
+      seedKey((key) => {
+        registry.register(key, 'memo-key')
+        expect(memoized(key)).toBe('cached-result')
+      })
+      expect(await gcUntil(() => finalized)).toBe(true)
+    },
+    PROBE_TIMEOUT_MS,
+  )
+
+  it(
+    'createVisitedTracker does not keep visited objects alive',
+    async () => {
+      let finalized = false
+      const registry = new FinalizationRegistry(() => {
+        finalized = true
+      })
+      const tracker = createVisitedTracker()
+      seedKey((key) => {
+        registry.register(key, 'visited-node')
+        tracker.markVisited(key)
+        expect(tracker.wasVisited(key)).toBe(true)
+      })
+      expect(await gcUntil(() => finalized)).toBe(true)
+    },
+    PROBE_TIMEOUT_MS,
+  )
+})

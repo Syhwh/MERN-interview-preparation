@@ -61,19 +61,6 @@ maxDepth({ a: { b: { c: 1 } } })                      // 3
 maxDepth([])                                          // 1
 ```
 
-## What a strong answer looks like
-
-- **Tree recursion**: one base case (leaf) and one recursive case that maps over children
-  and **sums / maxes** their results — no special-casing arrays vs objects beyond how you
-  read their children.
-- A single `isContainer` predicate (array or plain-object) that keeps `null`, `Date`, and
-  class instances on the leaf side — the candidate can explain why `typeof x === 'object'`
-  alone is a trap (`null`, arrays, boxed types).
-- `countOccurrences` reuses the `countDeep` engine with a **SameValueZero** predicate
-  rather than duplicating the walk — and the candidate knows `===` mis-handles `NaN`.
-- `maxDepth` combines children with `1 + Math.max(0, ...childDepths)` so the empty-container
-  case falls out of the `Math.max(0)` floor instead of needing a separate branch.
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/24-recursion-counting` — your implementation
