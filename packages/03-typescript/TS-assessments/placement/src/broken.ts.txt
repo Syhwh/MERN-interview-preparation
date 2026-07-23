@@ -1,0 +1,32 @@
+// ────────────────────────────────────────────────────────────────────────────
+// Thread 1 · read-and-fix-a-compiler-error
+//
+// This file does NOT compile — that is the exercise. It is stored as .txt so
+// the package typechecks while you work. Workflow:
+//
+//   1. Copy it where tsc can see it:
+//        cp src/broken.ts.txt src/broken.ts
+//      (run from packages/03-typescript/TS-assessments/placement/)
+//   2. Run `pnpm --filter @interview/03-typescript typecheck` and READ the
+//      three errors. Each one names the exact line and the exact problem.
+//   3. Implement corrected versions in src/index.ts as `fixedGetLength`,
+//      `fixedApplyDiscount`, and `fixedLabel` (contracts in README.md).
+//   4. Delete src/broken.ts before your final run — the package must
+//      typecheck clean again.
+//
+// Do not "fix" these by silencing the compiler (`any`, `!`, `as`, @ts-ignore).
+// Fix them by making the types tell the truth.
+// ────────────────────────────────────────────────────────────────────────────
+
+export function getLength(s?: string): number {
+  return s.length
+}
+
+export function applyDiscount(price: number, percent: string): number {
+  return price - (price * percent) / 100
+}
+
+export function label(status: 'draft' | 'published' | 'archived'): string {
+  if (status === 'draft') return 'Draft (not visible)'
+  if (status === 'published') return 'Published (live)'
+}
