@@ -50,10 +50,9 @@ export function Modal(props: {
 ## Constraints
 
 - React 19 + `react-dom`'s `createPortal`. No focus-trap or modal libraries.
-- Event listeners and focus restoration go through `useEffect` cleanup — no
-  leaked `document` listeners after close/unmount.
-- Do not close on content clicks by relying on layout; use event targeting
-  (`event.target === event.currentTarget`) or stop propagation deliberately.
+- No leaked `document` listeners after close/unmount.
+- Do not distinguish backdrop from content clicks by relying on layout or
+  coordinates.
 
 ## Example
 
@@ -73,19 +72,6 @@ function Page() {
 // Open → focus lands in the dialog; Escape or backdrop click closes and
 // returns focus to "Open".
 ```
-
-## What a strong answer looks like
-
-- `createPortal(..., document.body)` so the modal isn't clipped by ancestor
-  overflow/transform/stacking contexts.
-- Focus captured on open and restored on close via a single effect's cleanup —
-  not a `useState` mirror, not a manual `querySelector`.
-- The Escape listener added only while open and removed in cleanup — no leaked
-  global listeners.
-- Backdrop dismissal via `event.target === event.currentTarget` (or a deliberate
-  `stopPropagation` on the content), not a fragile layout/coordinate check.
-- Correct `role="dialog"` + `aria-modal="true"`; knows the further steps (focus
-  trap, `aria-labelledby`, inert background) a production dialog needs.
 
 ## Run
 

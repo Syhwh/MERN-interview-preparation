@@ -37,9 +37,8 @@ component unmounted) must be **ignored**.
 3. `refetch()` re-runs `fetcher` (status returns to `'loading'`) and is **referentially
    stable** across renders.
 4. **Ignore stale settlements.** If `deps` change (or the component unmounts) while a
-   fetch is in flight, that fetch's later resolve/reject must not update state. A simple
-   per-run "active" flag flipped in the effect's cleanup is enough — you do **not** need
-   an `AbortController` here.
+   fetch is in flight, that fetch's later resolve/reject must not update state. You do
+   **not** need an `AbortController` here.
 5. No state updates after unmount (and therefore no "can't update state on an unmounted
    component" warning in the console).
 
@@ -54,8 +53,7 @@ component unmounted) must be **ignored**.
 ## Constraints
 
 - React 19 + TypeScript. No data-fetching libraries, no `AbortController` required.
-- No `isMounted` module global and no ref-based bookkeeping — scope the "active" flag to
-  each effect run's closure, cleared by that run's cleanup.
+- No `isMounted` module global and no ref-based bookkeeping.
 - `fetcher` is intentionally not in the effect deps (callers pass inline closures);
   `deps` is the invalidation contract, like `useEffect`'s array.
 
@@ -69,20 +67,6 @@ function UserCard({ id }: { id: string }) {
   return <Profile user={state.data} />
 }
 ```
-
-## What a strong answer looks like
-
-- A **discriminated union** for state, set with one `setState` per transition — `data`
-  and `error` can never coexist or go stale against `status`.
-- The "ignore late responses" guard is a **closure-scoped flag** flipped in cleanup, not
-  a module-level `isMounted` or a ref — each run owns its own flag.
-- `refetch` is a `useCallback` that bumps a `reloadId` in the deps array, so refetch,
-  deps-change, and mount all flow through the **same** effect body — no duplicated fetch
-  logic.
-- `fetcher` deliberately excluded from deps, with a comment saying why (the same
-  convention `useEffect` itself uses).
-- Honest about the limit: this ignores stale responses but does not *cancel* them — an
-  `AbortController` is the senior upgrade, called out as such.
 
 ## Run
 

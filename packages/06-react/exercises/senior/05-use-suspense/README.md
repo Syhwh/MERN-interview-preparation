@@ -44,9 +44,9 @@ interface User { id: string; name: string }
 3. **`UserProfile`** reads its data with `use(resource.read())` and renders the user's
    `name`. It assumes it's inside a `<Suspense>` — it never renders a spinner itself.
 4. **`UserPage`** wires the shell: an `ErrorBoundary` wrapping a `<Suspense>` (fallback:
-   an element with `role="status"` and the text `Loading…`) wrapping `UserProfile`. The
-   boundary's retry handler calls `resource.invalidate()` **then** the boundary's
-   `retry()`, so retrying triggers a genuine refetch, not a replay of the failed promise.
+   an element with `role="status"` and the text `Loading…`) wrapping `UserProfile`.
+   Retrying after a failure must trigger a genuine refetch (`loader()` runs again), not
+   a replay of the failed promise.
 5. Two components reading the **same** resource cause exactly **one** `loader()` call
    (they share the cached promise).
 
@@ -62,16 +62,9 @@ interface User { id: string; name: string }
 ## Constraints
 
 - React 19 `use()` — no `useEffect`-based fetching, no `useState` data mirroring.
-- The promise cache lives in the resource closure, **not** in component state or a ref —
-  the whole point is that it's stable independent of any component's lifecycle.
+- The resource's cache must not depend on component state or a ref — it has to stay
+  stable independent of any component's lifecycle.
 - No external libraries.
-
-## Testing note (do this — it's senior test hygiene)
-
-When a promise rejects and the error boundary catches it, React writes the error to
-`console.error` (twice, in dev). That's expected noise, not a real failure. Spy on
-`console.error` and filter out the boundary messages so the test output stays clean while
-still surfacing any *unexpected* errors. The `SOLUTION.md` shows the pattern.
 
 ## Example
 
@@ -83,22 +76,6 @@ const resource = createResource(() => fetchUser('42'))
 // A network error shows the boundary fallback with a "Retry" button;
 // clicking it invalidates the cache and refetches.
 ```
-
-## What a senior answer looks like
-
-- The resource is a **closure cache**: one `promise` variable, set on first `read`,
-  nulled on `invalidate`. No component state — stability is the entire contract, and it
-  must outlive any single render or component.
-- Can explain *why* recreating the promise in render breaks `use()`: a new promise is
-  always pending on first sight, so React suspends, re-renders, sees another new
-  promise, suspends again — an infinite fallback loop.
-- `ErrorBoundary` uses `getDerivedStateFromError` for rendering the fallback; `retry`
-  is a bound method that clears the error state.
-- Retry is `invalidate()` **then** reset — resetting alone would re-`read()` the *same*
-  cached (rejected) promise and fail identically; invalidation is what makes retry mean
-  something.
-- Knows a shared resource yields one loader call, and that this is the seam where you'd
-  later add keyed caches, preloading (`read()` before render), or SWR semantics.
 
 ## Run
 

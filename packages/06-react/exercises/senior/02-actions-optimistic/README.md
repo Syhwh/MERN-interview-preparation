@@ -45,11 +45,7 @@ of todos.
    disappears.
 4. When the action resolves `{ ok: false, error }`, the optimistic entry is
    **removed** and `error` is shown in a `role="alert"` region.
-5. The submit button is disabled while the action is pending, using `useFormStatus`
-   in a **child** `SubmitButton` component rendered inside the form.
-   (`useFormStatus` reads the status of the nearest *parent* form — it returns
-   `pending: false` forever if called in the component that renders the `<form>`.
-   This is the classic gotcha; put it in a child.)
+5. The submit button is disabled while the action is pending, using `useFormStatus`.
 6. Empty or whitespace-only input produces a client-side validation error in the
    `role="alert"` region **without calling** `addTodoAction` and without an
    optimistic entry.
@@ -72,7 +68,7 @@ of todos.
 - React 19 only: `useActionState`, `useOptimistic`, `useFormStatus` (from
   `react-dom`). No `useEffect` for any of this — Actions make effects unnecessary here.
 - The optimistic entry must come from `useOptimistic`, not from manually inserting
-  and deleting rows in `todos` state (that's the bug-prone pattern Actions replace).
+  and deleting rows in `todos` state.
 - No external libraries.
 
 ## Example
@@ -88,23 +84,6 @@ const addTodoAction = async (text: string): Promise<AddTodoResult> => {
 // User types "Buy milk", hits Add → "Buy milk (saving…)" appears instantly,
 // button disabled; on success the badge disappears and the input clears.
 ```
-
-## What a senior answer looks like
-
-- `useActionState` holds only the *error channel* (`string | null`); the todo list
-  lives in its own state, updated inside the action on success — no status booleans
-- The `useOptimistic` reducer appends a `pending: true` entry; rollback on failure is
-  **automatic** (optimistic state reverts to base state when the transition ends) —
-  no manual removal code anywhere
-- `SubmitButton` is a child component and the answer can say *why* (`useFormStatus`
-  reads the nearest ancestor form's status, like a context consumer)
-- Validation short-circuits inside the action *before* the optimistic update and
-  before calling the server action — one code path, no duplicated submit handler
-- The input is controlled precisely because React 19 auto-resets *uncontrolled*
-  fields when an action runs — controlled is the deliberate choice that makes
-  "clear on success only" possible
-- Knows that React serializes queued actions and that each queued submission captures
-  its own `FormData` at submit time
 
 ## Run
 

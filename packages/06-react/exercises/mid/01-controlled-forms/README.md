@@ -5,8 +5,8 @@
 ## Statement
 
 Almost every app starts with a signup form, and almost every junior version of it
-mirrors validation into state, forgets to disable submit, and pops errors on a
-pristine field the moment it mounts. Build the version that a reviewer waves through.
+gets the details wrong — submit stays enabled, errors pop on a pristine field the
+moment it mounts. Build the version that a reviewer waves through.
 
 Implement, in `src/index.tsx`, a controlled `SignupForm`:
 
@@ -45,14 +45,13 @@ interacted with it, and `onSubmit` fires only when everything is valid.
 - A whitespace-only name counts as empty (invalid).
 - A password of exactly 8 characters is valid (boundary).
 - An invalid submit attempt marks all fields touched so every error surfaces at once.
-- Fixing an invalid value clears its error without a full re-render dance.
+- Fixing an invalid value clears its error.
 
 ## Constraints
 
 - React 19 + TypeScript, no form libraries. No `useEffect` for validation — derive
   errors from values on render.
-- Do not mirror `errors` into state; compute them. State holds only the values and which
-  fields have been touched.
+- Do not mirror `errors` into state; compute them from the current values.
 - Add `noValidate` to the form so your validation, not the browser's, is the authority.
 
 ## Example
@@ -62,19 +61,6 @@ interacted with it, and `onSubmit` fires only when everything is valid.
 // typing an invalid email then blurring → "Enter a valid email address" (role=alert)
 // all three valid → button enabled → click → onSubmit({ name, email, password })
 ```
-
-## What a strong answer looks like
-
-- **Validation is a pure function of values**, called on render — `errors` and `values`
-  can never drift, and there is no effect syncing them.
-- State is minimal: `values` + a `touched` map. Errors and "is the form valid" are
-  derived, not stored.
-- Errors are gated on `touched`, so a freshly mounted form is quiet — no red text before
-  the user has done anything.
-- The submit handler still guards on validity (a form submits on Enter too), not just
-  the disabled button — belt and suspenders.
-- Accessible by construction: labels tie to inputs, `role="alert"` announces errors,
-  `aria-invalid` / `aria-describedby` wire the input to its message.
 
 ## Run
 

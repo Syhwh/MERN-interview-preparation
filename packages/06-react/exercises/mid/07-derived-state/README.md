@@ -78,18 +78,6 @@ type SortKey = 'name' | 'price'
 // type "ch" → Cherry only; click "Sort by price" → Apple(3), Cherry(5)
 ```
 
-## What a strong answer looks like
-
-- One `useMemo` doing `filter → sort`, with a dependency array of exactly its
-  inputs — no derived state, no sync effect.
-- A copy (`[...filtered]`) before `sort`, because `Array.prototype.sort` mutates
-  and the props array is not yours to touch.
-- Controlled inputs (`value` + `onChange`) driving local state; the render stays
-  a pure function of `(props, state)`.
-- Understands *why* the anti-pattern is wrong: two sources of truth drift, cost an
-  extra render, and are briefly stale after a props change.
-- The empty state is a real branch, not a `list` with zero children.
-
 ## Run
 
 - `pnpm vitest run packages/06-react/exercises/mid/07-derived-state` — your implementation
