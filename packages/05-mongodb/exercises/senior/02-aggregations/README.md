@@ -1,6 +1,6 @@
 # 02 — E-commerce Aggregation Pipelines
 
-**Difficulty**: Senior · **Time box**: 60 min · **Topics**: aggregation framework, $unwind/$group, $lookup, $facet, $bucket, computed fields
+**Difficulty**: Senior · **Time box**: 60 min · **Topics**: aggregation framework, grouping, joins, $facet, $bucket, computed fields
 
 ## Statement
 
@@ -26,18 +26,17 @@ count as revenue.
 ## Requirements
 
 1. `revenueByMonth(orders)` → `[{ month: 'YYYY-MM', revenueCents, orderCount }]`, paid
-   orders only, sorted chronologically. Compute item revenue with `$unwind` + `$group`
-   (`$multiply` inside a `$sum`) and derive the month key with `$dateToString`. A month
+   orders only, sorted chronologically. The month key is UTC. A month
    with no paid orders must simply be absent — never a zero row.
 2. `topCustomers(db, limit)` → the `limit` biggest spenders:
    `[{ customerId, name, totalSpentCents, orders }]`, paid orders only, sorted by
    `totalSpentCents` descending with a **deterministic tie-break** (customerId
-   ascending). The name comes from a `$lookup` into `customers` (+ `$unwind` +
-   `$project`).
+   ascending). The name comes from the `customers` collection — the join happens inside
+   the pipeline.
 3. `categoryStats(orders)` → per category, paid orders only, sorted by category:
    `[{ category, totalQty, revenueCents, avgOrderValueCents }]`, where
    `avgOrderValueCents` is the average of that category's per-order revenue, rounded to
-   an integer (`$round`).
+   an integer.
 4. `orderFacets(orders)` → **one pipeline with a single `$facet`** over ALL orders
    (any status) returning:
    - `byStatus`: `[{ _id: status, count }]`, sorted by `_id`
@@ -61,7 +60,7 @@ count as revenue.
   and the only JavaScript allowed afterwards is `toArray()` (or picking the single
   `$facet` document out of it). No `.map`, no arithmetic, no sorting in Node.
 - No `$where`, no JavaScript expressions inside the pipeline.
-- Order totals are computed in the pipeline (`$multiply`/`$sum`, or `$map` + `$sum`) —
+- Order totals are computed in the pipeline —
   never precomputed into the collection.
 
 ## Example
@@ -76,22 +75,6 @@ await topCustomers(db, 2)
 // [ { customerId: 'c1', name: 'Ada Lovelace', totalSpentCents: 32500, orders: 5 },
 //   { customerId: 'c2', name: 'Grace Hopper', totalSpentCents: 31000, orders: 3 } ]
 ```
-
-## What a senior answer looks like
-
-- `$match: { status: 'paid' }` is the **first** stage wherever it applies — filter
-  before you fan out with `$unwind`, not after
-- Knows the double-`$group` shape: after `$unwind`, re-group by order `_id` first to
-  recover per-order totals, then group again by month/customer/category — and can
-  explain why counting after a naive single `$group` counts items, not orders
-- `$sort: { totalSpentCents: -1, _id: 1 }` — reaches for the tie-break unprompted,
-  because unstable analytics output is a bug report waiting to happen
-- `$lookup` placed **after** `$group` + `$limit`, so it joins a handful of rows, not
-  every order
-- In `$facet`, computes the order total once as a reusable expression and knows each
-  sub-pipeline receives the same input documents independently
-- Fields named in a final `$project` so the pipeline's output *is* the API contract —
-  no `_id` leaking where the contract says `month` or `customerId`
 
 ## Run
 

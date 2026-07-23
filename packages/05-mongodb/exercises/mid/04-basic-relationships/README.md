@@ -58,19 +58,6 @@ await ordersWithCustomer(db)
 await joinManually(db)   // identical output
 ```
 
-## What a strong answer looks like
-
-- `$lookup` + `$unwind` + `$project` in one pipeline, with the `$unwind` choice
-  (drop vs `preserveNullAndEmptyArrays`) made **consciously** and matched by the manual join
-- The manual join uses a `Map` keyed by `_id` — an O(n+m) hash join, not an O(n×m) nested
-  loop
-- A clear articulation of the tradeoff: `$lookup` keeps the join in the database (one
-  round-trip, less data on the wire, but harder to cache and it can't use the joined
-  collection's index as flexibly); the manual join is trivially cacheable and testable but
-  costs a second round-trip and moves data to the app
-- Deterministic ordering so the two implementations are comparable
-- Both paths agree on the orphan case rather than one silently keeping a `null` name
-
 ## Run
 
 - `pnpm vitest run packages/05-mongodb/exercises/mid/04-basic-relationships` — your implementation

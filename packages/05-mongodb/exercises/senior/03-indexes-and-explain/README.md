@@ -76,20 +76,6 @@ const plan = await events
 // executionStats.totalDocsExamined ≤ 40
 ```
 
-## What a senior answer looks like
-
-- Recites ESR and can point to each field's role in `{ userId: 1, type: 1, createdAt: -1 }`
-  — equality prefix, sort key, range key — and why reordering them reintroduces a `SORT`
-  or a broader scan
-- Knows a **covered** query needs `totalDocsExamined === 0`: the index holds the answer,
-  so the engine never touches the collection — and that adding a projection that names a
-  non-indexed field breaks coverage
-- Reads a plan tree by walking `winningPlan` + `inputStage` recursively, not by eyeballing
-  the top stage — a `SORT` or `FETCH` can hide two levels down
-- `latestEventPerUser` uses the compound index's descending `createdAt` so `$group`/`$first`
-  (or `$sort` + first-per-user) gets the newest without a blocking in-memory sort
-- Treats indexes as a budget: two indexes, each earning its keep, not one per query
-
 ## Run
 
 - `pnpm vitest run packages/05-mongodb/exercises/senior/03-indexes-and-explain` — your implementation

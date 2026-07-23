@@ -93,21 +93,6 @@ await repo.create({ ...input, email: 'Ada@example.com' })
 // → throws DuplicateEmailError (cause: MongoServerError 11000)
 ```
 
-## What a senior answer looks like
-
-- One `toUser` mapper at the boundary — `_id → id` conversion lives in exactly one place,
-  and the internal `UserDoc` type never appears in an exported signature
-- `ObjectId.isValid` guard turns malformed ids into misses instead of 500s
-- A deliberate case-insensitivity strategy: collation index (preserves original casing,
-  needs the collation on every query) vs normalized field (simple queries, loses input
-  casing) — and the same strategy applied consistently to the unique index, `findByEmail`,
-  and the bulk upsert filters
-- Duplicate detection by **error code** (11000), re-thrown as a typed error with `cause`
-  — not string-matching the message, not a pre-flight `findOne` (racy)
-- `update` builds the `$set` from present fields only, and short-circuits an empty patch
-  (an empty `$set` is a server error)
-- `sort: 'newest'` tie-breaks on `_id` so pagination is stable when timestamps collide
-
 ## Run
 
 - `pnpm vitest run packages/05-mongodb/exercises/senior/01-repository` — your implementation
