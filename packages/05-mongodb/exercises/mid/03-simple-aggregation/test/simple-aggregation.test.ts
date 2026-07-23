@@ -1,7 +1,7 @@
-import { MongoClient } from 'mongodb'
-import type { Collection, Db } from 'mongodb'
+import { Collection, MongoClient } from 'mongodb'
+import type { Db } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { monthlyRevenue, totalsByCategory } from '../src/index.js'
 import type { Order } from '../src/index.js'
 
@@ -48,6 +48,30 @@ beforeEach(async () => {
   await coll.insertMany(SEED.map((o) => ({ ...o })))
 })
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+/**
+ * Runs `fn` with spies on the driver's Collection prototype and asserts the
+ * README constraint: exactly one aggregate() call, and no find() — the rollup
+ * must happen in a single aggregation pipeline, not by fetching documents and
+ * reducing them in JS.
+ */
+async function expectSinglePipeline<T>(fn: () => Promise<T>): Promise<T> {
+  const aggregateSpy = vi.spyOn(Collection.prototype, 'aggregate')
+  const findSpy = vi.spyOn(Collection.prototype, 'find')
+  try {
+    const result = await fn()
+    expect(aggregateSpy, 'must issue exactly one aggregation pipeline').toHaveBeenCalledTimes(1)
+    expect(findSpy, 'must not fetch documents with find() and reduce in JS').not.toHaveBeenCalled()
+    return result
+  } finally {
+    aggregateSpy.mockRestore()
+    findSpy.mockRestore()
+  }
+}
+
 describe('simple-aggregation — normal cases', () => {
   it('totalsByCategory rolls up paid orders, sorted by total desc', async () => {
     // books paid: 10+20+30 = 60 (count 3, avg 20)
@@ -93,5 +117,40 @@ describe('simple-aggregation — edge cases', () => {
     for (const row of [...cats, ...months]) {
       expect(row).not.toHaveProperty('_id')
     }
+  })
+
+  it('totalsByCategory breaks equal totals by category ascending', async () => {
+    await coll.deleteMany({})
+    // zebra is inserted FIRST so natural order alone cannot produce the
+    // documented tie-break; alpha and zebra tie at total 50.
+    await coll.insertMany([
+      { _id: 1, category: 'zebra', amount: 50, status: 'paid', createdAt: new Date('2026-01-05T12:00:00Z') },
+      { _id: 2, category: 'alpha', amount: 30, status: 'paid', createdAt: new Date('2026-01-06T12:00:00Z') },
+      { _id: 3, category: 'alpha', amount: 20, status: 'paid', createdAt: new Date('2026-01-07T12:00:00Z') },
+      { _id: 4, category: 'mango', amount: 60, status: 'paid', createdAt: new Date('2026-01-08T12:00:00Z') },
+    ])
+    await expect(totalsByCategory(coll)).resolves.toEqual([
+      { category: 'mango', count: 1, total: 60, avg: 60 },
+      { category: 'alpha', count: 2, total: 50, avg: 25 },
+      { category: 'zebra', count: 1, total: 50, avg: 50 },
+    ])
+  })
+})
+
+describe('simple-aggregation — pipeline enforcement', () => {
+  it('totalsByCategory is one aggregation pipeline (no find())', async () => {
+    const rows = await expectSinglePipeline(() => totalsByCategory(coll))
+    expect(rows).toEqual([
+      { category: 'electronics', count: 2, total: 150, avg: 75 },
+      { category: 'books', count: 3, total: 60, avg: 20 },
+    ])
+  })
+
+  it('monthlyRevenue is one aggregation pipeline (no find())', async () => {
+    const rows = await expectSinglePipeline(() => monthlyRevenue(coll))
+    expect(rows).toEqual([
+      { month: '2026-01', total: 130 },
+      { month: '2026-02', total: 80 },
+    ])
   })
 })
