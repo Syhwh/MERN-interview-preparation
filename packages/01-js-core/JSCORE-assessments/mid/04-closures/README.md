@@ -61,6 +61,6 @@ gate.attempted() // true
 ## Run
 
 ```bash
-./node_modules/.bin/vitest run packages/01-js-core/assessment/04-closures --maxWorkers=1 --no-file-parallelism
-./node_modules/.bin/tsc --noEmit -p packages/01-js-core/assessment/04-closures/tsconfig.json
+./node_modules/.bin/vitest run packages/01-js-core/JSCORE-assessments/mid/04-closures --maxWorkers=1 --no-file-parallelism
+./node_modules/.bin/tsc --noEmit -p packages/01-js-core/JSCORE-assessments/mid/04-closures/tsconfig.json
 ```

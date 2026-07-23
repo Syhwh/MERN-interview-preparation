@@ -101,6 +101,6 @@ contract + Express + typed `Result` client)
 
 After finishing a cluster of mid exercises, take its closed-book assessment (no
 `solution/`, evaluator-graded, part of the suite held out). Currently in
-`packages/01-js-core/assessment/`: `01-02-03`, `04-closures`, `05-currying-partial`,
+`packages/01-js-core/JSCORE-assessments/mid/`: `01-02-03`, `04-closures`, `05-currying-partial`,
 `09-10-functional-recursion` — each keyed to the mid exercise numbers it verifies. See
 the Assessments section in the root README and `CONVENTIONS.md`.

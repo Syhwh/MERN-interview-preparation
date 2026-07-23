@@ -198,6 +198,6 @@ is necessary but does not by itself prove independent mastery.
 From the repository root:
 
 ```bash
-./node_modules/.bin/vitest run packages/01-js-core/assessment/09-10-functional-recursion --maxWorkers=1 --no-file-parallelism
-./node_modules/.bin/tsc --noEmit -p packages/01-js-core/assessment/09-10-functional-recursion/tsconfig.json
+./node_modules/.bin/vitest run packages/01-js-core/JSCORE-assessments/mid/09-10-functional-recursion --maxWorkers=1 --no-file-parallelism
+./node_modules/.bin/tsc --noEmit -p packages/01-js-core/JSCORE-assessments/mid/09-10-functional-recursion/tsconfig.json
 ```

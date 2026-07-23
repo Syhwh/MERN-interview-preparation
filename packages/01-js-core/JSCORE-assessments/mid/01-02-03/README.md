@@ -78,16 +78,16 @@ summarizeByCategory(articles, 50)
 
 ## Files
 
-- Implementation: `packages/01-js-core/assessment/01-02-03/assessment.ts`
-- Student tests: `packages/01-js-core/assessment/01-02-03/assessment.test.ts`
-- Evaluator tests: `packages/01-js-core/assessment/01-02-03/evaluator.test.ts`
+- Implementation: `packages/01-js-core/JSCORE-assessments/mid/01-02-03/assessment.ts`
+- Student tests: `packages/01-js-core/JSCORE-assessments/mid/01-02-03/assessment.test.ts`
+- Evaluator tests: `packages/01-js-core/JSCORE-assessments/mid/01-02-03/evaluator.test.ts`
 
 ## Run
 
 From the repository root:
 
 ```bash
-./node_modules/.bin/vitest run packages/01-js-core/assessment/01-02-03 --maxWorkers=1 --no-file-parallelism
+./node_modules/.bin/vitest run packages/01-js-core/JSCORE-assessments/mid/01-02-03 --maxWorkers=1 --no-file-parallelism
 ```
 
 For strict type checking of the implementation:

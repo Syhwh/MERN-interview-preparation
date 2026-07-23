@@ -178,8 +178,9 @@ Rules:
   exists and which *categories* it probes — never the specifics.
 - Placement assessments live at `<PREFIX>-assessments/placement/` and emit a **per-thread
   verdict** (start point per capability thread), never a single pass/fail.
-- The four legacy assessments in `packages/01-js-core/assessment/` predate this layout
-  and are grandfathered until migrated to `JSCORE-assessments/`.
+- The four original assessments now live at `packages/01-js-core/JSCORE-assessments/mid/`,
+  keyed to the mid exercise numbers they verify. They predate the visible/held-out split
+  and keep their original single-suite anatomy.
 
 ## Package skeletons
 

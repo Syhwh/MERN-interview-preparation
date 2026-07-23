@@ -13,7 +13,7 @@ export default defineConfig({
       // Assessments are closed-book student work with no solution/ dir —
       // they have nothing to verify under TEST_TARGET=solution.
       ...(process.env.TEST_TARGET === 'solution'
-        ? ['assessment/**', '**/*-assessments/**']
+        ? ['**/*-assessments/**']
         : []),
       // Held-out assessment suites run only via `pnpm test:held-out`.
       ...(process.env.HELD_OUT ? [] : ['**/held-out.test.*']),

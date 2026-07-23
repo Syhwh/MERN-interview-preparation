@@ -51,7 +51,7 @@ index lives in [`MID.md`](./MID.md).
 
 Separate from exercises: **assessments** are closed-book, time-boxed transfer checks with
 no `solution/` folder — the evaluator agent grades them, and part of the test suite is
-held out from the default run. Today four exist in `packages/01-js-core/assessment/`,
+held out from the default run. Today four exist in `packages/01-js-core/JSCORE-assessments/mid/`,
 keyed to the mid exercises they verify:
 
 | Assessment | Verifies (mid exercises) | Format |

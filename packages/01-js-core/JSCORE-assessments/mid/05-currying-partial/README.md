@@ -88,8 +88,8 @@ curried(1, 2)(3, 4)    // [1, 2, 3, 4]
 From the repository root:
 
 ```bash
-./node_modules/.bin/vitest run packages/01-js-core/assessment/05-currying-partial --maxWorkers=1 --no-file-parallelism
-./node_modules/.bin/tsc --noEmit -p packages/01-js-core/assessment/05-currying-partial/tsconfig.json
+./node_modules/.bin/vitest run packages/01-js-core/JSCORE-assessments/mid/05-currying-partial --maxWorkers=1 --no-file-parallelism
+./node_modules/.bin/tsc --noEmit -p packages/01-js-core/JSCORE-assessments/mid/05-currying-partial/tsconfig.json
 ```
 
 When finished, report your start and finish times and say `assessment complete`.
