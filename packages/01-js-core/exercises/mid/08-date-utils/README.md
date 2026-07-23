@@ -1,6 +1,6 @@
 # 08 — Date Utils (UTC)
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: Date, UTC arithmetic, immutability, formatting
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: Date, UTC arithmetic, immutability, formatting
 
 ## Statement
 

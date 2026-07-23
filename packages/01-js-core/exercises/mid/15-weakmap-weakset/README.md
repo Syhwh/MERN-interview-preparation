@@ -1,6 +1,6 @@
 # 15 — WeakMap and WeakSet
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: WeakMap, WeakSet, private data, identity caching, garbage collection
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: WeakMap, WeakSet, private data, identity caching, garbage collection
 
 ## Statement
 

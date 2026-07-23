@@ -1,6 +1,6 @@
 # 10 — Keyof and Lookup
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: `keyof`, indexed access (`T[K]`), generic constraints, key type guards
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: `keyof`, indexed access (`T[K]`), generic constraints, key type guards
 
 ## Statement
 

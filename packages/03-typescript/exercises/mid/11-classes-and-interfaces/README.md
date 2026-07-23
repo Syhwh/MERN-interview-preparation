@@ -1,6 +1,6 @@
 # 11 — Classes & Interfaces
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: interfaces, generics, abstract classes, `implements`, protected members
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: interfaces, generics, abstract classes, `implements`, protected members
 
 ## Statement
 

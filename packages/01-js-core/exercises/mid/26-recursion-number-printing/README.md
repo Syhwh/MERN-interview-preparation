@@ -1,6 +1,6 @@
 # 26 — Recursion: Generating Sequences Without Loops
 
-**Difficulty**: Mid-Senior · **Time box**: 45 min · **Topics**: recursion, loop-free iteration, number-to-words, output building
+**Difficulty**: Mid · **Time box**: 45 min · **Topics**: recursion, loop-free iteration, number-to-words, output building
 
 ## Statement
 

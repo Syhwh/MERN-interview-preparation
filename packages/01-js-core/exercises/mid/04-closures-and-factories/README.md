@@ -1,6 +1,6 @@
 # 04 — Closures and Factories
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: closures, factory functions, encapsulated state
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: closures, factory functions, encapsulated state
 
 ## Statement
 

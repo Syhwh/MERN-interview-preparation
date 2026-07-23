@@ -1,6 +1,6 @@
 # 09 — Tuples and Rest
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: tuples, rest parameters, variadic generics, basic `infer`
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: tuples, rest parameters, variadic generics, basic `infer`
 
 ## Statement
 

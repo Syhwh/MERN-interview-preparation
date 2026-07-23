@@ -1,6 +1,6 @@
 # 04 — Function Types
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: function type aliases, generic callbacks, overloads, implementation signatures
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: function type aliases, generic callbacks, overloads, implementation signatures
 
 ## Statement
 

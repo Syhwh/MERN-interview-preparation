@@ -1,6 +1,6 @@
 # 07 — Index Signatures
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: index signatures, `Record`, `noUncheckedIndexedAccess`, dictionaries
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: index signatures, `Record`, `noUncheckedIndexedAccess`, dictionaries
 
 ## Statement
 

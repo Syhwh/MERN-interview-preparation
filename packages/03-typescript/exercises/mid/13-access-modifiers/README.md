@@ -1,6 +1,6 @@
 # 13 — Access Modifiers
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: parameter properties, private/protected, getters, immutability, subclassing
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: parameter properties, private/protected, getters, immutability, subclassing
 
 ## Statement
 

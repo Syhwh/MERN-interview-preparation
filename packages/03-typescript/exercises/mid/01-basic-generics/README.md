@@ -1,6 +1,6 @@
 # 01 — Basic Generics
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: generics, type inference, `T | undefined`, generic classes
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: generics, type inference, `T | undefined`, generic classes
 
 ## Statement
 

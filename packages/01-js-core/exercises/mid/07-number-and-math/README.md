@@ -1,6 +1,6 @@
 # 07 — Number & Math Helpers
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: numbers, floating point, ranges, boundaries
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: numbers, floating point, ranges, boundaries
 
 ## Statement
 

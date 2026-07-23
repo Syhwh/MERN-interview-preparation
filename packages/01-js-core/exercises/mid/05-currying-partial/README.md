@@ -1,6 +1,6 @@
 # 05 — Currying & Partial Application
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: closures, function arity, higher-order functions, argument binding
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: closures, function arity, higher-order functions, argument binding
 
 ## Statement
 

@@ -1,6 +1,6 @@
 # 05 — Readonly and Const
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: `readonly` arrays, `Readonly<T>`, `Object.freeze`, `const` type parameters, tuples
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: `readonly` arrays, `Readonly<T>`, `Object.freeze`, `const` type parameters, tuples
 
 ## Statement
 

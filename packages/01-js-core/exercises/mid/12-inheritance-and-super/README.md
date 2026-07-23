@@ -1,6 +1,6 @@
 # 12 — Inheritance and super: Shapes
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: class inheritance, `super`, method overriding, polymorphism, abstract base
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: class inheritance, `super`, method overriding, polymorphism, abstract base
 
 ## Statement
 

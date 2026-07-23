@@ -1,6 +1,6 @@
 # 02 — Type Narrowing
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: user-defined type guards, `unknown`, `NonNullable`, exhaustiveness, `assertNever`
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: user-defined type guards, `unknown`, `NonNullable`, exhaustiveness, `assertNever`
 
 ## Statement
 

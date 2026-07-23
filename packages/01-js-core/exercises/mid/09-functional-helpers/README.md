@@ -1,6 +1,6 @@
 # 09 — Functional Helpers
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: higher-order functions, composition, memoization, closures
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: higher-order functions, composition, memoization, closures
 
 ## Statement
 

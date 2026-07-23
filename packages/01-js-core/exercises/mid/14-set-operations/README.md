@@ -1,6 +1,6 @@
 # 14 — Set Operations
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: Set, SameValueZero, membership, dedupe, order preservation
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: Set, SameValueZero, membership, dedupe, order preservation
 
 ## Statement
 

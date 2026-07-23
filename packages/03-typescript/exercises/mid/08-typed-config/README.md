@@ -1,6 +1,6 @@
 # 08 — Typed Config
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: parsing at boundaries, coercion, defaults, throwing on invalid input, typed return shapes
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: parsing at boundaries, coercion, defaults, throwing on invalid input, typed return shapes
 
 ## Statement
 

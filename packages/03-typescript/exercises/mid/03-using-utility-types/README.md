@@ -1,6 +1,6 @@
 # 03 — Using Utility Types
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: `Partial`, `Omit`, `Pick`, `Record`, immutable updates
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: `Partial`, `Omit`, `Pick`, `Record`, immutable updates
 
 ## Statement
 

@@ -1,6 +1,6 @@
 # 18 — Generic Constraints
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: generic constraints, `extends`, intersection types, default type parameters
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: generic constraints, `extends`, intersection types, default type parameters
 
 ## Statement
 

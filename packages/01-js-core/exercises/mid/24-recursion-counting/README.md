@@ -1,6 +1,6 @@
 # 24 — Recursion: Counting at Any Depth
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: recursion, tree traversal, SameValueZero, base cases
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: recursion, tree traversal, SameValueZero, base cases
 
 ## Statement
 

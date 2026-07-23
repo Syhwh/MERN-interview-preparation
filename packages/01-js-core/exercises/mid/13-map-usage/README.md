@@ -1,6 +1,6 @@
 # 13 — Map Usage
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: Map, insertion order, keying by any value, grouping
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: Map, insertion order, keying by any value, grouping
 
 ## Statement
 

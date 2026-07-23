@@ -1,6 +1,6 @@
 # 11 — Class Basics: BankAccount
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: classes, private fields, encapsulation, static factory, invariants
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: classes, private fields, encapsulation, static factory, invariants
 
 ## Statement
 

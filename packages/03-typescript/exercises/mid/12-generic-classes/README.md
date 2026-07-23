@@ -1,6 +1,6 @@
 # 12 — Generic Classes
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: generic classes, type parameters, default type params, type guards, narrowing
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: generic classes, type parameters, default type params, type guards, narrowing
 
 ## Statement
 

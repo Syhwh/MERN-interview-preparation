@@ -7,8 +7,10 @@ implement one, *consume* utility types rather than build them, and cover classes
 
 Paths: `packages/<pkg>/exercises/mid/<nn>-<slug>/`. Same 5-file anatomy as the senior
 tier (README, failing stub, `normal`+`edge` tests, reference solution, `SOLUTION.md`).
-The evaluator reads the `Difficulty: Mid-Senior` tag and calibrates its hire bar down a
-notch (a clean, idiomatic, correct solution is a "hire" here).
+Tags in this tier are now honest rather than uniform: each README carries
+`Difficulty: Mid` or `Difficulty: Mid-Senior` matching the exercise's actual demand,
+and the evaluator calibrates its hire bar to the tag (a clean, idiomatic, correct
+solution is a "hire" at the exercise's stated level).
 
 Work one:
 

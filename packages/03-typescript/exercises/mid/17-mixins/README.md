@@ -1,6 +1,6 @@
 # 17 — Mixins
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: TypeScript mixin pattern, class expressions, generic constructors, composition
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: TypeScript mixin pattern, class expressions, generic constructors, composition
 
 ## Statement
 

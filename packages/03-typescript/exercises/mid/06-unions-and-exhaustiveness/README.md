@@ -1,6 +1,6 @@
 # 06 — Unions and Exhaustiveness
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: discriminated unions, narrowing on a tag, exhaustive `switch`, `assertNever`
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: discriminated unions, narrowing on a tag, exhaustive `switch`, `assertNever`
 
 ## Statement
 
