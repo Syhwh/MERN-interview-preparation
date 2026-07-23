@@ -102,5 +102,5 @@ const resource = createResource(() => fetchUser('42'))
 
 ## Run
 
-- `pnpm vitest run packages/06-react/exercises/05-use-suspense` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/05-use-suspense` verifies the reference.
+- `pnpm vitest run packages/06-react/exercises/senior/05-use-suspense` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/senior/05-use-suspense` verifies the reference.

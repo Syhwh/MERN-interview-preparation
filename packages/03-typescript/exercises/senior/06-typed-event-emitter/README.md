@@ -102,10 +102,10 @@ const [n] = await emitter.waitFor('tick', { timeoutMs: 1000, filter: (n) => n > 
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/06-typed-event-emitter` — your
+- `pnpm vitest run packages/03-typescript/exercises/senior/06-typed-event-emitter` — your
   implementation (`test/typed-event-emitter.test.ts` runs the behavioral suite;
   `test/typed-event-emitter.test-d.ts` typechecks the inference contract).
 - Tests import from `#ex/06-typed-event-emitter` — the alias resolves to `src/`
   (or `solution/` for the reference run). Never import `../src` directly.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/06-typed-event-emitter`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/06-typed-event-emitter`
   verifies the reference.

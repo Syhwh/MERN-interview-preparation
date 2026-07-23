@@ -1,6 +1,6 @@
 # Senior JS/TS/MERN Interview Prep
 
-A 5-day, 40-exercise preparation repo for senior JavaScript/TypeScript/MERN interviews.
+A 5-day, 42-exercise preparation repo for senior JavaScript/TypeScript/MERN interviews.
 Every exercise ships with a real statement, a Vitest suite (normal + edge cases), a
 senior-level reference solution, and a rubric-driven evaluator agent that grades your
 implementation the way a staff interviewer would.
@@ -47,11 +47,29 @@ The evaluator reads each README's `Difficulty:` tag and calibrates its hire bar 
 tier. Paths are `packages/<pkg>/exercises/<senior|mid>/<nn>-<slug>/`. The mid-senior
 index lives in [`MID.md`](./MID.md).
 
+## Assessments (closed-book)
+
+Separate from exercises: **assessments** are closed-book, time-boxed transfer checks with
+no `solution/` folder — the evaluator agent grades them, and part of the test suite is
+held out from the default run. Today four exist in `packages/01-js-core/assessment/`,
+keyed to the mid exercises they verify:
+
+| Assessment | Verifies (mid exercises) | Format |
+|---|---|---|
+| `01-02-03` | array transforms, object utils, string toolkit | write your own tests first, then the evaluator adds adversarial ones |
+| `04-closures` | closures & factories | one-shot gate suite |
+| `05-currying-partial` | currying / partial application | argument-binding suite |
+| `09-10-functional-recursion` | functional helpers + recursion | weighted rubric + required written explanation |
+
+Assessment suites run with your normal `pnpm vitest run <path>`; held-out suites (where
+present) run via `pnpm test:held-out`. Assessments are excluded from `pnpm test:solutions`
+by design — there is no reference solution to verify. See `CONVENTIONS.md` § Assessments.
+
 ## The 5-day plan (senior tier)
 
 | Day | Package | Focus | Exercises |
 |---|---|---|---|
-| **1** | `packages/01-js-core` | JS fundamentals: closures, `this`, prototypes, coercion, iterables, event loop | 8 |
+| **1** | `packages/01-js-core` | JS fundamentals: closures, `this`, prototypes, coercion, iterables, event loop | 10 |
 | **2** | `packages/02-js-async` | Async mastery: promises from scratch, combinators, concurrency control, cancellation | 8 |
 | **3** | `packages/03-typescript` | TS at senior level: generics, conditional/mapped/template-literal types, narrowing, branded types | 8 |
 | **4** | `packages/04-node-express` + `packages/05-mongodb` | Node streams, Express middleware/API design, Mongo aggregations, indexes, transactions | 5 + 4 |

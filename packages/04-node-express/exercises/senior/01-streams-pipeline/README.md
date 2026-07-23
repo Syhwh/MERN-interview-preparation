@@ -109,5 +109,5 @@ writeNdjson([{ a: 1 }, { b: 2 }]) // stream of '{"a":1}\n{"b":2}\n'
 
 ## Run
 
-- `pnpm vitest run packages/04-node-express/exercises/01-streams-pipeline` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/01-streams-pipeline` verifies the reference.
+- `pnpm vitest run packages/04-node-express/exercises/senior/01-streams-pipeline` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/senior/01-streams-pipeline` verifies the reference.

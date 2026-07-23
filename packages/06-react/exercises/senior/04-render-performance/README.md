@@ -15,7 +15,7 @@ row's identity.
 
 - `src/index.tsx` — the slow implementation you are fixing (edit this).
 - `solution/index.tsx` — the reference fixed version (interviewers verify against it).
-- Run your work with `pnpm vitest run packages/06-react/exercises/04-render-performance`.
+- Run your work with `pnpm vitest run packages/06-react/exercises/senior/04-render-performance`.
   The `behavior` describe should already pass; make the `performance` describe pass too.
 
 Do not touch the tests, and do not change the component's public props or its visible
@@ -101,7 +101,7 @@ Keep the call; keep passing it to every row.
 
 ## Run
 
-- `pnpm vitest run packages/06-react/exercises/04-render-performance` — behavior should
+- `pnpm vitest run packages/06-react/exercises/senior/04-render-performance` — behavior should
   pass immediately; make performance pass too.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/04-render-performance`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/senior/04-render-performance`
   verifies the reference (all green).

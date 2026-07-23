@@ -106,5 +106,5 @@ app.use(rateLimit({ windowMs: 60_000, max: 100 }))
 
 ## Run
 
-- `pnpm vitest run packages/04-node-express/exercises/04-rate-limiter` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/04-rate-limiter` verifies the reference.
+- `pnpm vitest run packages/04-node-express/exercises/senior/04-rate-limiter` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/senior/04-rate-limiter` verifies the reference.

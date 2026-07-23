@@ -110,8 +110,8 @@ await retry(() => { throw new Error('always') }, { retries: 1 })
 
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/04-retry-with-backoff` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/04-retry-with-backoff` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/04-retry-with-backoff` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/04-retry-with-backoff` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

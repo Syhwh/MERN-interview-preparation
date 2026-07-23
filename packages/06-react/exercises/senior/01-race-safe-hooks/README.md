@@ -103,5 +103,5 @@ function UserSearch() {
 
 ## Run
 
-- `pnpm vitest run packages/06-react/exercises/01-race-safe-hooks` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/01-race-safe-hooks` verifies the reference.
+- `pnpm vitest run packages/06-react/exercises/senior/01-race-safe-hooks` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/senior/01-race-safe-hooks` verifies the reference.

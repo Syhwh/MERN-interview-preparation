@@ -126,5 +126,5 @@ interview. The `SOLUTION.md` explains why this implementation chose automatic.
 
 ## Run
 
-- `pnpm vitest run packages/06-react/exercises/03-compound-components` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/03-compound-components` verifies the reference.
+- `pnpm vitest run packages/06-react/exercises/senior/03-compound-components` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/senior/03-compound-components` verifies the reference.

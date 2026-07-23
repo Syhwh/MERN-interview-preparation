@@ -150,6 +150,37 @@ the README (to pin behavior); flag any change to the reference's actual behavior
 - `SOLUTION.md` sections: **Approach**, **Key decisions & tradeoffs**, **Complexity**,
   **What interviewers probe next** (2–4 likely follow-up questions with brief answers).
 
+## Assessments
+
+Assessments are **closed-book, time-boxed transfer checks** — a different artifact from
+exercises, with a deliberately different anatomy. They verify that concepts practised in
+exercises transfer to an unfamiliar shape, so they ship **no reference solution** and part
+of their test suite is **held out** from the default run.
+
+```
+<PREFIX>-assessments/<tier>/<nn>-<slug>/     # target layout (JSCORE-, JSASYNC-, TS-, …)
+├── README.md              # statement, time box, allowed refs, hint accounting, pass bar
+├── src/                   # stub, or the code under review/repair
+├── test/
+│   ├── visible.test.ts    # given to the learner, runs by default
+│   └── held-out.test.ts   # evaluator-owned; runs only via `pnpm test:held-out`
+├── DECISION.md            # required where the task has a real choice
+└── ASSESSMENT.md          # what this probes, for the interviewer/evaluator
+```
+
+Rules:
+
+- **No `solution/`, ever** — that is the point. Assessment trees are excluded from
+  `TEST_TARGET=solution` runs in the package vitest configs (`pnpm test:solutions` must
+  stay green on a fresh clone without them).
+- `**/held-out.test.*` is excluded from the default vitest run; `pnpm test:held-out`
+  (root script, sets `HELD_OUT=1`) includes it. Each README states that a held-out suite
+  exists and which *categories* it probes — never the specifics.
+- Placement assessments live at `<PREFIX>-assessments/placement/` and emit a **per-thread
+  verdict** (start point per capability thread), never a single pass/fail.
+- The four legacy assessments in `packages/01-js-core/assessment/` predate this layout
+  and are grandfathered until migrated to `JSCORE-assessments/`.
+
 ## Package skeletons
 
 Each package has its own `package.json` (deps pre-declared — do not add deps),

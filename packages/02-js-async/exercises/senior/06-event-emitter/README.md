@@ -120,8 +120,8 @@ bus.emit('error', new Error('boom')) // throws boom (no 'error' listeners)
 
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/06-event-emitter` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/06-event-emitter` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/06-event-emitter` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/06-event-emitter` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

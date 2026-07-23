@@ -145,5 +145,5 @@ await queue.onIdle()   // everything (including retries) has settled
 
 ## Run
 
-- `pnpm vitest run packages/07-capstones/exercises/01-job-queue` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/07-capstones/exercises/01-job-queue` verifies the reference.
+- `pnpm vitest run packages/07-capstones/exercises/senior/01-job-queue` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/07-capstones/exercises/senior/01-job-queue` verifies the reference.

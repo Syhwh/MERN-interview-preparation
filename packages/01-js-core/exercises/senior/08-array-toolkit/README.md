@@ -105,8 +105,8 @@ chunk(idsGenerator(), 500)                 // bulk-API pages from any iterable
 
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/08-array-toolkit` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/08-array-toolkit` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/08-array-toolkit` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/08-array-toolkit` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

@@ -94,8 +94,8 @@ copy.latencies.get('p50').value = 99                // original untouched
 
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/05-deep-clone` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/05-deep-clone` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/05-deep-clone` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/05-deep-clone` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

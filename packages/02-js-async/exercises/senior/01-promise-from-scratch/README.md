@@ -107,8 +107,8 @@ await new MyPromise((resolve) => resolve({ then: (res) => res(42) })) // → 42 
 
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/01-promise-from-scratch` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/01-promise-from-scratch` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/01-promise-from-scratch` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/01-promise-from-scratch` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

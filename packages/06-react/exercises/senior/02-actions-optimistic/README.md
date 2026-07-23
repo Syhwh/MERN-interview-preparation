@@ -108,5 +108,5 @@ const addTodoAction = async (text: string): Promise<AddTodoResult> => {
 
 ## Run
 
-- `pnpm vitest run packages/06-react/exercises/02-actions-optimistic` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/02-actions-optimistic` verifies the reference.
+- `pnpm vitest run packages/06-react/exercises/senior/02-actions-optimistic` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/senior/02-actions-optimistic` verifies the reference.

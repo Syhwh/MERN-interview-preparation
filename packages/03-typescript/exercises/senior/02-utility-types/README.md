@@ -103,9 +103,9 @@ defineConfig({ port: 8080, hots: 'x' })   // ✗ compile error — excess (typo'
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/02-utility-types` — runs the
+- `pnpm vitest run packages/03-typescript/exercises/senior/02-utility-types` — runs the
   runtime tests (`test/utility-types.test.ts`) and the type-level tests
   (`test/utility-types.test-d.ts`, where the real assertions live); both import your
   code via the `#ex/02-utility-types` alias.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/02-utility-types`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/02-utility-types`
   verifies the reference (the alias flips to `solution/`).

@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 // Type-level tests run through tsc, which cannot see Vite plugins. So this
 // package switches targets via a `#ex/<exercise>` alias instead: the runtime
@@ -11,6 +11,13 @@ export default defineConfig({
   test: {
     name: '03-typescript',
     environment: 'node',
+    exclude: [
+      ...configDefaults.exclude,
+      // Assessments are closed-book student work with no solution/ dir.
+      ...(process.env.TEST_TARGET === 'solution' ? ['**/*-assessments/**'] : []),
+      // Held-out assessment suites run only via `pnpm test:held-out`.
+      ...(process.env.HELD_OUT ? [] : ['**/held-out.test.*']),
+    ],
     alias: [
       {
         find: /^#ex\/(.+)$/,

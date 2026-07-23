@@ -116,8 +116,8 @@ deepEqual(new Uint8Array([1]), new Int8Array([1]))  // false — different types
 
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/04-deep-equal` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/04-deep-equal` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/04-deep-equal` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/04-deep-equal` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

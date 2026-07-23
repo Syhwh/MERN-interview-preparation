@@ -125,8 +125,8 @@ await handler({})
 
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/07-middleware-compose` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/07-middleware-compose` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/07-middleware-compose` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/07-middleware-compose` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

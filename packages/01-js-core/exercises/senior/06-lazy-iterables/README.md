@@ -106,8 +106,8 @@ seq(range(0, 100, 7)).drop(2).first()            // 14
 
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/06-lazy-iterables` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/06-lazy-iterables` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/06-lazy-iterables` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/06-lazy-iterables` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

@@ -100,8 +100,8 @@ await transferFunds(client, { transferId: 't2', from: 'A', to: 'B', amountCents:
 
 ## Run
 
-- `pnpm vitest run packages/05-mongodb/exercises/04-transactions` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/04-transactions` verifies the reference.
+- `pnpm vitest run packages/05-mongodb/exercises/senior/04-transactions` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/senior/04-transactions` verifies the reference.
 - The first run downloads a MongoDB binary for `mongodb-memory-server` (~100 MB) — give
   it a couple of minutes; the replica-set variant used here can take a little longer to
   start on the first run.

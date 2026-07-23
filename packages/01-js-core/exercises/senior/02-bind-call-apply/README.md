@@ -110,8 +110,8 @@ p instanceof Point                                 // true — original prototyp
 
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/02-bind-call-apply` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/02-bind-call-apply` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/02-bind-call-apply` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/02-bind-call-apply` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

@@ -95,7 +95,7 @@ await topCustomers(db, 2)
 
 ## Run
 
-- `pnpm vitest run packages/05-mongodb/exercises/02-aggregations` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/02-aggregations` verifies the reference.
+- `pnpm vitest run packages/05-mongodb/exercises/senior/02-aggregations` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/senior/02-aggregations` verifies the reference.
 - The first run downloads a MongoDB binary for `mongodb-memory-server` (~100 MB) — give
   it a couple of minutes; subsequent runs reuse the cache.

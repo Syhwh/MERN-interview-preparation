@@ -103,8 +103,8 @@ await allSettled([fast, Promise.reject(new Error('down'))])
 
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/02-promise-combinators` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/02-promise-combinators` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/02-promise-combinators` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/02-promise-combinators` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

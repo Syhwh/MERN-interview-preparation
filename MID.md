@@ -1,6 +1,6 @@
 # Mid-Senior Tier — Exercise Index
 
-72 exercises one rung below the senior set: usage-level and idiomatic, 20–45 min each.
+85 exercises one rung below the senior set: usage-level and idiomatic, 20–45 min each.
 Different, more foundational topics than `senior/` — you *use* promises here rather than
 implement one, *consume* utility types rather than build them, and cover classes,
 `Map`/`Set`/`WeakMap`, iterators, decorators, and everyday React.
@@ -17,7 +17,7 @@ pnpm vitest run packages/01-js-core/exercises/mid/01-array-transforms
 # grade it:  > evaluate my solution to packages/01-js-core/exercises/mid/01-array-transforms
 ```
 
-## 01-js-core (20) — JS fundamentals + data structures
+## 01-js-core (28) — JS fundamentals + data structures
 
 **General (01–10)**: `01-array-transforms` (sumBy/maxBy/countBy/pluck/sortByKey) ·
 `02-object-utils` (pick/omit/merge/getPath/mapValues) · `03-string-toolkit`
@@ -94,3 +94,11 @@ focus) · `10-component-composition` (slots + render props)
 
 `01-url-shortener` (validation, redirect, stats) · `02-mini-typed-client` (shared zod
 contract + Express + typed `Result` client)
+
+## Assessments
+
+After finishing a cluster of mid exercises, take its closed-book assessment (no
+`solution/`, evaluator-graded, part of the suite held out). Currently in
+`packages/01-js-core/assessment/`: `01-02-03`, `04-closures`, `05-currying-partial`,
+`09-10-functional-recursion` — each keyed to the mid exercise numbers it verifies. See
+the Assessments section in the root README and `CONVENTIONS.md`.

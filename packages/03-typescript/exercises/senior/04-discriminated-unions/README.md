@@ -114,9 +114,9 @@ const label = fold(state, {
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/04-discriminated-unions` — runs the
+- `pnpm vitest run packages/03-typescript/exercises/senior/04-discriminated-unions` — runs the
   runtime tests (`test/discriminated-unions.test.ts`) and the type-level tests
   (`test/discriminated-unions.test-d.ts`); both import your code via the
   `#ex/04-discriminated-unions` alias.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/04-discriminated-unions`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/04-discriminated-unions`
   verifies the reference (the alias flips to `solution/`).

@@ -115,5 +115,5 @@ const app = createApp('s3cret')
 
 ## Run
 
-- `pnpm vitest run packages/04-node-express/exercises/02-auth-middleware` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/02-auth-middleware` verifies the reference.
+- `pnpm vitest run packages/04-node-express/exercises/senior/02-auth-middleware` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/senior/02-auth-middleware` verifies the reference.

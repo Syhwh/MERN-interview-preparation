@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:solutions": "cross-env TEST_TARGET=solution vitest run",
+    "test:held-out": "cross-env HELD_OUT=1 vitest run held-out",
     "typecheck": "pnpm -r run typecheck"
   },
   "devDependencies": {

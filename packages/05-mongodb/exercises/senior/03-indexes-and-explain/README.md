@@ -92,7 +92,7 @@ const plan = await events
 
 ## Run
 
-- `pnpm vitest run packages/05-mongodb/exercises/03-indexes-and-explain` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/03-indexes-and-explain` verifies the reference.
+- `pnpm vitest run packages/05-mongodb/exercises/senior/03-indexes-and-explain` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/senior/03-indexes-and-explain` verifies the reference.
 - The first run downloads a MongoDB binary for `mongodb-memory-server` (~100 MB) — give
   it a couple of minutes; subsequent runs reuse the cache.

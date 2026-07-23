@@ -149,5 +149,5 @@ const drifted = await client.getUserLegacy(created.data.id)
 
 ## Run
 
-- `pnpm vitest run packages/07-capstones/exercises/02-typed-api-client` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/07-capstones/exercises/02-typed-api-client` verifies the reference.
+- `pnpm vitest run packages/07-capstones/exercises/senior/02-typed-api-client` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/07-capstones/exercises/senior/02-typed-api-client` verifies the reference.

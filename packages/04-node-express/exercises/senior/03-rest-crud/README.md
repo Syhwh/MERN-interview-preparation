@@ -108,5 +108,5 @@ const app = createApp(createInMemoryRepo())
 
 ## Run
 
-- `pnpm vitest run packages/04-node-express/exercises/03-rest-crud` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/03-rest-crud` verifies the reference.
+- `pnpm vitest run packages/04-node-express/exercises/senior/03-rest-crud` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/senior/03-rest-crud` verifies the reference.

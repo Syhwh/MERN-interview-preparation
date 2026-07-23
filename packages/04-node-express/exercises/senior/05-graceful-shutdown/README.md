@@ -107,5 +107,5 @@ process.on('SIGTERM', () => manager.shutdown())
 
 ## Run
 
-- `pnpm vitest run packages/04-node-express/exercises/05-graceful-shutdown` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/05-graceful-shutdown` verifies the reference.
+- `pnpm vitest run packages/04-node-express/exercises/senior/05-graceful-shutdown` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/senior/05-graceful-shutdown` verifies the reference.

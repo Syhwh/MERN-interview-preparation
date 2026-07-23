@@ -106,9 +106,9 @@ const [strings, numbers] = partition(
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/01-generic-collections` — runs the
+- `pnpm vitest run packages/03-typescript/exercises/senior/01-generic-collections` — runs the
   runtime tests (`test/generic-collections.test.ts`) and the type-level tests
   (`test/generic-collections.test-d.ts`); both import your code via the
   `#ex/01-generic-collections` alias.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/01-generic-collections`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/01-generic-collections`
   verifies the reference (the alias flips to `solution/`).

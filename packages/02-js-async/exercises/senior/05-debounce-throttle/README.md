@@ -127,8 +127,8 @@ hot(3)            // t=60: throttled, returns 1
 
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/05-debounce-throttle` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/05-debounce-throttle` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/05-debounce-throttle` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/05-debounce-throttle` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

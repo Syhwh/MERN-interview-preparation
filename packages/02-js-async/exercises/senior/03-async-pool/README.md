@@ -100,8 +100,8 @@ await asyncPool(0, [], x => x)   // → throws TypeError synchronously
 
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/03-async-pool` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/03-async-pool` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/03-async-pool` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/03-async-pool` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

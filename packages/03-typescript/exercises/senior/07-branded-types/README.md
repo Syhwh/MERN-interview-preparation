@@ -90,10 +90,10 @@ add(price, money(500n, 'EUR'))               // ✗ compile error: currency mism
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/07-branded-types` — your
+- `pnpm vitest run packages/03-typescript/exercises/senior/07-branded-types` — your
   implementation (`test/branded-types.test.ts` runs the runtime suite;
   `test/branded-types.test-d.ts` typechecks the nominal guarantees).
 - Tests import from `#ex/07-branded-types` — the alias resolves to `src/`
   (or `solution/` for the reference run). Never import `../src` directly.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/07-branded-types`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/07-branded-types`
   verifies the reference.

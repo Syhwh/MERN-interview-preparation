@@ -115,10 +115,10 @@ userSchema.parse({ id: 'u1', tags: [] })
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/05-parse-dont-validate` — your
+- `pnpm vitest run packages/03-typescript/exercises/senior/05-parse-dont-validate` — your
   implementation (`test/parse-dont-validate.test.ts` runs the runtime suite;
   `test/parse-dont-validate.test-d.ts` typechecks `Infer` and friends).
 - Tests import from `#ex/05-parse-dont-validate` — the alias resolves to `src/`
   (or `solution/` for the reference run). Never import `../src` directly.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/05-parse-dont-validate`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/05-parse-dont-validate`
   verifies the reference.

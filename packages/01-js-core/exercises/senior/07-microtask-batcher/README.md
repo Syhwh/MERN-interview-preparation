@@ -113,8 +113,8 @@ batcher.flush()              // don't wait for the microtask — send it now
 
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/07-microtask-batcher` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/07-microtask-batcher` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/07-microtask-batcher` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/07-microtask-batcher` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

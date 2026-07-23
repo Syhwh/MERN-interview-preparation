@@ -101,9 +101,9 @@ matchPath('/users/:id', '/teams/42')                 // null
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/03-template-literal-routes` — runs
+- `pnpm vitest run packages/03-typescript/exercises/senior/03-template-literal-routes` — runs
   the runtime tests (`test/template-literal-routes.test.ts`) and the type-level tests
   (`test/template-literal-routes.test-d.ts`); both import your code via the
   `#ex/03-template-literal-routes` alias.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/03-template-literal-routes`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/03-template-literal-routes`
   verifies the reference (the alias flips to `solution/`).

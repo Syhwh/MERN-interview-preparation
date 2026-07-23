@@ -128,8 +128,8 @@ instantiate(Weird).hijacked                 // true — object return wins
 
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/03-new-and-prototypes` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/03-new-and-prototypes` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/03-new-and-prototypes` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/03-new-and-prototypes` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

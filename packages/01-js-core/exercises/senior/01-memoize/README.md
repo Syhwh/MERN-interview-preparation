@@ -86,8 +86,8 @@ slowSquare(3) // recomputed (TTL expired)
 
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/01-memoize` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/01-memoize` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/01-memoize` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/01-memoize` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 
