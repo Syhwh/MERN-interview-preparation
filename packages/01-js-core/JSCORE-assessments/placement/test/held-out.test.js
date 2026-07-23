@@ -9,7 +9,6 @@ import {
   makeAccumulator,
   makeCounter,
   sortedByPrice,
-  totalStockValue,
   withScore,
 } from '../src/index.js'
 

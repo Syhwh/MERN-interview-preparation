@@ -48,11 +48,8 @@ describe('value-vs-reference', () => {
 })
 
 describe('array-methods', () => {
-  it('inStockNames keeps only in-stock products, preserving input order', () => {
+  it('inStockNames keeps only in-stock products, preserving input order ([] for an empty catalogue)', () => {
     expect(inStockNames(catalogue())).toEqual(['keyboard', 'mouse', 'webcam'])
-  })
-
-  it('inStockNames returns [] for an empty catalogue', () => {
     expect(inStockNames([])).toEqual([])
   })
 
