@@ -62,3 +62,22 @@ no test or `src`/`solution` code touched.
 
 DECISION.md + README-section only across all four; no test or solution code touched.
 Solutions green (89 tests).
+
+## 06-react + 07-capstones
+
+- **06/senior/03-compound-components** — automatic vs manual tab activation (both valid
+  WAI-ARIA). LOOSENED: the activation test now branches on the learner's `aria-selected`
+  behavior (auto → panel changes on arrow; manual → focus only, Enter/Space activates);
+  the two arrow-wrap tests dropped their secondary `aria-selected` assertion (their
+  subject is focus wrapping). Auto reference green.
+- **06/mid/07-derived-state** — inline vs useMemo. Not loosened (correctness is identical;
+  tests grade behavior). DECISION.md catches the "reach for useMemo without a reason"
+  instinct; the mirror-into-state anti-pattern stays banned.
+- **06/senior/04-render-performance** — what to memoize / cost of memoizing everything.
+  Not loosened (onRowRender budgets are the outcome-grader). DECISION.md requires listing
+  each memoization with render-count evidence + what was left plain.
+- **07/senior/01-job-queue** — does backoff hold a concurrency slot? Genuinely open (the
+  suite's concurrency + backoff tests don't observe it together). Not loosened; DECISION.md
+  asks the learner to decide, defend, and add their own slot-behavior test.
+
+Solutions green (58 tests). Only the compound-components test was loosened.

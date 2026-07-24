@@ -78,6 +78,14 @@ and fix all five. The render-count budget below tells you when you have found th
 - Don't delete the `onRowRender` call.
 - No external libraries. Selection state stays in `FilterableList`.
 
+## Decision (record before you implement)
+
+The render-budget tests grade the outcome; `DECISION.md` is where you record **what you
+memoized and what you deliberately left plain**. "Memoize everything" is a wrong answer —
+blanket `React.memo`/`useCallback`/`useMemo` adds comparison and allocation cost and hides
+which stabilizations are load-bearing. List each memoization with the render-count evidence
+that justified it, and name what you left un-memoized and why, before you start.
+
 ## Run
 
 - `pnpm vitest run packages/06-react/exercises/senior/04-render-performance` — behavior should

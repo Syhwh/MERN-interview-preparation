@@ -111,6 +111,15 @@ const result = await queue.add(
 - `CancelledError` and `TimeoutError` are provided in the stub — keep them as-is so
   `instanceof` checks in consumers keep working.
 
+## Decision (record before you implement)
+
+One design decision the spec leaves open: when a job is waiting out its **backoff** delay
+before a retry, does it **hold** a concurrency slot or **release** it for another queued
+job? Both are defensible — holding is simpler with a bounded worst case; releasing gives
+higher throughput under partial failure at the cost of real state-machine complexity. The
+shipped suite does not observe this, so decide and defend it in `DECISION.md` before you
+build — and make your own tests demonstrate the slot behavior you chose.
+
 ## Example
 
 ```ts

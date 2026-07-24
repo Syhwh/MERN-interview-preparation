@@ -80,6 +80,14 @@ interface TabsProps {
   `value ?? internalState` — no mirroring props into state, no `useEffect` to sync.
 - Focus management uses refs on the tab elements; no `document.querySelector`.
 
+## Decision (record before you implement)
+
+Choose your keyboard **activation mode** — automatic (arrow moves focus *and* selects) vs
+manual (arrow moves focus only; Enter/Space selects) — and record it in `DECISION.md`
+before coding. Both are valid WAI-ARIA tab patterns; the suite's keyboard test accepts
+either. The decision turns on how expensive activating a tab is and who your users are —
+`DECISION.md` is where you defend it.
+
 ## Example
 
 ```tsx
