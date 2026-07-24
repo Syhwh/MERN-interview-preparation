@@ -62,6 +62,16 @@ const outcomes = await asyncPoolSettled(5, userIds, (id, index) => fetchUser(id)
 - No timers, no polling — progress is driven purely by worker settlement.
 - O(1) bookkeeping per item beyond the results array.
 
+## Decision (record before you implement)
+
+This exercise ships **both** completion contracts as separate exports — `asyncPool`
+(fail-fast: first rejection rejects the whole pool, no new workers start) and
+`asyncPoolSettled` (collect-all: never rejects, returns `allSettled`-style records). The
+judgment is not "which do I build" but *which a given call site reaches for* — and why the
+two return shapes can't be collapsed into one. Record, in `DECISION.md`, when fail-fast is
+correct (a cheap early exit, one error is enough) versus when collect-all is
+(batch jobs where every item's outcome matters), before you implement.
+
 ## Example
 
 ```js

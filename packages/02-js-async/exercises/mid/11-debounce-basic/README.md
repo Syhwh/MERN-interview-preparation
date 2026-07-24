@@ -41,6 +41,15 @@ run.pending()          // is a trailing call scheduled?
 - Do not busy-wait. At most one live timer at a time.
 - Tests drive time with `vi.useFakeTimers()` / `vi.advanceTimersByTime()`.
 
+## Decision (record before you implement)
+
+You are building **debounce** here — but the senior signal is knowing *when debounce is
+the right tool at all* versus reaching for **throttle** (`mid/12`). Debounce waits for the
+caller to go quiet (settle-based; every call resets the timer); throttle fires at a steady
+rate during a sustained burst (rate-based). They are not interchangeable — using one where
+the other belongs is a real bug. Record the distinction, and a concrete UI/event scenario
+for each, in `DECISION.md` before you code.
+
 ## Example
 
 ```js

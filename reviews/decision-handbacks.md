@@ -47,3 +47,18 @@ outcome-grader and `DECISION.md` carries the reasoning.
 Verification: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb` → 10 files, 115
 tests passed, no type errors. Changes are markdown-only (READMEs + new DECISION.md files);
 no test or `src`/`solution` code touched.
+
+## 01-js-core + 02-js-async
+
+- **01/senior/04-deep-equal** — greedy-vs-backtracking Set/Map matching. DECISION.md asks
+  whether the learner's matching strategy is sound and what input breaks a naive greedy
+  match; suite pins deep-equal correctness (not loosened — DECISION.md is the reasoning).
+- **02/mid/11-debounce-basic + 02/mid/12-throttle-basic** — the canonical "which tool and
+  why" pair. A DECISION.md on each frames debounce (settle) vs throttle (rate); no test
+  loosening (each exercise tests its own primitive).
+- **02/senior/03-async-pool** — fail-fast vs collect-all. The exercise already ships BOTH
+  as separate exports with different return shapes, so no loosening; DECISION.md records
+  which contract a call site reaches for and why the shapes can't collapse.
+
+DECISION.md + README-section only across all four; no test or solution code touched.
+Solutions green (89 tests).

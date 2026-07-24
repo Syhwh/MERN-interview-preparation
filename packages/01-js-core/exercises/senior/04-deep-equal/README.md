@@ -74,6 +74,23 @@ deepEqual(a, b)                                // true — cycles must terminate
   `b.self = b`) → equal; cyclic structures differing in a non-cyclic field → not
   equal; mutually-referencing pairs; cyclic arrays
 
+## Decision (record before you implement)
+
+Comparing two `Set`s (or any unordered collection whose members are deep-compared)
+forces a matching-strategy choice you must make **before** coding and record in
+`DECISION.md`:
+
+- **Greedy consumption** — take the first not-yet-used partner that deep-equals
+  each member. Simple, O(k²), and **sound only when the match relation is
+  transitive**.
+- **Backtracking / bipartite matching** — search with rollback so a perfect
+  pairing is never missed. Needed the moment "equal" becomes "close enough."
+
+Deep equality *is* an equivalence relation, so greedy is correct here — but the
+suite grades the equality *outcome*, not your strategy; `DECISION.md` is where you
+prove you know **why** greedy is safe and what one change to the relation would
+break it. This is a soundness argument, not a branch the tests accept two ways.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).

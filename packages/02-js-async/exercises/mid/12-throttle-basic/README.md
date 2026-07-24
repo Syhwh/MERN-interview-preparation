@@ -50,6 +50,15 @@ onScroll.cancel()                                 // drop any pending trailing c
 - Do not busy-wait or poll a clock. At most one live timer at a time.
 - Tests drive time with `vi.useFakeTimers()` / `vi.advanceTimersByTime()`.
 
+## Decision (record before you implement)
+
+You are building **throttle** here — but the senior signal is knowing *when throttle is the
+right tool at all* versus reaching for **debounce** (`mid/11`). Throttle fires at a steady
+rate during a sustained burst (rate-based, leading + optional trailing); debounce waits for
+the caller to go quiet (settle-based). They are not interchangeable — using one where the
+other belongs is a real bug. Record the distinction, and a concrete UI/event scenario for
+each, in `DECISION.md` before you code.
+
 ## Example
 
 ```js
