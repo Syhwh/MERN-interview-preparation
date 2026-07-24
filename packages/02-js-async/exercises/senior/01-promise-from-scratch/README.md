@@ -7,7 +7,7 @@
 Your team maintains an in-house async runtime for an embedded JS environment where the
 host's Promise is unreliable. A previous polyfill shipped with a classic bug: handlers
 ran *synchronously* when the promise was already settled, so callers observed different
-ordering depending on timing ("releasing Zalgo"). You're rebuilding it properly.
+ordering depending on timing. You're rebuilding it properly.
 
 Implement a `MyPromise` class that reproduces the core Promise contract: a
 settle-once state machine, chainable `.then`, strictly asynchronous handler delivery,
@@ -55,27 +55,17 @@ scheduling. Your instances are thenables, so the tests `await` them natively.
 
 ## Edge cases you must handle
 
-- Executor calls `resolve` twice, then `reject` — the first `resolve` wins
-- `.then` registered on an **already-rejected** promise — rejection handler still runs, asynchronously
 - Adoption of a thenable whose `then` **throws** when called → rejection with that error
-- Nested thenables: a thenable that resolves with another thenable unwraps to the innermost value
-- `resolve(p)` where `p` is the promise itself → rejects with `TypeError`
-- `.finally` on a rejected chain: reason passes through, callback still runs
-- A throw inside `.finally`'s callback replaces the original value *and* the original reason
-- `.then` with non-function arguments (missing, `null`, a string) — passthrough both ways
-- A non-function executor (`new MyPromise(null)`) throws a `TypeError` **synchronously**
 - Reading the adopted thenable's `.then` **getter** throwing → rejection with that error
-- A thenable that throws *after* it already called a callback → the first signal still wins
+- A non-function executor (`new MyPromise(null)`) throws a `TypeError` **synchronously**
 - `.finally` with a non-function argument passes the value/reason through both ways
-- `resolve(pendingThenable)` **locks** the promise: a later `reject()` from the executor
-  is a no-op even though the promise has not settled yet
 
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
 - **No native `Promise` for internal state** — no `new Promise`, `Promise.resolve`,
   etc. inside `src/`. `queueMicrotask` is the intended scheduling primitive.
-- No `setTimeout` for handler delivery — that's a macrotask; ordering tests will catch it.
+- No `setTimeout` for handler delivery — that's a macrotask.
 
 ## Example
 
@@ -89,21 +79,6 @@ log.push('sync')
 
 await new MyPromise((resolve) => resolve({ then: (res) => res(42) })) // → 42 (adopted)
 ```
-
-## What a senior answer looks like
-
-- A three-state machine (`pending`/`fulfilled`/`rejected`) with a subscriber queue that
-  settle drains through `queueMicrotask` — no polling, no timers
-- Distinguishes the **resolving lock** (first `resolve`/`reject` call wins, even when
-  `resolve` received a still-pending thenable) from the settle guard
-- Adoption code defends against hostile thenables: `then` accessed once, calls
-  guarded by a one-shot flag, `try/catch` around the call
-- `.then` derives the chained promise's fate from the handler outcome inside a single
-  `try/catch`; non-function handlers become passthrough, not errors
-- `.finally` is built **on top of** `.then`, re-throwing the original reason after the
-  callback so its own failure can still win
-- Can explain *why* synchronous handler delivery is a bug (Zalgo: callers can't write
-  code that's correct for both orderings)
 
 ## Run
 

@@ -35,22 +35,10 @@ run.pending()          // is a trailing call scheduled?
    nothing pending it is a no-op that returns the last result.
 7. `.pending()` returns whether a trailing invocation is currently scheduled.
 
-## Edge cases you must handle
-
-- A burst of calls collapses to a single trailing invocation (with the last args).
-- A call arriving mid-wait resets the timer — only true quiet (`waitMs` with no calls) fires.
-- Exact boundary: advancing `waitMs - 1` does **not** fire; advancing one more **does**.
-- `leading: true` fires immediately on the first call of a burst, and that leading call
-  returns `fn`'s result synchronously.
-- `leading: true` on an isolated call does not fire again on the trailing edge.
-- `.cancel()` drops the pending call; a later call starts fresh.
-- `.flush()` with nothing pending is a no-op returning the last result.
-- `this`-binding is preserved when the wrapper is invoked as an object method.
-
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM), `setTimeout`/`clearTimeout`.
-- Do not busy-wait. One live timer at a time — reset it, don't stack timers.
+- Do not busy-wait. At most one live timer at a time.
 - Tests drive time with `vi.useFakeTimers()` / `vi.advanceTimersByTime()`.
 
 ## Example
@@ -60,16 +48,6 @@ const save = debounce((draft) => api.save(draft), 500)
 onInput(() => save(currentDraft)) // one save 500ms after typing stops
 window.onbeforeunload = () => save.flush() // don't lose the last edit
 ```
-
-## What a strong answer looks like
-
-- One timer handle, cleared and reset on each call — never a pile of stacked `setTimeout`s.
-- Captures the latest `args` and `this` on every call so the trailing invocation replays the last one.
-- `leading` reuses the same timer to define the burst window; clears the pending args after
-  the leading fire so a lone call doesn't double-invoke.
-- `.flush()` and `.cancel()` both clear the timer; `flush` invokes only when a call is
-  actually owed, and `pending()` is the single source of truth for "is something owed".
-- Uses a real `function` (not an arrow) internally so `fn.apply(this, args)` forwards the caller's `this`.
 
 ## Run
 

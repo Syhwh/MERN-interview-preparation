@@ -78,8 +78,8 @@ recover.
 - The same composed function running concurrently on two ctx objects: each invocation
   keeps its own trace and its own double-`next` guard
 - One concurrent invocation calling `next()` twice rejects alone — the other completes
-- `finalNext` is just "the middleware past the end": its own `next()` resolves once to
-  `undefined`, and calling it a second time trips the same double-`next` guard (rejection)
+- `finalNext`'s own `next()` resolves once to `undefined`, and calling it a second time
+  trips the same double-`next` guard (rejection)
 - An error thrown by `finalNext` propagates as a rejection like any other middleware error
 - A synchronous middleware that returns a plain (non-promise) value resolves with it
 
@@ -91,7 +91,7 @@ recover.
 - O(n) dispatch per invocation; no rebuilding of the chain per call beyond what
   dispatch needs.
 - Mutating the input array after `compose` returns must not change an existing
-  composed function's behavior (defensive copy).
+  composed function's behavior.
 
 ## Example
 
@@ -105,23 +105,6 @@ const handler = compose([
 await handler({})
 // trace: ['a↓', 'b↓', 'core', 'b↑', 'a↑']
 ```
-
-## What a senior answer looks like
-
-- A recursive `dispatch(i)` that returns a promise, with `next` being
-  `() => dispatch(i + 1)` — the entire engine in ~15 lines
-- The double-`next` guard is one `lastIndex` variable **declared inside the composed
-  function**, making reentrancy automatic — spotting that the guard must be
-  per-invocation, not per-compose, is the senior tell
-- `try { return Promise.resolve(fn(ctx, next)) } catch (err) { return Promise.reject(err) }`
-  — sync throws normalized into rejections so the composed function's contract is
-  uniformly async
-- Validation is eager and synchronous (a config error should fail at build time, not on
-  the first request), while execution errors are always rejections
-- Can explain *why* `await next()` gives you after-hooks and error boundaries for free —
-  the call stack **is** the middleware stack
-- Treats `finalNext` as just "the middleware at index n" rather than a special case
-  bolted on
 
 ## Run
 

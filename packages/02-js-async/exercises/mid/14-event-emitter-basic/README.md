@@ -41,18 +41,9 @@ bus.emit('message', 'bye')   // → false (nobody listening)
 
 ## Edge cases you must handle
 
-- `once` fires exactly once, then `listenerCount` drops to 0.
-- A `once` listener unsubscribed (or `off`'d) **before** it fires never runs.
-- `off` removes only **one** registration when the same listener is registered twice.
-- The unsubscribe function is **idempotent** — a second call must not remove a surviving
-  duplicate registration.
-- Listeners fire in **registration order**.
 - A listener added during an `emit` runs on the **next** `emit`, not the in-progress
-  dispatch (listeners are snapshotted per emit, so mutating the list mid-dispatch is safe).
+  dispatch.
 - A `once` listener that throws is still removed — it fires **at most once**, even on error.
-- `emit` on an event with no listeners returns `false`.
-- `removeAllListeners('a')` clears only `'a'`; `removeAllListeners()` clears everything.
-- A `once` listener that re-emits its own event fires exactly once (no infinite loop).
 
 ## Constraints
 
@@ -75,19 +66,6 @@ bus.emit('tick', 2) // seen: ['a1', 'once1', 'a2'] → true (once is gone)
 
 bus.emit('nope')    // → false
 ```
-
-## What a strong answer looks like
-
-- Stores **registration records** (an object per `on`/`once` call), not bare functions,
-  so unsubscribe closes over its own record — duplicates and idempotent unsubscribe fall
-  out for free.
-- Implements `once` as remove-then-invoke on the record, so `off(event, listener)` still
-  finds it and a recursive re-emit can't re-fire it.
-- Iterates a **copy** of the listener list per emit, so a `once` removal (or a listener
-  that unsubscribes) doesn't corrupt the loop.
-- Deletes the map entry when an event's list empties, so dynamic event names don't leak
-  empty arrays.
-- Returns `this` from `off`/`removeAllListeners` for chaining, and validates listener type.
 
 ## Run
 

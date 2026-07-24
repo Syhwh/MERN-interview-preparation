@@ -20,23 +20,12 @@ Implement `createLimiter(maxConcurrency)`.
 5. A rejected task frees its slot and does not block the queue.
 6. `maxConcurrency` must be a positive integer, else throw a `RangeError` synchronously.
 
-## Edge cases you must handle
-
-- Active count never exceeds `maxConcurrency` (track a high-water counter).
-- Queued tasks run as slots free up.
-- All calls resolve with the correct results, in input order.
-- `maxConcurrency >= task count` → everything runs at once.
-- Invalid `maxConcurrency` (`0`, negative, fractional, non-number) → `RangeError`.
-
 ## Defined behavior (pinned)
 
 These previously-underspecified cases are part of the contract and are tested:
 
-- A **synchronous value** task resolves with that value; a **synchronous throw** becomes a
-  rejection and frees the slot (both normalized through `Promise.resolve().then(task)`).
-- A **rejected task frees its slot** so the rest of the queue keeps draining.
-- The limiter is **reusable** across successive waves and stays capped each time.
-- Invalid `maxConcurrency` also covers `NaN` and `Infinity` (both non-integers) → `RangeError`.
+- A task returning a **synchronous value** resolves with that value; a **synchronous
+  throw** becomes a rejection of that call's promise and frees the slot.
 
 ## Constraints
 
@@ -50,17 +39,6 @@ These previously-underspecified cases are part of the contract and are tested:
 const limit = createLimiter(5)
 const results = await Promise.all(urls.map((u) => limit(() => fetch(u)))) // ≤ 5 in flight
 ```
-
-## What a strong answer looks like
-
-- A single `next()` that starts a task only while `active < maxConcurrency`, called after
-  every enqueue and every completion — one authority over the slot count.
-- Frees the slot in a `finally` so failed tasks don't leak capacity, while still rejecting
-  the caller's promise.
-- FIFO queue for fair start order; each call returns its own promise so `Promise.all`
-  yields input order.
-- Normalizes sync tasks/throws via `Promise.resolve().then(task)`.
-- Validates `maxConcurrency` up front rather than misbehaving on bad input.
 
 ## Run
 

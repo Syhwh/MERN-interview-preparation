@@ -8,9 +8,7 @@ Your migration script hits a third-party API for every row in a 2M-row export. N
 `Promise.all(rows.map(callApi))` opens two million sockets; `for…of` with `await`
 does one at a time and takes a week. The middle ground everyone reinvents — badly —
 is a **worker pool**: at most `limit` calls in flight, and the moment one finishes,
-the next one starts. The bad reinventions process in *waves* (chunk the array, `all`
-each chunk — one slow item stalls its whole wave) or *eagerly map the entire input*
-(2M promises materialized up front, defeating the point).
+the next one starts.
 
 Implement `asyncPool(limit, items, worker)` that returns a promise of all results in
 **input order**, plus a non-failing variant `asyncPoolSettled`.
@@ -49,10 +47,8 @@ const outcomes = await asyncPoolSettled(5, userIds, (id, index) => fetchUser(id)
 - Empty `items` → resolves `[]` (no worker ever invoked)
 - `limit: 1` → strict serial execution: each worker starts only after the previous one fully settled
 - A generator source is consumed lazily — pulls happen exactly when slots free, never ahead
-- Concurrency high-water mark: with more items than `limit`, in-flight count never exceeds `limit`
 - The 3rd item starts after the FIRST in-flight worker finishes (slot reuse, not waves)
 - First rejection rejects the pool while other workers are still in flight; workers that were never started stay unstarted
-- Worker rejecting on the **last** item still rejects the pool
 - A worker that throws **synchronously** behaves like a rejection
 - `limit: 0`, negative, fractional, or non-numeric → synchronous `TypeError`
 - `asyncPoolSettled` records failures and keeps going, still bounded
@@ -79,24 +75,6 @@ const results = await asyncPool(3, ids(), async (id) => {
 
 await asyncPool(0, [], x => x)   // → throws TypeError synchronously
 ```
-
-## What a senior answer looks like
-
-- A single `launch()` loop shared by start and slot-free paths: pull from the
-  iterator while `active < limit`, and call `launch()` again whenever a worker
-  settles — refill happens per-slot, never in waves
-- Holds the **iterator**, not the items: `items[Symbol.iterator]()` pulled with
-  `.next()` on demand — memory stays O(limit) + O(results)
-- Wraps the `worker(...)` call in `try/catch` → `Promise.resolve(...)` so sync
-  throws and async rejections take the same failure path
-- Completion detected by `iteratorDone && active === 0` — no counting against a
-  length that lazy iterables don't have
-- A `failed` flag stops the pull loop after the first rejection; in-flight rejections
-  after that hit an already-settled promise and are still handled (no
-  `unhandledRejection` spam)
-- Validates `limit` with `Number.isInteger(limit) && limit > 0` and throws
-  synchronously — a misuse bug should explode at the call site, not inside a
-  far-away `await`
 
 ## Run
 

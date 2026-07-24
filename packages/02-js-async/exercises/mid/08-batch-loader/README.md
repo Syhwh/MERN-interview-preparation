@@ -23,30 +23,18 @@ Implement `createLoader(batchFn)`.
    that batch rejects.
 6. If `batchFn` rejects (or throws), **every** caller in that batch rejects with that error.
 
-## Edge cases you must handle
-
-- N loads in one tick → exactly one `batchFn` call with all ids.
-- Loads split across two ticks → two `batchFn` calls.
-- `batchFn` returning a wrong-length array (or non-array) → all callers of that batch reject.
-- `batchFn` rejecting/throwing → all callers of that batch reject.
-- Results resolved strictly by index (ids need not be sorted).
-
 ## Defined behavior (pinned)
 
 These previously-underspecified cases are part of the contract and are tested:
 
 - **Duplicate ids** in one tick are passed through as-is (**no dedup**); each caller is
   resolved by its own index.
-- **Falsy results** (`0`, `null`, `undefined`, `false`) resolve their callers normally —
-  only a **length mismatch or non-array** rejects the batch.
-- A **synchronous throw** in `batchFn` rejects the whole batch, exactly like an async
-  rejection.
 - A load issued **while a batch is dispatching** starts a new batch.
 
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM). Do not use `dataloader`.
-- Batch on a **microtask** (`queueMicrotask` / `Promise.resolve().then`), not `setTimeout`.
+- Batch on a **microtask**, not `setTimeout`.
 - `batchFn` may be sync or async.
 
 ## Example
@@ -56,16 +44,6 @@ const userLoader = createLoader((ids) => db.users.whereIn('id', ids)) // one que
 // In a resolver, called once per node — all coalesced into a single batch:
 const [u1, u2, u3] = await Promise.all([userLoader.load(1), userLoader.load(2), userLoader.load(3)])
 ```
-
-## What a strong answer looks like
-
-- Opens a batch on the first `load` of a tick and flushes it on a `queueMicrotask`.
-- Closes the batch (`batch = null`) synchronously inside the microtask before dispatch, so
-  a re-entrant load opens a fresh batch.
-- Resolves callers strictly by index; treats a length mismatch as a broken contract and
-  rejects the whole batch rather than silently handing out `undefined`.
-- Normalizes sync/async `batchFn` and routes a batch-level failure to every caller.
-- Can contrast microtask vs `setTimeout` batching and name the caching extension.
 
 ## Run
 
