@@ -4,10 +4,13 @@
  */
 
 /**
- * A `T` tagged with a compile-time-only phantom brand `B`. Two brands over the
- * same base type are mutually unassignable. Nothing exists at runtime.
+ * TODO: make `Brand<T, B>` nominal — a `T` tagged with a compile-time-only brand
+ * `B`, such that two brands over the same base type (`UserId` vs `OrderId`) are
+ * mutually unassignable, yet nothing exists at runtime. The placeholder below is
+ * a plain alias (no nominal typing) so the file compiles; the type-level tests
+ * fail until you make it truly nominal.
  */
-export type Brand<T, B extends string> = T & { readonly __brand: B }
+export type Brand<T, B extends string> = T // TODO: make this nominal
 
 export type UserId = Brand<string, 'UserId'>
 export type OrderId = Brand<string, 'OrderId'>
@@ -57,12 +60,16 @@ export function money<C extends Currency>(
 }
 
 /**
- * Adds two amounts of the SAME currency. `NoInfer` pins `C` to the first
- * argument, so mixing currencies is a compile error.
+ * Adds two amounts of the SAME currency. Mixing currencies — `add(usd, eur)` —
+ * must be a COMPILE error, not a runtime check.
+ *
+ * TODO: the signature below infers `C` from BOTH arguments, so a mismatched pair
+ * widens `C` instead of erroring. Constrain the second parameter so only the
+ * first argument drives inference (the type-level test pins this).
  */
 export function add<C extends Currency>(
   a: Money<C>,
-  b: Money<NoInfer<C>>,
+  b: Money<C>,
 ): Money<C> {
   throw new Error('Not implemented')
 }

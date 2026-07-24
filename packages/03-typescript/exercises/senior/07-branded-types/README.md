@@ -74,6 +74,13 @@ format(withTax, 'en-US')                     // "$11.37"
 add(price, money(500n, 'EUR'))               // ✗ compile error: currency mismatch
 ```
 
+## What must type-check
+
+The stub ships `Brand<T,B>` as a plain alias (not nominal) and `add` inferring its
+currency from both arguments. You make `Brand` truly nominal (so `UserId` and `OrderId`
+are mutually unassignable) and constrain `add` so mixing currencies is a compile error —
+the type-level tests (`*.test-d.ts`) pin both.
+
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/senior/07-branded-types` — your

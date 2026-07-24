@@ -90,6 +90,13 @@ const [strings, numbers] = partition(
 ) // strings: string[], numbers: number[]
 ```
 
+## What must type-check
+
+The stubs ship loose placeholder types. You author the precise surface the type-level
+tests (`*.test-d.ts`) pin: `partition` must narrow to `[S[], Exclude<T,S>[]]` for a
+type-guard predicate (and stay `[T[], T[]]` for a boolean one), and `groupBy`/`keyBy`
+must force callers to handle a missing bucket (`T[] | undefined`).
+
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/senior/01-generic-collections` — runs the

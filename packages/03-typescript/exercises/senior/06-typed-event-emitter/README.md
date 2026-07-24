@@ -85,6 +85,13 @@ emitter.emit('tick', 2) // returns false
 const [n] = await emitter.waitFor('tick', { timeoutMs: 1000, filter: (n) => n > 2 })
 ```
 
+## What must type-check
+
+The stub's methods are un-typed against the `Events` map (`event: string`, `...args:
+any[]`). You make each method generic over `K extends keyof Events` so only known event
+names are accepted and every callback/emit argument tuple is `Events[K]` — the type-level
+tests (`*.test-d.ts`) pin it.
+
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/senior/06-typed-event-emitter` — your

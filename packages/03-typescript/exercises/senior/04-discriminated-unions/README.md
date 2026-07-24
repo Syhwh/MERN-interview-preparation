@@ -96,6 +96,13 @@ const label = fold(state, {
 })
 ```
 
+## What must type-check
+
+The stub ships loose placeholder types. You model `RemoteData` and `RemoteEvent` as real
+discriminated unions (keyed on `status`/`type`), give `Handlers` its per-state argument
+types, and make `isSettled` a `state is …` guard — the type-level tests (`*.test-d.ts`)
+pin all of it.
+
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/senior/04-discriminated-unions` — runs the
