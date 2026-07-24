@@ -7,12 +7,34 @@ agent, and the test-target switch all depend on it — do not deviate.
 
 Exercises are split by difficulty tier under each package's `exercises/` directory:
 
-- `exercises/senior/` — the senior set (build-it-from-scratch, deep edge-case defense).
+- `exercises/junior/` — the pre-mid set (language semantics and first principles, for a
+  learner a placement assessment routed below mid). Present in `01-js-core`,
+  `02-js-async`, `03-typescript` only.
 - `exercises/mid/` — the mid-senior set (usage-level, idiomatic, one rung below senior).
+- `exercises/senior/` — the senior set (build-it-from-scratch, deep edge-case defense).
 
-Both tiers share the identical anatomy and tooling below. Each exercise README carries
-a `Difficulty:` tag (`Mid-Senior` or `Senior` / `Staff-adjacent`) that the evaluator
-reads to calibrate its hire-signal bar.
+All tiers share the anatomy and tooling below. Each exercise README carries a
+`Difficulty:` tag (`junior` / `Mid` / `Mid-Senior` / `Senior` / `Staff-adjacent`) that the
+evaluator reads to calibrate its hire-signal bar.
+
+### Junior tier — extra anatomy
+
+Junior exercises target a learner whose gap is basic semantics, not abstraction. They keep
+the five-part anatomy and add two things the mid tier does not:
+
+- **A partial scaffold in `src/`.** Signatures and non-teaching plumbing are already
+  written; only the teaching points are `// TODO`. A junior must not lose the exercise to
+  setup. (In the dual-language packages, both `src/index.js` and `src/index.ts` carry the
+  scaffold and the `// @unsolved` marker, exactly as mid does.)
+- **Progressive hints in `<details>` blocks** in the README — a path forward that is *not*
+  the solution. Collapsed by default so a learner chooses when to open them.
+
+Every junior README **names its mid successor explicitly** (`**Feeds**: mid/<nn>-<slug>`);
+if no successor exists, that is a finding, not an omission. Junior READMEs are the most
+prescriptive in the repo: exact signatures, explicit restrictions, worked input→output
+examples, and a short "what NOT to do" — a junior should never have to guess what is asked.
+
+## Dual-language exercises (packages 01-js-core & 02-js-async only)
 
 ## Dual-language exercises (packages 01-js-core & 02-js-async only)
 
@@ -112,6 +134,29 @@ choices, error semantics, complexity awareness, idiomatic constructs to reach fo
 - Async/timer exercises use `vi.useFakeTimers()` — no real waiting, no flaky sleeps.
 - Every edge case listed in the README has at least one test.
 - Tests must **fail on the stub** (Not implemented) and **pass on the solution**.
+
+## Junior test standard
+
+Junior exercises are NOT held to the senior test standard below, and do not invent a third
+convention. Apply exactly these:
+
+- **Layers 1–3 of the senior standard apply**: correctness across *several* representative
+  values (never one lucky case); defined behavior for the tricky inputs the README pins,
+  then tested; the right error *type* where the contract says something throws.
+- **Layers 4–7 mostly do not.** No complexity gates (`fib(70)`-style), no `deepFreeze`
+  purity walls, no resource-growth timeouts. A gate that fails opaquely teaches nothing to
+  someone who hasn't got the concept yet. Use one only where the exercise's whole point is
+  the optimization, and say so in the README.
+- **Failure messages are the teaching mechanism.** A red test is how the learner discovers
+  the gap, so assertions must point at the misunderstanding. Prefer several small focused
+  tests over one composite assertion, and name each `it()` after the behavior being taught
+  (`'returns a new array and leaves the input untouched'`, not `'works'`).
+- **Test the teaching point directly.** If the exercise teaches value-vs-reference, a test
+  must fail *specifically* when the learner mutates instead of copying — not incidentally.
+
+The one purity check junior exercises DO use is a targeted no-mutation assertion where
+immutability *is* the lesson (compare the input to a snapshot after the call), because that
+misconception is the point — not a blanket `deepFreeze` wall.
 
 ## Senior test standard (js-core & js-async)
 
