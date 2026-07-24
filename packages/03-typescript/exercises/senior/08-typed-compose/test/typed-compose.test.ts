@@ -26,7 +26,7 @@ describe('typed-compose — normal cases', () => {
     const process = flow(
       (s: string) => s.split(','),
       (parts) => parts.map(Number),
-      (nums) => nums.reduce((a, b) => a + b, 0),
+      (nums: number[]) => nums.reduce((a: number, b: number) => a + b, 0),
     )
     expect(process('1,2,3')).toBe(6)
     expect(process('10,20')).toBe(30)
