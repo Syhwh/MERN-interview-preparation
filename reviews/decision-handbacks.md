@@ -18,3 +18,32 @@ outcome-grader and `DECISION.md` carries the reasoning.
 - **senior/04-rate-limiter** — sliding-vs-counter. Sliding-proof test encodes the real
   boundary-burst correctness difference; NOT loosened. DECISION.md asks the learner to
   choose and, if counter, document the accuracy traded away.
+
+## 05-mongodb
+
+- **mid/04-basic-relationships** — embed-vs-reference AND drop-vs-preserve orphans. NOT
+  loosened. Embed vs reference is invisible to the exported contract
+  (`{ orderId, amount, customerName }[]` is identical either way, and the fixture fixes a
+  reference layout), so no test can observe it — pure `DECISION.md` reasoning. Drop vs
+  preserve is a real correctness difference: the suite pins inner-join (orphan `#4` dropped,
+  both functions agree exactly), so it stays as the outcome-grader and `DECISION.md`
+  defends drop + when to preserve. README's pre-defined "Missing-customer behavior"
+  replaced with the Decision section. Reference green.
+- **senior/01-repository** — collation-vs-shadow-field for case-insensitive email
+  uniqueness. NOT loosened (none needed): no test pins the mechanism — the suite grades the
+  outcome (case-insensitive `findByEmail`, dup-by-casing → `DuplicateEmailError`,
+  case-insensitive bulk upsert), which a shadow-field impl passes identically. `DECISION.md`
+  made **required**; README gained a Decision section. Reference (collation) green (16/16).
+- **senior/03-indexes-and-explain** — the clean hand-back. README printed the answer index
+  `{ userId: 1, type: 1, createdAt: -1 }` verbatim (ESR paragraph) plus an
+  `IXSCAN on { userId, type, createdAt }` in the Example comment. **Both deletions done**:
+  ESR paragraph genericized to name the principle without the worked answer, Example comment
+  now reads "IXSCAN on your compound index". Replaced with a `DECISION.md` prompt to design
+  the index and justify key order field-by-field (ESR) + the covered-count second index.
+  Tests NOT loosened — the existing `explain()` plan assertions (IXSCAN, no `SORT`,
+  `totalDocsExamined ≤ limit*2`, covered `COUNT_SCAN` with 0 docs) already grade whether the
+  designed index works; verified green with the reference index (9/9).
+
+Verification: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb` → 10 files, 115
+tests passed, no type errors. Changes are markdown-only (READMEs + new DECISION.md files);
+no test or `src`/`solution` code touched.

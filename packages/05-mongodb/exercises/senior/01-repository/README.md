@@ -22,6 +22,17 @@ The repository's **public** type is `User` — identical, except `_id: ObjectId`
 `id: string`. The mapping happens once, at the repo boundary; callers never see an
 `ObjectId`, and the repo never trusts a caller-supplied `createdAt`.
 
+## Decision (record before you implement)
+
+Case-insensitive email (requirements 3, 7, 8) forces a mechanism choice you must make and
+record in `DECISION.md` — **required for this exercise** — before you code: a
+**case-insensitive collation** (`strength: 2`, one collated unique index) or a
+**normalized shadow field** (a derived `emailLower` under an ordinary unique index). Both
+deliver the same observable behavior — case-insensitive lookup and case-insensitive
+uniqueness — so the suite grades that *outcome* and accepts either mechanism. `DECISION.md`
+is where you name which you chose, the constraint that drove it, and where the
+case-normalization correctness lives so it can't drift across write paths.
+
 ## Requirements
 
 1. `create(input)` — inserts the user with a repo-assigned `createdAt` (the caller cannot

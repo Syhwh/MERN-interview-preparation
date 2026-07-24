@@ -28,10 +28,23 @@ Both functions return `{ orderId, amount, customerName }[]` sorted by `orderId`.
 2. `joinManually(db)` — the **same result** from two queries (`orders`, `customers`) plus
    an in-memory join. Index the customers by `_id` so the join is O(orders), not O(n×m).
 
-**Missing-customer behavior (defined):** an order whose `customerId` matches no customer is
-**dropped** — inner-join semantics. Plain `$unwind` (without `preserveNullAndEmptyArrays`)
-removes the empty lookup array; `joinManually` skips orders with no match. Both functions
-must agree exactly.
+## Decision (record before you implement)
+
+Two modeling decisions sit behind this exercise; record both in `DECISION.md` before you
+code:
+
+- **Storage model — embed vs reference.** These functions join two collections
+  (reference); an alternative denormalizes the customer name onto each order (embed) and
+  skips the join. The exported contract — `{ orderId, amount, customerName }[]` — is
+  **identical either way**, so the suite fixes a reference layout and cannot observe this
+  choice. `DECISION.md` is where you reason about it: one live name vs a per-order
+  snapshot, rename cost vs read locality.
+- **Orphan policy — drop vs preserve.** An order whose `customerId` matches no customer is
+  either dropped (inner join) or kept with a `null`/placeholder name (left join). **This
+  exercise fixes drop**: plain `$unwind` (no `preserveNullAndEmptyArrays`) removes the
+  empty lookup array, `joinManually` skips unmatched orders, and **both functions must
+  agree exactly**. The suite grades that inner-join outcome; `DECISION.md` is where you
+  defend drop and say when you'd preserve instead.
 
 ## Edge cases you must handle
 
