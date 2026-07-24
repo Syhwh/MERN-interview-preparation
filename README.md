@@ -141,6 +141,7 @@ its report, only then read `solution/SOLUTION.md` and its "What interviewers pro
 | 06/05 | `05-use-suspense` | React 19 `use()`, Suspense, error boundaries |
 | 07/01 | `01-job-queue` | Design capstone: priorities, retries, concurrency, events |
 | 07/02 | `02-typed-api-client` | End-to-end typing: shared zod schemas, Express + typed fetch client |
+| 07/03 | `03-resilient-pipeline` | Integrative capstone: queue + typed client + service, fault injection, retries, idempotency (underdetermined spec, invariant-graded) |
 
 ## Repo mechanics
 
