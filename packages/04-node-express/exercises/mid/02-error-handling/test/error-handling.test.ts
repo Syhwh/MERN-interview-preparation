@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
 import express from 'express'
-import type { Express } from 'express'
+import type { ErrorRequestHandler, Express } from 'express'
 import { HttpError, asyncHandler, createApp, errorHandler, notFoundHandler } from '../src/index.js'
 
 let app: Express
@@ -72,6 +72,38 @@ describe('edge cases', () => {
     const res = await request(probe).get('/x')
     expect(res.status).toBe(418)
     expect(res.body.error.message).toBe("I'm a teapot")
+  })
+
+  it('delegates to next(err) when headers were already sent — no double-send crash', async () => {
+    // A handler that starts streaming the response (flushing the headers) and
+    // THEN fails. errorHandler cannot rewrite a response that already started:
+    // the mandated headersSent guard must delegate the ORIGINAL error to
+    // next(err) instead of attempting res.status().json() — which would throw
+    // ERR_HTTP_HEADERS_SENT inside the error handler.
+    const probe = express()
+    let delegated: unknown
+    probe.get('/partial', (_req, res, next) => {
+      res.setHeader('Content-Type', 'text/plain')
+      res.write('partial-')
+      next(new Error('failed after the response started'))
+    })
+    probe.use(errorHandler)
+    // Sentinel error middleware mounted AFTER the funnel: it receives whatever
+    // errorHandler forwarded. With a correct guard that is the original error;
+    // without the guard it would be the ERR_HTTP_HEADERS_SENT thrown by the
+    // doomed re-send attempt.
+    const sentinel: ErrorRequestHandler = (err, _req, res, _next) => {
+      delegated = err
+      res.end('finalized')
+    }
+    probe.use(sentinel)
+
+    const res = await request(probe).get('/partial')
+    expect(res.status).toBe(200) // headers were flushed before the failure
+    expect(res.text).toBe('partial-finalized')
+    expect(delegated).toBeInstanceOf(Error)
+    expect((delegated as Error).message).toBe('failed after the response started')
+    expect(String((delegated as Error).message)).not.toMatch(/headers.*sent/i)
   })
 
   it('asyncHandler passes through a resolving handler untouched', async () => {

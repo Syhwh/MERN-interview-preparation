@@ -3,6 +3,22 @@ import request from 'supertest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, getAuth, signToken, verifyToken } from '../src/index.js'
 
+// Structural enforcement of the constant-time comparison: node:crypto is
+// mocked with a passthrough whose timingSafeEqual is a spy, so tests can
+// assert the implementation actually routes signature comparison through it
+// (a string `===` comparison would never touch the spy).
+const { timingSafeEqualSpy } = vi.hoisted(() => ({ timingSafeEqualSpy: vi.fn() }))
+
+vi.mock('node:crypto', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:crypto')>()
+  timingSafeEqualSpy.mockImplementation(actual.timingSafeEqual)
+  return {
+    ...actual,
+    timingSafeEqual: timingSafeEqualSpy,
+    default: { ...actual, timingSafeEqual: timingSafeEqualSpy },
+  }
+})
+
 const SECRET = 'test-secret'
 
 function bearer(token: string): string {
@@ -213,5 +229,80 @@ describe('edge cases', () => {
   it('getAuth throws HttpError(401) for a request that never passed requireAuth', () => {
     const fakeReq = {} as Parameters<typeof getAuth>[0]
     expect(() => getAuth(fakeReq)).toThrow(/auth/i)
+  })
+})
+
+describe('security hardening', () => {
+  it('verifies signatures with timingSafeEqual (constant-time), not ===', async () => {
+    // Accepting a valid token must flow through the constant-time comparison.
+    timingSafeEqualSpy.mockClear()
+    const token = signToken({ sub: 'u1' }, SECRET, { expiresInMs: 60_000 })
+    expect(verifyToken(token, SECRET).ok).toBe(true)
+    expect(timingSafeEqualSpy).toHaveBeenCalled()
+
+    // Rejecting an equal-length forgery must ALSO flow through it — this is
+    // the case a `===` shortcut would leak timing on.
+    timingSafeEqualSpy.mockClear()
+    expect(verifyToken(tamperSignature(token), SECRET)).toEqual({
+      ok: false,
+      reason: 'bad-signature',
+    })
+    expect(timingSafeEqualSpy).toHaveBeenCalled()
+
+    // And the HTTP path uses the same verifier.
+    timingSafeEqualSpy.mockClear()
+    const res = await request(createApp(SECRET)).get('/me').set('Authorization', bearer(token))
+    expect(res.status).toBe(200)
+    expect(timingSafeEqualSpy).toHaveBeenCalled()
+  })
+
+  it('an alg-swapped header (alg: none) cannot bypass verification', async () => {
+    // The token format carries an `alg` field in the header; the verifier must
+    // never honor it — HS256 is fixed server-side.
+    const token = signToken({ sub: 'u1', roles: ['admin'] }, SECRET, { expiresInMs: 60_000 })
+    const [, payload, signature] = token.split('.') as [string, string, string]
+    const noneHeader = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString(
+      'base64url',
+    )
+
+    // Variant 1: alg swapped to "none", original signature kept → the signing
+    // input changed, so the HMAC no longer matches.
+    expect(verifyToken(`${noneHeader}.${payload}.${signature}`, SECRET)).toEqual({
+      ok: false,
+      reason: 'bad-signature',
+    })
+
+    // Variant 2: the classic alg:none attack — signature stripped entirely.
+    expect(verifyToken(`${noneHeader}.${payload}.`, SECRET)).toEqual({
+      ok: false,
+      reason: 'malformed',
+    })
+
+    // End-to-end: the forged admin token gets 401, never admin access.
+    const res = await request(createApp(SECRET))
+      .get('/admin')
+      .set('Authorization', bearer(`${noneHeader}.${payload}.${signature}`))
+    expect(res.status).toBe(401)
+    expect(res.headers['www-authenticate']).toBe('Bearer')
+  })
+
+  it('a 1MB token is rejected cleanly — no crash, no acceptance', async () => {
+    // Unit level: ~1.2MB of token must neither throw nor validate.
+    const huge = `${'a'.repeat(400_000)}.${'b'.repeat(400_000)}.${'c'.repeat(400_000)}`
+    expect(() => verifyToken(huge, SECRET)).not.toThrow()
+    const result = verifyToken(huge, SECRET)
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(['malformed', 'bad-signature']).toContain(result.reason)
+
+    // HTTP level: Node's parser caps a single header at ~16KB (a larger token
+    // never reaches the middleware — the parser rejects it before Express),
+    // so probe the app path with the largest token that fits: still a clean
+    // 401 per the contract, and the app stays healthy afterwards.
+    const app = createApp(SECRET)
+    const big = `${'a'.repeat(4000)}.${'b'.repeat(4000)}.${'c'.repeat(4000)}`
+    const res = await request(app).get('/me').set('Authorization', bearer(big))
+    expect(res.status).toBe(401)
+    expect(res.body.error.reason).toBe('bad-signature')
+    await request(app).get('/public').expect(200, { ok: true })
   })
 })

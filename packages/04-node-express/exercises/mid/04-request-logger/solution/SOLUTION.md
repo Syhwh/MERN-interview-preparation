@@ -9,7 +9,9 @@ Two middleware factories, each closing over its dependency:
   fully flushed, which is the only moment `res.statusCode` and the total duration are
   final. The duration is measured with `process.hrtime.bigint()` — a monotonic clock —
   and converted to fractional milliseconds.
-- `requestId()` reads an inbound `X-Request-Id`, reuses it only if it's non-empty,
+- `requestId()` reads an inbound `X-Request-Id`, reuses it only if it's id-shaped
+  (≤128 chars of `[A-Za-z0-9._-]` — length cap + charset allowlist, since the value is
+  attacker-controlled and gets reflected into a response header and log lines),
   otherwise mints a `randomUUID()`. It stores the id on `req.requestId` (typed via a
   `declare global` augmentation of `Express.Request`) and echoes it on the response
   header.
