@@ -1,6 +1,6 @@
 # 10 — Signals (Robust Reactivity)
 
-**Difficulty**: Senior · **Time box**: 90 min · **Topics**: fine-grained reactivity, dependency graphs, glitch-freedom, scheduling, dirty-flag propagation
+**Difficulty**: Senior · **Time box**: 90 min · **Topics**: fine-grained reactivity, dependency graphs, glitch-freedom, scheduling
 
 ## Statement
 
@@ -10,7 +10,7 @@ gets interesting. In a **diamond** — `a` feeds both `b` and `c`, and an effect
 briefly show it a mix of old and new values (a **glitch**). It also recomputes derivations
 nobody is reading, and re-runs effects once per write instead of once per logical change.
 
-Build the robust version: a **pull-based, glitch-free** reactive system with the same
+Build the robust version: a **glitch-free** reactive system with the same
 core API plus batching, laziness, cleanup, dynamic dependencies, and untracked reads.
 
 - `signal(initial)` — writable value: `.get()` / `.set(next)`.
@@ -19,23 +19,6 @@ core API plus batching, laziness, cleanup, dynamic dependencies, and untracked r
   `dispose()`.
 - `batch(fn)` — coalesce writes so each effect runs at most once after the batch commits.
 - `untracked(fn)` — read without subscribing.
-
-### Recommended algorithm
-
-A pull-based design with a three-state flag per derived node — `CLEAN`, `CHECK`
-("a source might have changed"), `DIRTY` ("must recompute"):
-
-1. **Write** (`signal.set`): if the value changed (`Object.is`), mark direct dependents
-   `DIRTY` and their transitive dependents `CHECK`, and **schedule** affected effects.
-   Do not recompute anything yet.
-2. **Commit**: when the outermost `set`/`batch` finishes, **flush** scheduled effects
-   exactly once each.
-3. **Read** (`computed.get`): bring the node up to date lazily — if `CHECK`, verify each
-   source (recomputing dirty computeds on demand); recompute only if a source's value
-   actually changed; then serve the cache.
-
-This makes the diamond run the effect once with consistent values, keeps computeds lazy,
-and recomputes them only when a dependency truly changed.
 
 ## Requirements
 
@@ -72,7 +55,7 @@ and recomputes them only when a dependency truly changed.
   once it no longer reads it.
 - **Untracked**: an effect using `untracked(() => b.get())` does not re-run when `b` changes.
 - **Dispose** halts all future re-runs.
-- **Nested computed** dirty propagation stays in sync (computed-of-computed-of-…).
+- **Nested computeds** (computed-of-computed-of-…) stay consistent.
 
 ## Constraints
 
@@ -80,7 +63,7 @@ and recomputes them only when a dependency truly changed.
 - **Synchronous flush** — no `setTimeout`/microtask scheduling required; effects flush at
   the end of the outermost `set`/`batch`. (Reentrancy: a write inside a flush must not
   start a nested flush.)
-- Computeds must be **pull-based and lazy** — never eagerly recompute on write.
+- Computeds must be **lazy** — never eagerly recomputed on write.
 - `Object.is` for all equality checks.
 
 ## Example
@@ -103,23 +86,6 @@ batch(() => {
 })
 // exactly one more re-run: seen ends with [5, 14]
 ```
-
-## What a senior answer looks like
-
-- **Pull-based, three-state** propagation (`CLEAN`/`CHECK`/`DIRTY`): writes mark + schedule,
-  reads verify + recompute lazily. Can articulate *why* this kills the glitch that a push
-  model has.
-- **`CHECK` vs `DIRTY`** distinction: `CHECK` means "verify my sources"; a source that
-  recomputes to an unchanged value leaves dependents `CLEAN` — so recomputes don't cascade
-  needlessly.
-- **Scheduling with a Set** + a single flush loop, guarded against reentrancy, so batches
-  and cascades run each effect once.
-- **Dependency edges rebuilt each run** (dynamic deps) with correct unsubscription — no
-  leaks, no phantom re-runs.
-- **Cleanup lifecycle** handled uniformly: before re-run and on dispose, with the closed-over
-  value from the run that registered it.
-- Knows the tradeoffs: synchronous vs microtask flush, why computeds are lazy, and where a
-  cycle (an effect writing a signal it reads) would loop.
 
 ## Run
 

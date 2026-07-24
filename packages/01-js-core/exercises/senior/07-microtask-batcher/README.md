@@ -23,9 +23,7 @@ const alice = batcher.add('u1')
 const bob = batcher.add('u2')
 ```
 
-The batch boundary is the **microtask queue**: the first `add()` of a tick schedules
-processing with `queueMicrotask` (or `Promise.resolve().then`), so everything added
-before the stack unwinds joins the batch. `setTimeout` is forbidden — a macrotask
+The batch boundary is the **microtask queue** — `setTimeout` is forbidden: a macrotask
 would let paints and I/O events slip in between, defeating the point.
 
 ## Requirements
@@ -94,22 +92,6 @@ batcher.add('u4')            // ...starts a second batch
 
 batcher.flush()              // don't wait for the microtask — send it now
 ```
-
-## What a senior answer looks like
-
-- One `pending` batch object (`items` + per-caller resolve/reject pairs) created by
-  the first `add()` of a tick, which is also what schedules the single microtask —
-  no flags that drift out of sync with the queue
-- Clears `pending` **before** invoking `processBatch`, which is precisely what makes
-  mid-flight and reentrant `add()` calls open a fresh batch instead of mutating one
-  that is already being processed
-- A dispatch guard shared by `flush()` and the scheduled microtask, so racing them
-  processes the batch exactly once and both get the same completion promise
-- Validates the results array *inside* the same try/catch as the invocation — one
-  rejection path, every caller settled exactly once, no promise left hanging
-- Can explain *why* the microtask queue is the right boundary (batches everything
-  from the current stack without yielding to rendering/I/O, which `setTimeout`
-  would)
 
 ## Run
 

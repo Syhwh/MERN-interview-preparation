@@ -11,9 +11,7 @@ one fact.
 
 Implement `myCall`, `myApply`, and `myBind` from scratch. You may **not** invoke the
 native `call`, `apply`, or `bind` on the target function — the whole point is to
-reproduce their semantics using only property assignment and invocation. For `myCall`
-and `myApply`, the classic technique is: attach the function to the receiver under a
-**temporary symbol-keyed property**, invoke it as a method, then remove the property.
+reproduce their semantics using only property assignment and invocation.
 
 ```js
 myCall(fn, thisArg, ...args)      // like fn.call(thisArg, ...args)
@@ -50,10 +48,9 @@ original prototype.
 - `thisArg` `null` / `undefined` → function sees `globalThis`
 - Primitive `thisArg` → function sees the boxed wrapper (`typeof this === 'object'`,
   `this instanceof Number`, `this.valueOf()` recovers the primitive)
-- The temporary property is **symbol-keyed and unique** — it must not collide with any
-  existing property, and the receiver's own keys (string *and* symbol) must be
-  byte-identical before and after the call
-- Cleanup happens **even if `fn` throws** — no leftover property on the receiver
+- The receiver's own keys (string *and* symbol) must be byte-identical before and
+  after the call — no clobbered or leftover properties
+- No leftover property on the receiver **even if `fn` throws**
 - `myApply` with an array-like (`{ length: 2, 0: 'a', 1: 'b' }`), and with
   `null`/`undefined` meaning zero args
 - Binding an **already-bound** function: the innermost `thisArg` wins, partial
@@ -66,9 +63,8 @@ original prototype.
 
 - No external libraries. Plain modern JS (ESM).
 - **Never call `fn.call`, `fn.apply`, `fn.bind`, `Reflect.apply(fn, …)`, or
-  `Function.prototype.{call,apply,bind}.call(fn, …)`** — invocation of the target must
-  go through the temporary-property technique. (`Reflect.construct` is allowed inside
-  `myBind` for the `new` path — plain invocation cannot construct classes.)
+  `Function.prototype.{call,apply,bind}.call(fn, …)`.** (`Reflect.construct` is allowed
+  inside `myBind` for the `new` path — plain invocation cannot construct classes.)
 - `myBind` may use `myCall` internally — build the trio as a coherent unit, not three
   copies of the same trick.
 
@@ -90,23 +86,6 @@ const MakeX1 = myBind(Point, { ignored: true }, 1)
 const p = new MakeX1(2)                            // thisArg ignored under `new`
 p instanceof Point                                 // true — original prototype
 ```
-
-## What a senior answer looks like
-
-- One private helper turns `thisArg` into a receiver (`null`/`undefined` →
-  `globalThis`, primitives → `Object(thisArg)`), used consistently by all three
-- A fresh `Symbol()` per invocation makes collision *impossible by construction* —
-  no name-probing loops
-- `try`/`finally` around the invocation so the temp property is removed on the throw
-  path too — and `Object.defineProperty` with `enumerable: false` so the function
-  never observes the temp key while enumerating its own `this`
-- `myBind` distinguishes call vs construct with `new.target`, and uses
-  `Reflect.construct(fn, args)` on the construct path — explaining *why* a manual
-  `Object.create` + invoke can't handle class constructors
-- `myApply` normalizes array-likes once (`Array.from` / length walk) instead of
-  assuming a real array
-- Knows the deliberate divergence: native `call` in strict-mode functions does *not*
-  box primitives; this implementation always boxes (the classic interview contract)
 
 ## Run
 

@@ -44,8 +44,8 @@ const memoized = memoize(fn, {
 - `NaN`, `+0`/`-0`, `undefined` vs missing argument, `null` vs `undefined`
 - `bigint` keyed apart from an equal-valued `number` (`1n` ≠ `1`); registered
   symbols (`Symbol.for('x')`) collapse to one key, distinct unregistered symbols
-  do not; a multi-arg list must never collide with its joined string (`('a','b')`
-  ≠ `('a,b')`) and `NaN` must never collide with `null`
+  do not; `('a','b')` and `('a,b')` are different keys; `NaN` and `null` are
+  different keys
 - Two different objects with identical shape → two different entries
 - `maxSize: 1` (every distinct call evicts the previous entry)
 - A cache hit on entry A, then inserting past capacity, must evict B — not A
@@ -58,7 +58,7 @@ const memoized = memoize(fn, {
 - No external libraries. Plain modern JS (ESM).
 - Cache-key computation must not serialize whole objects (no `JSON.stringify` of
   arguments) — object arguments must be keyed by identity and must not leak memory
-  after the objects are otherwise unreachable *(hint: WeakMap)*.
+  after the objects are otherwise unreachable.
 - Hits must be O(1)-ish — no scanning all entries per call.
 
 ## Example
@@ -74,15 +74,6 @@ slowSquare(4) // 16 — cache full: evicts LRU entry
 // ...1001ms later:
 slowSquare(3) // recomputed (TTL expired)
 ```
-
-## What a senior answer looks like
-
-- Uses `Map` insertion order for LRU (delete + re-set on hit) instead of timestamps or arrays
-- Keys object arguments through a `WeakMap` identity registry — no leaks, no serialization
-- Caches the **promise**, not the resolved value, so concurrent callers share in-flight work; evicts on rejection without swallowing or replacing the caller's promise
-- Lazy TTL check on read — no `setTimeout` bookkeeping
-- Forwards `this` correctly (`function` + `apply`, not arrow)
-- Clean separation: key derivation, storage policy (TTL/LRU), and invocation are readable as distinct concerns
 
 ## Run
 

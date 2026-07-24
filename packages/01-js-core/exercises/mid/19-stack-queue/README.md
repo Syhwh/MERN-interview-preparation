@@ -22,7 +22,7 @@ boolean. 5. `get size`.
 1. `enqueue(value)` — add to the back. 2. `dequeue()` — remove/return the front (or
 `undefined`). 3. `peek()` — return the front without removing (or `undefined`).
 4. `isEmpty()` — boolean. 5. `get size`. **`dequeue` must be O(1) amortized** — do **not**
-use `array.shift()` naively (that's O(n)). Use two stacks or a moving head index.
+use `array.shift()` naively (that's O(n)).
 
 ### `MinStack` (LIFO + O(1) min)
 1. `push(value)`, `pop()`, `peek()` as a normal stack. 2. `getMin()` — the current minimum
@@ -49,8 +49,7 @@ of all elements, in **O(1)** (or `undefined` if empty). All four operations are 
 - No external libraries. Plain modern JS (ESM).
 - `Queue.dequeue` must not be O(n) per call — document your amortized-O(1) technique in
   code comments / SOLUTION.md.
-- `MinStack` must not scan its contents to find the min — keep an auxiliary structure so
-  `getMin` is O(1).
+- `MinStack` must not scan its contents to find the min — `getMin` must be O(1).
 
 ## Example
 
@@ -74,19 +73,6 @@ m.getMin() // 1
 m.pop()    // 1
 m.getMin() // 3
 ```
-
-## What a strong answer looks like
-
-- Builds `Queue` on **two stacks** (inbox/outbox) or a **head index**, so `dequeue` is
-  amortized O(1) — and can explain why each element is moved at most once (the amortized
-  argument).
-- Never reaches for `array.shift()` in the queue, and knows why it's O(n).
-- Implements `MinStack` with a parallel "min-so-far" stack (push `min(value, currentMin)`
-  alongside each element), so `getMin` is a single read and duplicate minima are handled
-  for free — rather than a separate strictly-decreasing stack that needs careful
-  equal-value bookkeeping.
-- Returns `undefined` (not an exception) for empty-structure reads, consistently.
-- Keeps `size`/`isEmpty` derived from the underlying storage so they can't drift.
 
 ## Run
 

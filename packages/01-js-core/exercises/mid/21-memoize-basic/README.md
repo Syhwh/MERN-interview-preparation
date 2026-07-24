@@ -48,7 +48,7 @@ const memoized = memoize(fn, {
   `Symbol('x')` values are distinct despite sharing a description.
 - `NaN` equals `NaN`; `+0` equals `-0` (SameValueZero)
 - The key must not **collide across argument boundaries**: `memoized('a b')` (one arg) and
-  `memoized('a', 'b')` (two args) are different keys — a naive `.join(' ')` conflates them.
+  `memoized('a', 'b')` (two args) are different keys.
 - Under the **default** key, two distinct objects collapse to one entry (`{a:1}` and
   `{b:2}` hit the same cache slot) — this is exactly why a `resolver` exists; the resolver's
   derived key is also what `delete(...args)` targets.
@@ -59,13 +59,13 @@ const memoized = memoize(fn, {
 - `this` reaches both `fn` and `resolver`
 - A synchronous throw is not cached — the next call re-invokes `fn`; frozen arguments are
   never mutated
-- Lookups stay O(1) at scale (50k+ distinct keys) — a `Map`, not a per-call scan
+- Lookups stay O(1) at scale (50k+ distinct keys) — no per-call scan
 
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
 - No LRU — the cache is unbounded until you `clear()`/`delete()` or entries go stale.
-- Hits must be O(1)-ish — no scanning all entries per call. Reach for a `Map`.
+- Hits must be O(1)-ish — no scanning all entries per call.
 
 ## Example
 
@@ -78,19 +78,6 @@ price('abc') // cached    (calls === 1)
 // ...1000ms later:
 price('abc') // recomputed (TTL expired, calls === 2)
 ```
-
-## What a strong answer looks like
-
-- A single `Map<key, { value, expiresAt }>`; hits are a `get` + a timestamp compare, not a scan.
-- Per-argument key derivation that gets SameValueZero for free (`String(NaN) === 'NaN'`,
-  `String(-0) === '0'`), assigns stable ids to symbols, and deliberately normalizes every
-  object/function argument to one shared tag rather than reaching for
-  `JSON.stringify(args)`.
-- Invokes `fn` **before** writing the cache, so a synchronous throw stores nothing.
-- Lazy TTL: `now < expiresAt` on read, and `>= ttlMs` treated as stale — no `setTimeout` bookkeeping.
-- Forwards `this` with `fn.apply(this, args)` (a `function`, not an arrow) to both `fn` and the resolver.
-- Names the resolver limitation out loud: the default key can't tell two distinct objects
-  apart, which is exactly what the resolver is for.
 
 ## Run
 

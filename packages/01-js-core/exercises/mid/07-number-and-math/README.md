@@ -63,18 +63,6 @@ range(5, 0)             // [5, 4, 3, 2, 1]
 range(0, 10, 3)         // [0, 3, 6, 9]
 ```
 
-## What a strong answer looks like
-
-- `clamp` is `Math.min(max, Math.max(min, n))` — no branchy `if` ladder.
-- `roundTo` scales, rounds, unscales, and the author can *explain* the `1.005` result
-  rather than being surprised by it in review.
-- `inRange` respects the half-open interval deliberately (`<` on the high end), matching
-  how slice/window ranges compose without overlap.
-- `average` returns `NaN` for the empty case honestly instead of `0` — an empty mean is
-  undefined, and `0` would be a silent lie.
-- `range` infers direction and uses the `step` magnitude, guarding against a `0` step so
-  it can never loop forever.
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/07-number-and-math` — your implementation

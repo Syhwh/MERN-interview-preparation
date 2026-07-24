@@ -23,8 +23,8 @@ Implement five functions.
 ### `fib(n)`
 - The `n`-th Fibonacci number: `fib(0) === 0`, `fib(1) === 1`.
 - A negative `n` **or** a non-integer `n` throws a `RangeError`.
-- Must run in **linear time** — memoize or iterate. Naive `fib(n-1) + fib(n-2)` is O(2ⁿ)
-  and will time out on the performance test. Results must be exact through `fib(78)`.
+- Must run in **linear time** — an exponential-time implementation will time out on the
+  performance test. Results must be exact through `fib(78)`.
 
 ### `deepSum(nested)`
 - The sum of every **finite number** found anywhere in an arbitrarily nested **array**.
@@ -51,8 +51,7 @@ Implement five functions.
   same node appearing twice as a **sibling** is legitimate sharing, not a cycle.
 - Works for nodes with **any** shape — do not assume an `id` or any particular property.
 - Must not mutate the tree.
-- Accumulate with a loop push, not `result.push(...flattenTree(child))`: spreading passes
-  every descendant as a separate argument and throws past roughly 125k of them.
+- Very wide subtrees (200k+ children) must flatten without a stack overflow.
 
 ### `power(base, exp)`
 - `base ** exp` for a **non-negative integer** `exp`, computed recursively.
@@ -60,11 +59,8 @@ Implement five functions.
 - `power(base, 0) === 1` for any base (including `power(0, 0) === 1`); `power(0, n>0) === 0`.
 - `base` may be negative (sign follows even/odd `exp`) or any number. A result too large
   for `Number` overflows to `Infinity` — that's acceptable, not an error.
-- Must use **O(log exp)** recursion depth — exponentiation by squaring, not one frame per
-  unit of `exp`. This is what makes the overflow rule above actually reachable: a linear
-  `base * power(base, exp - 1)` exhausts the stack around `exp ≈ 10⁴`, so it throws a
-  `RangeError` exactly where the contract promises `Infinity`. `power(2, 1e9)` must return
-  `Infinity`, not throw.
+- Must use **O(log exp)** recursion depth. `power(2, 1e9)` must return `Infinity`, not
+  throw.
 
 ## Edge cases you must handle
 
@@ -136,10 +132,7 @@ index:  0  1  2  3  4  5  6
 value:  0  1  1  2  3  5  8
 ```
 
-Therefore `fib(6)` returns `8`. A direct recursive definition branches into two calls,
-and those calls repeatedly calculate the same indices. Your implementation must retain
-earlier results (memoization) or build the sequence once (iteration), so the amount of
-work grows linearly with `n`.
+Therefore `fib(6)` returns `8`. The amount of work must grow linearly with `n`.
 
 ```js
 fib(0)   // 0
@@ -227,7 +220,7 @@ Shared nodes and cycles are different. A shared node may appear in two separate 
 and is included twice. A cycle points back to a node on the current recursive path and
 must throw instead of recurring forever.
 
-### `power`: shrink the exponent quickly
+### `power`
 
 The mathematical base case is an exponent of zero:
 
@@ -236,16 +229,6 @@ power(7, 0)   // 1
 power(2, 5)   // 32
 power(-2, 3)  // -8
 power(-2, 4)  // 16
-```
-
-To keep recursion depth logarithmic, split the exponent into halves instead of subtracting
-one on every call. For an even exponent, calculate the half-power once and square it. For
-an odd exponent, account for one additional factor of the base.
-
-```text
-2^8 -> use 2^4 -> use 2^2 -> use 2^1
-
-Only a logarithmic number of recursive levels is needed.
 ```
 
 ## Quick examples
@@ -262,20 +245,6 @@ const tree = {
 }
 flattenTree(tree).map((n) => n.id)  // ['a', 'b', 'c', 'd']  (pre-order)
 ```
-
-## What a strong answer looks like
-
-- **Guard clauses first**: validation (`Number.isInteger` + range) and base cases sit at
-  the top, so the recursive body only handles the general case.
-- `fib` memoizes (a closure-scoped cache) or iterates — and the candidate can explain *why*
-  naive double recursion is O(2ⁿ). The suite's `fib(70)` test fails any exponential answer.
-- `deepSum` recurses on arrays and adds only `Number.isFinite(x)` values — no `flat()`
-  shortcut that hides the recursion, no accidental string coercion, no `NaN`/`Infinity` leak.
-- `flattenTree` is "push self, then recurse over children", defaulting the children list to
-  `[]` so leaves need no special branch. It **returns the original node references** —
-  cloning is wasteful and loses identity; the evaluator flags unnecessary copies.
-- `power` validates `exp` (so a negative exp errors instead of recursing forever) and lets
-  large results overflow to `Infinity` rather than pretending to guard it.
 
 ## Run
 

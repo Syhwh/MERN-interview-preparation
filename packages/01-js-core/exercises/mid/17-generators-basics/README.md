@@ -63,18 +63,6 @@ their sources on demand.
 [...chunk([1, 2, 3, 4, 5], 2)]       // [[1, 2], [3, 4], [5]]
 ```
 
-## What a strong answer looks like
-
-- Writes each as a `function*` and yields lazily — never materializes an intermediate
-  array just to return it.
-- `zip` grabs each iterable's iterator once and advances them in lockstep, stopping the
-  moment any `next()` reports `done` — it doesn't pre-measure lengths (which would break
-  on infinite or one-shot iterables).
-- Validates `size`/`step` at the top with a `RangeError`, before yielding anything.
-- Iterates sources via `for...of` / the iterator protocol so strings and `Set`s work,
-  rather than assuming `.length` and index access.
-- Emits the final short `chunk` after the loop instead of dropping it.
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/17-generators-basics` — your implementation

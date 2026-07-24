@@ -56,7 +56,7 @@ prototypes, and the built-in container types.
 - No external libraries. Plain modern JS (ESM).
 - The input must never be mutated.
 - One visit per node: overall O(n) in the number of values reached — cycle handling
-  must not degrade to exponential re-cloning of shared subtrees *(hint: WeakMap)*.
+  must not degrade to exponential re-cloning of shared subtrees.
 
 ## Example
 
@@ -78,19 +78,6 @@ copy.a === shared                                   // false — it's a clone
 copy.createdAt instanceof Date                      // true
 copy.latencies.get('p50').value = 99                // original untouched
 ```
-
-## What a senior answer looks like
-
-- A **WeakMap `seen` registry**, consulted before dispatch and written **before
-  recursing into children** — that single ordering decision is what makes cycles work
-- Dispatch on concrete type (Date, RegExp, ArrayBuffer/views, Map, Set, Array) *before*
-  the generic object path, each branch registering its clone for identity sharing
-- Copies own enumerable keys via `Object.keys` + `Object.getOwnPropertySymbols`
-  (filtered for enumerability) — which also preserves array holes for free
-- Uses `Object.defineProperty` (or is able to explain why plain assignment risks
-  triggering inherited setters on the clone)
-- States the deliberate decisions out loud: functions by reference, accessors
-  flattened to values, per-view buffers for TypedArrays
 
 ## Run
 

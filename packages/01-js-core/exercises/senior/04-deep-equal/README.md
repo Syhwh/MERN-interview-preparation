@@ -33,7 +33,7 @@ deepEqual(a, b)                                // true — cycles must terminate
    **RegExp** by `source` + `flags`. **Boxed primitives** (`new Number(1)`) by
    wrapped value (SameValueZero) — never equal to the bare primitive.
 4. **Arrays**: same length, and holes are respected — a sparse hole is **not** equal
-   to an explicit `undefined` (check presence with `in`, not just values).
+   to an explicit `undefined`.
 5. **Plain objects**: own **enumerable** string *and* symbol keys; key-count check so
    `{ a: 1 }` ≠ `{ a: 1, b: undefined }`; values deep-compared.
 6. **Map**: same size; keys matched by **SameValueZero identity only** (two
@@ -79,8 +79,8 @@ deepEqual(a, b)                                // true — cycles must terminate
 - No external libraries. Plain modern JS (ESM).
 - No serialization shortcuts — `JSON.stringify` comparison is disqualifying (loses
   `undefined`/symbols/holes, throws on cycles and BigInt, order-sensitive).
-- Cycle tracking must not leak: use `WeakMap`/`WeakSet` so the tracker never retains
-  compared objects.
+- Cycle tracking must not leak: the tracker must never retain compared objects after
+  the call returns.
 - Aim for O(n) over the structure size; Set matching may be O(k²) in members per
   set — know and say why.
 
@@ -93,26 +93,6 @@ deepEqual(new Set([{ x: 1 }]), new Set([{ x: 1 }])) // true — deep membership
 deepEqual(new Map([[{}, 1]]), new Map([[{}, 1]]))   // false — Map keys by identity
 deepEqual(new Uint8Array([1]), new Int8Array([1]))  // false — different types
 ```
-
-## What a senior answer looks like
-
-- One `sameValueZero` fast path up front handles all primitives, `NaN`, `±0`, and
-  reference-identical objects in a single check — the rest of the function only ever
-  sees two distinct non-null objects
-- The **prototype identity gate runs once, early**, and quietly kills half the edge
-  cases (object vs array, plain vs null-proto, `Uint8Array` vs `Int8Array`, boxed vs
-  plain)
-- Cycle handling tracks **pairs in progress** (`WeakMap<object, WeakSet<object>>`),
-  assumes equality on re-entry (coinduction), and **unwinds the mark when the pair's
-  comparison completes** — a mark that outlives its stack frame turns "these were
-  unequal" into a cached "equal"
-- Holes vs `undefined` via `i in arr` on **both** sides; object keys via key-count +
-  `Object.hasOwn` on the other side — no zip-by-index over two key arrays
-- Knows `Map.prototype.has` already *is* SameValueZero — key matching needs no extra
-  machinery, only values recurse
-- Set matching consumes matched partners (multiplicity!), and the candidate can say
-  why greedy matching is safe here: deep equality is transitive, so equivalence
-  classes make any in-class choice interchangeable
 
 ## Run
 

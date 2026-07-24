@@ -107,25 +107,6 @@ function Weird() { return { hijacked: true } }
 instantiate(Weird).hijacked                 // true — object return wins
 ```
 
-## What a senior answer looks like
-
-- `instantiate` is `Reflect.construct` plus validation — and the candidate can
-  *whiteboard* the manual algorithm (`Object.create(Ctor.prototype)`, invoke with the
-  instance as `this`, return object-or-instance) and articulate exactly why it cannot
-  construct classes
-- `myInstanceOf` validates the right-hand side *before* touching the left (matching
-  the operator's own order), and the walk is a simple `while` over
-  `Object.getPrototypeOf` — no recursion, no visited-set theatrics (prototype chains
-  cannot cycle)
-- Knows `typeof value !== 'object' && typeof value !== 'function'` is the precise
-  "primitive" test — and that `null` needs its own check
-- `extend` uses `Object.create(Parent.prototype)` + a property *descriptor* for
-  `constructor` (non-enumerable, like the language does) rather than plain assignment
-- Statics copied with `Object.getOwnPropertyDescriptor`/`defineProperty` so getters
-  survive, skipping function plumbing keys (`prototype`, `name`, `length`)
-- Can name what the pattern still lacks vs `class`: no `super`, statics are copied
-  (snapshot) rather than inherited through `Object.setPrototypeOf(Child, Parent)`
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/senior/03-new-and-prototypes` — your implementation

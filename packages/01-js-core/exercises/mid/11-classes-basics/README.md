@@ -59,17 +59,6 @@ acc.withdraw(999) // throws RangeError — balance still 120
 BankAccount.fromCents(1050).balance // 10.5
 ```
 
-## What a strong answer looks like
-
-- Uses `#balance` and guards every mutation with a single positive-number check
-  (`amount > 0` naturally rejects `0`, negatives, and `NaN`).
-- Validates **before** mutating so a rejected `withdraw` can't leave the balance dirty.
-- Exposes `balance` as a getter with no setter, so the invariant can't be bypassed.
-- `fromCents` is a `static` factory returning a `new BankAccount(...)` rather than a
-  free function, keeping construction logic on the class.
-- Knows why `#balance` is genuinely private: it is not an own enumerable property, so it
-  never shows up in `Object.keys`, spreads, or `JSON.stringify`.
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/11-classes-basics` — your implementation

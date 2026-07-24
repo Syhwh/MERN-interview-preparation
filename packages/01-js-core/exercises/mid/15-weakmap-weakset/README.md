@@ -63,18 +63,6 @@ tracker.wasVisited(user)   // true
 tracker.wasVisited({})     // false
 ```
 
-## What a strong answer looks like
-
-- Closes over a `WeakMap`/`WeakSet` so the storage is genuinely private and GC-friendly —
-  nothing leaks the backing collection.
-- Validates object-ness up front (`typeof key === 'object' && key !== null`, or
-  `typeof === 'function'`) and throws a `TypeError` with a clear message, rather than
-  letting the built-in throw an opaque one — or worse, silently mis-storing.
-- `memoizeByObject` uses `has` (not a truthiness check) so a cached `undefined`/`0`/`false`
-  result is still treated as a hit.
-- Can explain the GC win: entries vanish when the key object becomes unreachable, so
-  long-lived caches don't pin short-lived objects in memory.
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/15-weakmap-weakset` — your implementation

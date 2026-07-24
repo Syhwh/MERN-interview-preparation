@@ -67,17 +67,6 @@ mergeMaps(new Map([['a', 1]]), new Map([['a', 9], ['b', 2]]))
 // Map { 'a' => 9, 'b' => 2 }
 ```
 
-## What a strong answer looks like
-
-- Reaches for `Map` deliberately because keys may be numbers or objects and insertion
-  order matters — and can say why a plain object would break both.
-- Builds counts/groups with `map.get(key) ?? default` rather than `has` + `get`
-  double-lookups where it reads cleanly.
-- Preserves order by never re-inserting an existing key (updating a value in place keeps
-  its position; `set` on an existing key does not move it).
-- Documents the last-wins tie-break for `invertMap` instead of leaving it implicit.
-- Uses a single regex + lowercase for tokenization rather than fragile `split(' ')`.
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/13-map-usage` — your implementation

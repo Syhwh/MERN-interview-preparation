@@ -83,20 +83,6 @@ off()
 store.dispatch({ type: 'INCREMENT' }) // state is 2, nothing logged
 ```
 
-## What a strong answer looks like
-
-- An `isDispatching` flag guarding both `dispatch` re-entry and `getState` — the
-  invariant that a reducer sees a frozen world.
-- Copy-on-write listener lists (a `currentListeners`/`nextListeners` pair, or a
-  `Map` snapshot) so subscribe/unsubscribe during a notify are deferred to the
-  next dispatch instead of mutating the live loop.
-- `combineReducers` that tracks a `hasChanged` flag and returns the *original*
-  state object when every slice is referentially unchanged — the cheap `===`
-  that powers `connect`/`useSelector` bail-outs.
-- A private, unguessable init action type so user reducers can't intercept it.
-- `dispatch` returns the action (enables middleware chaining later) and validates
-  at the boundary with a real `TypeError`, not a string throw.
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/22-redux-store-basic` — your implementation

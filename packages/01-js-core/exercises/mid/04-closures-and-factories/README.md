@@ -40,15 +40,14 @@ instance — no shared module-level state.
 - **`createCounter`** honors any numeric `step`, including **negative** and **decimal**
   steps (`createCounter(0, -1).inc()` → `-1`; `createCounter(0, 0.5).inc()` → `0.5`). Every
   mutator returns the new value, and `value()` always agrees with the last mutator.
-- **`once`** caches by a `called` flag, so an `undefined` first result is memoized (no
-  re-run). When `fn` returns an object, the **identical reference** is returned on every
-  later call. All arguments — not just the first — are forwarded to `fn` on the first call,
-  along with `this`; later calls ignore their arguments and receiver. The flag is set
-  **before** `fn` runs, which gives two consequences worth knowing: an `fn` that calls its
-  own wrapper does not recurse (the inner call returns the not-yet-assigned result), and a
-  first call that **throws** is not retried — the error propagates once, then later calls
-  return `undefined`. "Exactly one attempt" is the contract; see SOLUTION.md for the
-  rethrow and retry alternatives.
+- **`once`**: an `undefined` first result is memoized (no re-run). When `fn` returns an
+  object, the **identical reference** is returned on every later call. All arguments —
+  not just the first — are forwarded to `fn` on the first call, along with `this`; later
+  calls ignore their arguments and receiver. The first call counts **before** `fn` runs:
+  an `fn` that calls its own wrapper does not recurse (the inner call returns the
+  not-yet-assigned result), and a first call that **throws** is not retried — the error
+  propagates once, then later calls return `undefined`. "Exactly one attempt" is the
+  contract.
 - **`createCounter`** with `step: 0` makes `inc`/`dec` no-ops that still report the current
   value.
 - **`createToggle`** coerces both its `initial` argument and every `set(v)` argument through
@@ -80,16 +79,6 @@ t.value()    // false
 t.toggle()   // true
 t.set(0)     // false
 ```
-
-## What a strong answer looks like
-
-- State lives in a single closed-over variable per factory; methods are the only way to
-  touch it (true encapsulation, no leaked field).
-- `once` caches with a `called` flag rather than checking whether the cached value is
-  `undefined` — so a legitimately-`undefined` first result is still memoized.
-- `once` uses `fn.apply(this, args)` so `this` and arguments are forwarded on the first
-  call.
-- `set` funnels through `Boolean(v)` rather than an `if`/`else` returning literals.
 
 ## Run
 

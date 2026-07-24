@@ -67,18 +67,6 @@ list.reverse()        // relinks in place, returns the list
 [...list]             // [9, 1]
 ```
 
-## What a strong answer looks like
-
-- Keeps `head`, `tail`, and `size` in sync on every mutation, and resets `tail` to `null`
-  when the list becomes empty (the classic bug: forgetting `tail` on the last `pop`).
-- Implements `reverse()` with the three-pointer (`prev`/`curr`/`next`) walk and swaps
-  `head`/`tail` — O(n) time, O(1) space, no array round-trip.
-- Makes the list iterable with a generator that walks `next`, so `for...of`, spread, and
-  `Array.from` all work and `toArray` can reuse it.
-- Guards `get(i)` against negative and out-of-range indices instead of walking off the end.
-- Accepts that `pop()` is O(n) on a singly linked list (must find the second-to-last node)
-  and can say why a doubly linked list or a tail-`prev` would make it O(1).
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/18-linked-list` — your implementation
