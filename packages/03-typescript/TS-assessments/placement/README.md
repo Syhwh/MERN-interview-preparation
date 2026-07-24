@@ -86,17 +86,21 @@ tsc, so a green vitest run alone proves nothing about your types.
 
 ## Verdicts — per thread, never overall
 
-| Thread | Confident (green in one or two tries, within time) | Shaky (needed the tests to tell you what tsc already said, ran over, or laundered a type) |
-| --- | --- | --- |
-| 1 · read-and-fix-a-compiler-error | ready for mid-tier error surfaces | practice reading tsc output on the basics/strict-mode material first |
-| 2 · annotate-existing-js | ready for mid-tier generics | revisit pre-mid generics + `keyof`/indexed-access material first |
-| 3 · narrow-a-union | ready for mid-tier narrowing | redo the narrowing/discriminated-union pre-mid material first |
+Each thread on its own — no single pass/fail.
 
-- **All three confident** → start TS mid at exercise 01.
-- **Shaky on exactly one thread** → work the pre-mid material for that thread,
-  then start TS mid at 01 (expect friction in that topic).
-- **Shaky on two or more** → do the pre-mid TS material end-to-end before
-  entering the mid tier; re-place afterwards.
+- **Confident** (green in one or two tries, within the time box, no laundered type) →
+  start TS **mid at exercise 01**.
+- **Shaky** (needed the tests to tell you what `tsc` already said, ran over, or reached for
+  `any`/`as`/`!`) → do the **junior** exercises for that thread first, then **re-take**:
+
+  | Shaky thread | Do these first |
+  |---|---|
+  | 1 · read-and-fix-a-compiler-error | `exercises/junior/05-strict-null`, then `02-primitives-and-inference` |
+  | 2 · annotate-existing-js | `exercises/junior/01-annotate-js`, then `06-function-and-array-types` |
+  | 3 · narrow-a-union | `exercises/junior/04-typeof-narrowing`, then `03-interfaces-vs-aliases` |
+
+  (Each junior exercise names its own mid successor, so once it's green you know where to
+  rejoin.) Shaky on two or more threads → work the junior TS set end-to-end, then re-place.
 
 ## Held-out suite
 

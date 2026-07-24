@@ -34,18 +34,28 @@ The `exercise-evaluator` agent runs the tests, adversarially reads your code, sc
 against `RUBRIC.md`, and reports a hire signal with concrete evidence — including what
 would break your code that the tests don't catch.
 
-## Two difficulty tiers
+## Difficulty tiers
 
-Every package holds two tiers under `exercises/`:
+Every package holds `senior/` and `mid/`; the three foundational packages also hold a
+`junior/` pre-mid tier under `exercises/`:
 
 - **`senior/`** — build-it-from-scratch, deep edge-case defense (the set indexed below).
 - **`mid/`** — mid-senior: usage-level, idiomatic, one rung down. Different, more
   foundational topics (use promises rather than implement one; consume utility types
   rather than build them; classes, `Map`/`Set`/`WeakMap`, decorators, hooks basics).
+- **`junior/`** (`01-js-core`, `02-js-async`, `03-typescript` only) — pre-mid language
+  semantics for a learner a placement assessment routed below mid. The most prescriptive
+  tier: exact signatures, restrictions, worked examples, a partial scaffold, and hints.
 
 The evaluator reads each README's `Difficulty:` tag and calibrates its hire bar to the
-tier. Paths are `packages/<pkg>/exercises/<senior|mid>/<nn>-<slug>/`. The mid-senior
-index lives in [`MID.md`](./MID.md).
+tier. Paths are `packages/<pkg>/exercises/<junior|mid|senior>/<nn>-<slug>/`. Indexes:
+mid-senior in [`MID.md`](./MID.md), pre-mid in [`JUNIOR.md`](./JUNIOR.md). The full
+learner route — placement → junior (if needed) → mid → senior — is in [`PATH.md`](./PATH.md).
+
+**Not sure where to start?** Take a placement assessment
+(`packages/<pkg>/<PKG>-assessments/placement`) — it gives a **per-thread** verdict and
+points a shaky thread at the junior exercises that close the gap. See the Assessments
+section below.
 
 ## Assessments (closed-book)
 

@@ -38,11 +38,19 @@ and one gate would hide exactly that.
 Run one with `pnpm assess <pkg> placement` (e.g. `pnpm assess js-core placement`) or
 `pnpm vitest run <placement-path>`; held-out probes run via `pnpm test:held-out`. The
 assessment README tells you, per thread: **confident → start that thread at mid/01** /
-**shaky → do the pre-mid work for that thread first**. There is no single pass/fail.
+**shaky → do the junior exercises for that thread first**. There is no single pass/fail.
 
-After remediating a weak thread, **re-place** that thread (the evaluator rotates the
-held-out probes). This loop is the whole point of placement: enter each thread at the rung
-that's actually hard for you.
+### Step 0.5 — Junior (only the threads placement flagged)
+
+If a thread came out shaky, the placement README points you at concrete **junior**
+exercises (`packages/<pkg>/exercises/junior/`, indexed in [`JUNIOR.md`](./JUNIOR.md)) — the
+pre-mid tier of language semantics: value/reference, scope, promise sequencing, typing
+existing code. Do *only* the threads you were shaky on; a junior exercise names its mid
+successor, so you know exactly where to rejoin.
+
+After a junior thread is green, **re-place** that thread (the evaluator rotates the held-out
+probes). This loop is the whole point of placement: enter each thread at the rung that's
+actually hard for you, and don't grind exercises you've already outgrown.
 
 ---
 
