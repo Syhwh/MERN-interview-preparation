@@ -39,22 +39,25 @@ Response fields:
 - `total` — number of items after `search` filtering.
 - `totalPages` — `ceil(total / limit)`, or `0` when `total` is `0`.
 
-### Handling invalid query values — documented decision
+## Decision (record before you implement)
 
-This implementation **coerces invalid values to safe defaults rather than returning 400**
-(chosen for consistency; the alternative — rejecting with a 400 + issues — is equally
-defensible and is what the senior REST exercise does):
+Invalid or out-of-range query values — `?limit=abc`, `?limit=999`, `?page=0`, an unknown
+`?sort` field — force a policy choice you must make **before** coding and record in
+`DECISION.md`:
 
-- non-integer / < 1 `page` → `1`
-- non-integer `limit` → `10`; out-of-range `limit` → clamped into `1..100`
-- unknown sort field or bad direction → sorting is skipped (original order kept)
+- **Coerce / clamp** to a safe value, serve `200`, and echo the effective `page`/`limit`.
+- **Reject with `400`** and a machine-readable `issues` list.
 
-The response always echoes the effective `page`/`limit` so the client sees what was used.
+Apply your choice **uniformly** across every parameter. The suite accepts either branch;
+`DECISION.md` is where you defend the one you picked and name what would change it. The
+one behavior fixed regardless of choice: the response echoes the effective `page`/`limit`
+(coerce) or names the offending fields (400), and an unknown sort field or bad direction
+is always ignored (original order kept) rather than erroring.
 
 ## Edge cases you must handle
 
-- `limit=0` → clamped to 1; `limit=999` → clamped to 100; `limit=abc` → default 10
-- `page=0`, `page=-3`, `page=abc` → coerced to 1
+- `limit=0`, `limit=999`, `limit=abc` and `page=0`, `page=-3`, `page=abc` each resolve
+  per your recorded policy (clamped/defaulted with `200`, or rejected with `400`)
 - A page past the end → `items: []` but `page`/`total`/`totalPages` still correct
 - Empty source → `total: 0`, `totalPages: 0`, `items: []`
 - `sort` with an unknown field or a bad direction → ignored, original order preserved

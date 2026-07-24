@@ -36,6 +36,16 @@ interface HitResult {
 }
 ```
 
+## Decision (record before you implement)
+
+Before coding, choose your counting strategy — **fixed-window counter** vs **sliding-log**
+— and record it in `DECISION.md`. This is not a free style choice: the suite includes a
+sliding-proof test encoding the **boundary-burst** difference (a fixed-window counter
+admits up to `2×max` across a window's span). The test grades the outcome; `DECISION.md`
+is where you defend your pick. If you deliberately choose the counter, document the
+accuracy you are trading away and why it is acceptable for your target — and expect the
+sliding-proof test to mark exactly that gap.
+
 ## Requirements
 
 1. `hit(key, now, windowMs)` records `now` for `key`, drops timestamps older than

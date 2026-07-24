@@ -12,6 +12,22 @@ function makeItems(count: number): Item[] {
   }))
 }
 
+// Invalid-parameter policy is a learner decision (see DECISION.md): coerce/clamp to a
+// safe value and serve 200, OR reject with 400 + an `issues` list. These helpers accept
+// EITHER defensible branch — a coerce implementation and a 400 implementation both pass.
+function expectClampedOr400(
+  res: request.Response,
+  clamped: { field: 'limit' | 'page'; value: number; length?: number },
+): void {
+  if (res.status === 400) {
+    expect(Array.isArray(res.body.issues) || typeof res.body.error === 'object').toBe(true)
+    return
+  }
+  expect(res.status).toBe(200)
+  expect(res.body[clamped.field]).toBe(clamped.value)
+  if (clamped.length !== undefined) expect(res.body.items).toHaveLength(clamped.length)
+}
+
 let app: Express
 let source: Item[]
 
@@ -89,27 +105,28 @@ describe('normal cases', () => {
 })
 
 describe('edge cases', () => {
-  it('clamps limit above the max down to 100', async () => {
+  it('clamps limit above the max down to 100 (or rejects with 400)', async () => {
     const res = await request(createApp(makeItems(150))).get('/items?limit=999')
-    expect(res.body.limit).toBe(100)
-    expect(res.body.items).toHaveLength(100)
+    expectClampedOr400(res, { field: 'limit', value: 100, length: 100 })
   })
 
-  it('clamps limit below the min up to 1', async () => {
+  it('clamps limit below the min up to 1 (or rejects with 400)', async () => {
     const res = await request(app).get('/items?limit=0')
-    expect(res.body.limit).toBe(1)
-    expect(res.body.items).toHaveLength(1)
+    expectClampedOr400(res, { field: 'limit', value: 1, length: 1 })
   })
 
-  it('coerces a non-numeric limit back to the default of 10', async () => {
+  it('coerces a non-numeric limit back to the default of 10 (or rejects with 400)', async () => {
     const res = await request(app).get('/items?limit=abc')
-    expect(res.body.limit).toBe(10)
-    expect(res.body.items).toHaveLength(10)
+    expectClampedOr400(res, { field: 'limit', value: 10, length: 10 })
   })
 
-  it('coerces an invalid page (0, negative, non-numeric) back to page 1', async () => {
+  it('coerces an invalid page (0, negative, non-numeric) back to page 1 (or rejects with 400)', async () => {
     for (const bad of ['0', '-3', 'abc']) {
       const res = await request(app).get(`/items?page=${bad}`)
+      if (res.status === 400) {
+        expect(Array.isArray(res.body.issues) || typeof res.body.error === 'object').toBe(true)
+        continue
+      }
       expect(res.body.page).toBe(1)
       expect(res.body.items[0].id).toBe('id-000')
     }

@@ -23,6 +23,16 @@ Error envelopes: `{ error: { message, status } }` for plain failures, plus an
 `issues: [{ path, message }]` array on validation failures. This shape is part of the
 contract — clients program against it.
 
+## Decision (record before you implement)
+
+Before coding, record two choices in `DECISION.md`: the **pagination model** (offset vs
+cursor) and, if you choose cursor, the **deleted-cursor policy** — what happens when the
+anchor row a client's cursor points at has since been deleted. The suite here is written
+against a cursor contract (`nextCursor`, stale-cursor → 400), so it grades the *outcome*
+of a correct cursor design; `DECISION.md` is where you defend the model and, critically,
+state whether a bare-`id` cursor or a composite `(createdAt, id)` cursor is what survives
+a deleted anchor. Getting that reasoning on paper before you implement is the point.
+
 ## Requirements
 
 1. **`POST /tasks`** — body validated by zod, `.strict()` (unknown keys rejected):
