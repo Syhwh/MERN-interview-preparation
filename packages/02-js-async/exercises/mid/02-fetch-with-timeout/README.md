@@ -26,11 +26,8 @@ Implement `withTimeout(promiseOrFn, ms, message?)` and export a `TimeoutError` c
 
 ## Edge cases you must handle
 
-- Underlying resolves before the timeout → timer cleared, no leaked timer.
-- Underlying rejects → that rejection passes through (not a `TimeoutError`).
-- Timeout elapses → rejects with a `TimeoutError` (custom message respected).
 - An **empty-string** custom message is honored (the default applies only when `message` is
-  `undefined` — `??`, not `||`).
+  `undefined`).
 - `ms <= 0` → times out on the next tick.
 - A plain (non-promise) value — or a factory returning one — is accepted and resolved.
 - A late underlying rejection that settles **after** the timeout won is swallowed (no unhandled
@@ -39,7 +36,7 @@ Implement `withTimeout(promiseOrFn, ms, message?)` and export a `TimeoutError` c
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
-- Use `Promise.race`; do not busy-wait.
+- Do not busy-wait.
 - `vi.useFakeTimers()` drives the tests — no real waiting.
 
 ## Example
@@ -52,14 +49,6 @@ try {
   else throw err
 }
 ```
-
-## What a strong answer looks like
-
-- `Promise.race` of the underlying promise against a single timeout promise.
-- Clears the timer in a `finally` (every path), not only the timeout branch.
-- Ships a `TimeoutError` subclass so callers branch on `instanceof`, not message text.
-- Knows the race does **not** cancel the loser and can name `AbortSignal` as the real fix.
-- Uses `??` for the message default so an empty string is still honored.
 
 ## Run
 

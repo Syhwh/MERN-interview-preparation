@@ -1,6 +1,6 @@
 # 08 — Typed Config
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: parsing at boundaries, coercion, defaults, throwing on invalid input, typed return shapes
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: parsing at boundaries, coercion, defaults, throwing on invalid input, typed return shapes
 
 ## Statement
 
@@ -51,17 +51,6 @@ parseConfig({ PORT: '8080', DEBUG: 'true', NAME: 'api' })
 parseConfig({}) // { port: 3000, debug: false, name: 'app' }
 parseConfig({ PORT: 'nope' }) // throws
 ```
-
-## What a strong answer looks like
-
-- Separates "missing → default" from "present but invalid → throw"; a wrong value is a
-  bug to surface, not a reason to silently use the default
-- Gives each field a small dedicated coercer that owns its default and validation, so
-  `parseConfig` reads as a flat assembly rather than a nested pile of `if`s
-- Validates `PORT` as an integer in range (`Number.isInteger` + bounds), not just
-  `Number(x)` truthiness — `'80.5'` and `'70000'` are both rejected
-- Returns a value whose type is exactly `AppConfig`, so downstream code never re-checks
-  or re-coerces
 
 ## Run
 

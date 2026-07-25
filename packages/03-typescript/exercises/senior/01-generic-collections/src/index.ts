@@ -10,37 +10,39 @@ export function pick<T, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, 
 
 /**
  * Bucket items by the key the callback returns, preserving source order inside
- * each bucket. `Partial` is deliberate: unfilled buckets read as `T[] | undefined`.
+ * each bucket.
+ *
+ * TODO: refine the return type. An accessed bucket may not exist, so a caller
+ * should be forced to handle `undefined` — decide how to express that (the
+ * type-level test pins it). The placeholder below is deliberately too loose.
  */
 export function groupBy<T, K extends PropertyKey>(
   items: readonly T[],
   key: (item: T, index: number) => K,
-): Partial<Record<K, T[]>> {
+): Record<K, T[]> {
   throw new Error('Not implemented')
 }
 
 /**
  * Map each key to a single item — on duplicate keys the last item wins.
+ *
+ * TODO: refine the return type the same way as `groupBy` — a looked-up key may
+ * be absent.
  */
 export function keyBy<T, K extends PropertyKey>(
   items: readonly T[],
   key: (item: T, index: number) => K,
-): Partial<Record<K, T>> {
+): Record<K, T> {
   throw new Error('Not implemented')
 }
 
 /**
  * Split `items` in a single pass, preserving relative order on both sides.
- * A type-guard predicate narrows the tuple; a boolean predicate keeps `[T[], T[]]`.
+ *
+ * TODO: add the typed public surface above this implementation signature so a
+ * **type-guard** predicate narrows the result to `[S[], Exclude<T, S>[]]` while
+ * a plain boolean predicate keeps `[T[], T[]]` (the type-level test pins both).
  */
-export function partition<T, S extends T>(
-  items: readonly T[],
-  predicate: (item: T) => item is S,
-): [S[], Exclude<T, S>[]]
-export function partition<T>(
-  items: readonly T[],
-  predicate: (item: T) => boolean,
-): [T[], T[]]
 export function partition<T>(
   items: readonly T[],
   predicate: (item: T) => boolean,

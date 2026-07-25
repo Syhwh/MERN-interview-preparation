@@ -62,7 +62,7 @@ const store = createStore(reducer, applyMiddleware(thunk))
 ## Constraints
 
 - No external libraries — **no `redux`**. Plain modern JS (ESM).
-- `compose` must not special-case beyond 0 and 1 args — a single `reduce` handles N.
+- `compose` must not special-case beyond 0 and 1 args.
 - Middleware must be pure higher-order functions; no shared mutable module state.
 - The base `dispatch` still validates actions and guards re-entrancy — middleware
   wraps it, it doesn't replace those invariants.
@@ -86,22 +86,6 @@ store.dispatch((dispatch) => {
 })
 store.getState() // 2
 ```
-
-## What a senior answer looks like
-
-- `applyMiddleware` builds `middlewareAPI.dispatch` as a *thunk over a mutable
-  `dispatch` binding*, so middlewares capture the **fully-composed** dispatch even
-  though it doesn't exist yet at map-time — and re-dispatching re-enters the chain.
-- A construction-time `dispatch` that throws until the chain is assembled, so an
-  eager middleware can't dispatch through a half-built pipeline.
-- `compose` as one `reduce` — `(a, b) => (...args) => a(b(...args))` — with clean
-  identity/single-fn base cases, not a hand-rolled loop.
-- Reuses the core store untouched: `applyMiddleware` returns `{ ...store, dispatch }`,
-  layering on top rather than forking `createStore`.
-- Understands **onion order** and can explain why `compose(...chain)(store.dispatch)`
-  produces outer-before → inner-before → inner-after → outer-after.
-- Names the thunk tradeoff: it's the seam where async/side-effects enter an
-  otherwise-synchronous, pure pipeline.
 
 ## Run
 

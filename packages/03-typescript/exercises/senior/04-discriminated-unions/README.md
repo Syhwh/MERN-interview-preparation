@@ -96,27 +96,18 @@ const label = fold(state, {
 })
 ```
 
-## What a senior answer looks like
+## What must type-check
 
-- Names each member type (`IdleState`, `LoadingState<...>`, …) so guards and handler
-  signatures reference them instead of re-spelling shapes
-- Reducer nests the switch on `state.status` inside the switch on `event.type` (or vice
-  versa) and returns `state` for every ignored cell — the no-op is explicit, not a
-  forgotten fall-through
-- `assertNever(event)` in the `default` is the single exhaustiveness anchor; adding a
-  fifth event type turns that line red
-- `fold` handlers are typed off the *narrowed* members so payloads flow without casts;
-  the return type `R` is inferred from the handlers' common return
-- `isSettled` is a real type predicate (`state is SuccessState<T> | FailureState<E>`),
-  reused wherever "do we have a result yet?" is asked
-- Can articulate why the same-reference no-op matters (referential-equality checks in
-  React/selectors skip re-renders)
+The stub ships loose placeholder types. You model `RemoteData` and `RemoteEvent` as real
+discriminated unions (keyed on `status`/`type`), give `Handlers` its per-state argument
+types, and make `isSettled` a `state is …` guard — the type-level tests (`*.test-d.ts`)
+pin all of it.
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/04-discriminated-unions` — runs the
+- `pnpm vitest run packages/03-typescript/exercises/senior/04-discriminated-unions` — runs the
   runtime tests (`test/discriminated-unions.test.ts`) and the type-level tests
   (`test/discriminated-unions.test-d.ts`); both import your code via the
   `#ex/04-discriminated-unions` alias.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/04-discriminated-unions`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/04-discriminated-unions`
   verifies the reference (the alias flips to `solution/`).

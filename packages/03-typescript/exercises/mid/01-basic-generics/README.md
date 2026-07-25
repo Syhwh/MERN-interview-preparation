@@ -1,6 +1,6 @@
 # 01 — Basic Generics
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: generics, type inference, `T | undefined`, generic classes
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: generics, type inference, `T | undefined`, generic classes
 
 ## Statement
 
@@ -62,16 +62,6 @@ s.peek() // 2
 s.pop() // 2
 s.size() // 1
 ```
-
-## What a strong answer looks like
-
-- Lets `noUncheckedIndexedAccess` do the work: `arr[0]` is already `T | undefined`,
-  so the `| undefined` in the signature is the truth, not a manual length guard
-- Keeps `Stack` state in a private field (`#items`) instead of a public array a
-  caller could reach into and corrupt
-- Uses `readonly T[]` for read-only inputs, signalling (and enforcing) no mutation
-- Doesn't over-annotate: the generic flows from the call site, no explicit type
-  arguments needed at the call
 
 ## Run
 

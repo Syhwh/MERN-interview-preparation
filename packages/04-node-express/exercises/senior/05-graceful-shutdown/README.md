@@ -89,23 +89,7 @@ process.on('SIGTERM', () => manager.shutdown())
 // (cache first — LIFO); shutdown() resolves { forced: false, hookErrors: [] }
 ```
 
-## What a senior answer looks like
-
-- Flips health **before** `server.close()`, and can explain the LB-drain race it
-  prevents (traffic must stop arriving before you stop accepting it)
-- Tracks in-flight with a counter incremented in middleware and decremented on
-  `res` `finish`/`close` (not just `finish` — aborted responses must decrement too)
-- Runs cleanup LIFO and treats hook failure as *collected, not fatal* — one bad hook
-  can't strand the rest
-- Implements the grace cap as a race between "drained" and a timeout, and cleans up the
-  timer whichever wins (no dangling handle)
-- Destroys idle keep-alive sockets so `server.close()` can actually complete — knows
-  that `close()` alone waits forever if a browser holds an idle keep-alive socket
-- Makes `shutdown()` idempotent by memoizing the promise, and returns a result instead
-  of calling `process.exit` (separation of policy from mechanism)
-- Chooses real timers deliberately and says why fake timers would deadlock the drain
-
 ## Run
 
-- `pnpm vitest run packages/04-node-express/exercises/05-graceful-shutdown` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/05-graceful-shutdown` verifies the reference.
+- `pnpm vitest run packages/04-node-express/exercises/senior/05-graceful-shutdown` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/senior/05-graceful-shutdown` verifies the reference.

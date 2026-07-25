@@ -1,6 +1,6 @@
 # 14 — Set Operations
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: Set, SameValueZero, membership, dedupe, order preservation
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: Set, SameValueZero, membership, dedupe, order preservation
 
 ## Statement
 
@@ -50,17 +50,6 @@ symmetricDifference([1, 2], [2, 3])   // [1, 3]
 isSubset([1, 2], [1, 2, 3])           // true
 dedupe([1, 1, NaN, NaN, 2])           // [1, NaN, 2]
 ```
-
-## What a strong answer looks like
-
-- Normalizes each input to a `Set` once for membership tests, then filters the *other*
-  side to keep order — never nested-loops with `includes` (that's O(n·m)).
-- Leans on `Set`'s built-in `SameValueZero` semantics for `NaN` and `±0` instead of
-  special-casing them.
-- Builds `symmetricDifference` by composing `difference` both ways, not by re-deriving it.
-- Returns arrays (not `Set`s) as specified, and treats inputs as read-only.
-- Knows object members are compared by reference, so structurally-equal objects stay
-  distinct.
 
 ## Run
 

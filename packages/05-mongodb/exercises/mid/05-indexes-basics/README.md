@@ -39,7 +39,7 @@ Stored document (MongoDB assigns `_id`):
 - Strict TypeScript; no `any`.
 - The uniqueness guarantee comes from the **index**, not an application-side pre-check.
 - `planUsesIndex` must not assume a single fixed `winningPlan` shape — the stage nesting
-  varies across server versions, so walk the tree.
+  varies across server versions.
 
 ## Example
 
@@ -56,18 +56,6 @@ planUsesIndex(explain)   // → true  (IXSCAN)
 const scan = await coll.find({ name: 'Bob' }).explain('executionStats')
 planUsesIndex(scan)      // → false (COLLSCAN — name is not indexed)
 ```
-
-## What a strong answer looks like
-
-- Uniqueness enforced by a `{ unique: true }` index, not a racy `findOne`-then-`insert`
-  pre-check — the index is the only authority under concurrency
-- `createIndex` relied on for idempotency (same spec + name is a no-op) rather than
-  guarding with a "does it exist?" query
-- Duplicate detection by **error code 11000**, not by string-matching the message
-- `explain('executionStats')` (not the default `queryPlanner` verbosity) so the plan
-  reflects what actually ran
-- `planUsesIndex` deep-searches the plan for the `IXSCAN` stage instead of hard-coding
-  `winningPlan.inputStage.stage` — resilient to the FETCH→IXSCAN nesting and version drift
 
 ## Run
 

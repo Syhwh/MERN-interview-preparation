@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Express } from 'express'
-import { createApp } from '../src/index.js'
+import type { Express, Request, Response } from 'express'
+import { createApp, requestId } from '../src/index.js'
 import type { LogEntry, Logger } from '../src/index.js'
 
 let entries: LogEntry[]
@@ -89,5 +89,65 @@ describe('edge cases', () => {
     const a = await request(app).get('/ping')
     const b = await request(app).get('/ping')
     expect(a.headers['x-request-id']).not.toBe(b.headers['x-request-id'])
+  })
+})
+
+describe('untrusted X-Request-Id hardening', () => {
+  const UUID_RE = /^[0-9a-f-]{36}$/
+
+  it('never reflects an id containing CRLF — header-injection attempt is replaced', () => {
+    // A raw CRLF cannot traverse a real HTTP client/parser, so drive the
+    // middleware directly to prove the sanitizer catches it at the source
+    // (a proxy or non-HTTP transport could hand it such a value).
+    const middleware = requestId()
+    const headers: Record<string, string> = {}
+    const req = {
+      header: () => 'evil\r\nX-Injected: 1',
+    } as unknown as Request
+    const res = {
+      setHeader: (name: string, value: string) => {
+        headers[name] = value
+      },
+    } as unknown as Response
+    let nextCalled = false
+
+    middleware(req, res, () => {
+      nextCalled = true
+    })
+
+    expect(nextCalled).toBe(true)
+    const echoed = headers['X-Request-Id'] ?? headers['x-request-id']
+    expect(echoed).toBeDefined()
+    expect(echoed).not.toContain('\r')
+    expect(echoed).not.toContain('\n')
+    expect(echoed).toMatch(UUID_RE)
+    expect(req.requestId).toBe(echoed)
+  })
+
+  it('replaces an injection-flavored id (encoded CRLF, colon, space) end-to-end', async () => {
+    const res = await request(app)
+      .get('/whoami')
+      .set('X-Request-Id', 'evil%0d%0aSet-Cookie: pwn=1')
+    expect(res.status).toBe(200)
+    expect(res.headers['set-cookie']).toBeUndefined()
+    expect(res.headers['x-request-id']).toMatch(UUID_RE)
+    expect(res.body.requestId).toBe(res.headers['x-request-id'])
+  })
+
+  it('replaces an oversized id instead of reflecting it', async () => {
+    const res = await request(app)
+      .get('/ping')
+      .set('X-Request-Id', 'a'.repeat(4096))
+    expect(res.status).toBe(200)
+    const id = res.headers['x-request-id']
+    expect(id).toBeDefined()
+    expect(id!.length).toBeLessThanOrEqual(128)
+    expect(id).toMatch(UUID_RE)
+  })
+
+  it('passes ordinary ids through unchanged, including dots and underscores', async () => {
+    const res = await request(app).get('/whoami').set('X-Request-Id', 'svc-A_1.42')
+    expect(res.headers['x-request-id']).toBe('svc-A_1.42')
+    expect(res.body.requestId).toBe('svc-A_1.42')
   })
 })

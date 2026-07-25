@@ -23,22 +23,14 @@ Implement `pollUntil(fn, { intervalMs, timeoutMs })`.
 
 ## Edge cases you must handle
 
-- Immediately truthy → resolves on the first poll with no wait.
-- Succeeds on the 3rd poll → `fn` called exactly 3 times.
-- Fixed cadence: one call immediately, then one per `intervalMs`.
 - Called with **no options** → uses the default interval/timeout.
-- Never truthy → rejects with `TimeoutError` after `timeoutMs`.
-- `fn` throwing/rejecting on **any** poll (not just the first) → rejects with that error.
-- Every falsy value (`0`, `''`, `null`, `false`, `undefined`) means "keep polling".
 - Deadline fires while an async `fn()` is still pending → `TimeoutError`; the late resolution is
-  dropped and no timer leaks.
-- After settling, `vi.getTimerCount()` is `0` (no leaked interval/deadline timers).
+  dropped.
 
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
-- Use timers, not busy-waiting. Chain `setTimeout` rather than `setInterval` so slow
-  polls don't overlap.
+- Use timers, not busy-waiting; a slow poll must never overlap the next one.
 - `vi.useFakeTimers()` drives the tests.
 
 ## Example
@@ -49,14 +41,6 @@ const vm = await pollUntil(() => api.getStatus(id).then((s) => s === 'running' &
   timeoutMs: 60_000,
 })
 ```
-
-## What a strong answer looks like
-
-- First poll fires immediately; subsequent polls are chained `setTimeout`s.
-- A single overall deadline timer governs the timeout, independent of poll cadence.
-- Clears **both** the interval and the deadline timer on every settle path.
-- Handles sync and async `fn` through one `await fn()` path; treats truthiness as the signal.
-- Guards the "deadline fired while fn() was pending" race with a `settled` flag.
 
 ## Run
 

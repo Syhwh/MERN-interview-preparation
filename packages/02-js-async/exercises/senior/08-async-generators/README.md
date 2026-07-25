@@ -45,8 +45,7 @@ themselves lazy — they do no work until iterated.
    error **after** calling `return()` on all still-active sources (cleanup, then reject).
 6. **Early-termination propagation**: for every combinator, if the consumer breaks out of
    the `for await`, the combinator's own `return()` runs and it calls `return()` on its
-   underlying source(s). (A `for await...of` calls the iterator's `return()` on `break` —
-   your generators inherit this, but `merge` must forward it manually to its children.)
+   underlying source(s).
 
 ## Edge cases you must handle
 
@@ -54,16 +53,16 @@ themselves lazy — they do no work until iterated.
   next page, don't stop
 - `paginate`: a single-page result (`nextCursor: null` on the first page)
 - `paginate`: laziness is observable — a `break` after the first page's items must mean
-  page 2 was never fetched (assert via a fetch-call log)
+  page 2 was never fetched
 - `mapAsync`/`filterAsync` fed a **sync iterable** (e.g. an array) work correctly
 - `filterAsync` with an async predicate
 - `takeAsync`: breaking mid-page / mid-source triggers the source's `finally` cleanup
 - `takeAsync(source, 0)` → yields nothing, still calls `return()`
 - `takeAsync(source, n)` with `n` greater than the source length → yields all, no error
-- `merge`: interleaves by settlement order (deferred-controlled sources prove it)
+- `merge`: interleaves by settlement order
 - `merge` with one **empty** source among non-empty ones
 - `merge` error path: a throwing source causes `return()` on the siblings before the
-  rejection surfaces (assert cleanup ran)
+  rejection surfaces
 - Breaking out of any combinator propagates `return()` to the source(s)
 - `merge()` with no sources (and `merge` of all-empty sources) completes immediately,
   yielding nothing
@@ -77,7 +76,7 @@ themselves lazy — they do no work until iterated.
 - **Lazy throughout**: constructing a combinator must not consume its source; work
   happens only as the consumer pulls.
 - `merge` must be **concurrent**, not sequential — it advances all sources at once and
-  yields whoever settles first. No `await source[i]` in a blocking loop.
+  yields whoever settles first.
 - Always release resources: every early exit calls `return()` on the sources it owns.
   No leaked pending reads that outlive the consumer where avoidable.
 
@@ -102,29 +101,10 @@ for await (const v of evensX10) console.log(v) // 20, then 40
 for await (const v of takeAsync(paginate(fetchPage), 2)) console.log(v) // 1, 2 — page 2 never fetched
 ```
 
-## What a senior answer looks like
-
-- `paginate` loops pages, `yield*`s (or iterates) each page's items, and stops on
-  `nextCursor === null` — with `while (true)` + a `break`, not a recursive fetch that
-  buffers
-- The map/filter combinators use `for await...of` over the source, which gives them
-  correct `return()` forwarding **for free** (the language runs the source's `finally`
-  when the generator is torn down)
-- `takeAsync` grabs the iterator explicitly and calls `iterator.return?.()` in a
-  `finally`, understanding that `for await` already does this — but that reaching `n`
-  is *its own* early stop it must handle
-- `merge` keeps a `Map` of `iterator → in-flight next() promise`, `Promise.race`s the
-  in-flight set, replaces only the settled one, and on error/early-return calls
-  `return()` on every remaining iterator — the classic "race a set of promises, tagged
-  by owner" pattern
-- Normalizes sync and async iterables via `Symbol.asyncIterator ?? Symbol.iterator`
-- Can explain backpressure: because consumers *pull*, a slow consumer naturally throttles
-  fetching — no unbounded buffer
-
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/08-async-generators` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/08-async-generators` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/08-async-generators` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/08-async-generators` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

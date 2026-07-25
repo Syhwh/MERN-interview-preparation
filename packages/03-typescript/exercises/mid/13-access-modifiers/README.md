@@ -1,6 +1,6 @@
 # 13 — Access Modifiers
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: parameter properties, private/protected, getters, immutability, subclassing
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: parameter properties, private/protected, getters, immutability, subclassing
 
 ## Statement
 
@@ -54,16 +54,6 @@ t.withDelta(5).celsius // 30  (t is unchanged)
 Temperature.fromFahrenheit(212).celsius // 100
 new LabeledTemperature(220.04, 'Oven').describe() // 'Oven: 220°C'
 ```
-
-## What a strong answer looks like
-
-- The constructor parameter property does double duty — declares *and* initialises
-  the private field in one place.
-- Getters expose derived values; the only stored state is the Celsius reading.
-- `private` vs `protected` is chosen deliberately: `toFahrenheit` is an internal
-  detail (private), `roundTo` is a reusable helper the subclass needs (protected).
-- Immutability is structural: `withDelta` and `fromFahrenheit` construct new
-  instances rather than mutating, so instances are safe to share.
 
 ## Run
 

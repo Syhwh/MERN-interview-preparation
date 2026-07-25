@@ -60,19 +60,6 @@ toArray(new NumberRange(1, 4))    // [1, 2, 3]
 take('hello', 3)                  // ['h', 'e', 'l']
 ```
 
-## What a strong answer looks like
-
-- Implements `[Symbol.iterator]` as a **generator method** (`*[Symbol.iterator]()`), so a
-  fresh iterator is produced on each call and the range is re-iterable.
-- Keeps iteration lazy — `NumberRange` stores only `start`/`end`/`step`, computing values
-  on demand, so an enormous `end` costs nothing until consumed.
-- Writes `take` against the raw iterator (or a `for...of` with `break`) so it stops after
-  `n` and never touches the tail of an infinite source.
-- Reuses the protocol: `toArray` is just `[...iterable]` / `Array.from`, and both helpers
-  accept strings, `Set`s, generators — anything iterable — not just `NumberRange`.
-- Knows the difference between an *iterable* (has `[Symbol.iterator]`) and an *iterator*
-  (has `next`).
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/16-iterators-and-symbols` — your implementation

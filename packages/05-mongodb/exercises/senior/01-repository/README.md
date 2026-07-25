@@ -22,6 +22,17 @@ The repository's **public** type is `User` — identical, except `_id: ObjectId`
 `id: string`. The mapping happens once, at the repo boundary; callers never see an
 `ObjectId`, and the repo never trusts a caller-supplied `createdAt`.
 
+## Decision (record before you implement)
+
+Case-insensitive email (requirements 3, 7, 8) forces a mechanism choice you must make and
+record in `DECISION.md` — **required for this exercise** — before you code: a
+**case-insensitive collation** (`strength: 2`, one collated unique index) or a
+**normalized shadow field** (a derived `emailLower` under an ordinary unique index). Both
+deliver the same observable behavior — case-insensitive lookup and case-insensitive
+uniqueness — so the suite grades that *outcome* and accepts either mechanism. `DECISION.md`
+is where you name which you chose, the constraint that drove it, and where the
+case-normalization correctness lives so it can't drift across write paths.
+
 ## Requirements
 
 1. `create(input)` — inserts the user with a repo-assigned `createdAt` (the caller cannot
@@ -93,24 +104,9 @@ await repo.create({ ...input, email: 'Ada@example.com' })
 // → throws DuplicateEmailError (cause: MongoServerError 11000)
 ```
 
-## What a senior answer looks like
-
-- One `toUser` mapper at the boundary — `_id → id` conversion lives in exactly one place,
-  and the internal `UserDoc` type never appears in an exported signature
-- `ObjectId.isValid` guard turns malformed ids into misses instead of 500s
-- A deliberate case-insensitivity strategy: collation index (preserves original casing,
-  needs the collation on every query) vs normalized field (simple queries, loses input
-  casing) — and the same strategy applied consistently to the unique index, `findByEmail`,
-  and the bulk upsert filters
-- Duplicate detection by **error code** (11000), re-thrown as a typed error with `cause`
-  — not string-matching the message, not a pre-flight `findOne` (racy)
-- `update` builds the `$set` from present fields only, and short-circuits an empty patch
-  (an empty `$set` is a server error)
-- `sort: 'newest'` tie-breaks on `_id` so pagination is stable when timestamps collide
-
 ## Run
 
-- `pnpm vitest run packages/05-mongodb/exercises/01-repository` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/01-repository` verifies the reference.
+- `pnpm vitest run packages/05-mongodb/exercises/senior/01-repository` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/senior/01-repository` verifies the reference.
 - The first run downloads a MongoDB binary for `mongodb-memory-server` (~100 MB) — give
   it a couple of minutes; subsequent runs reuse the cache.

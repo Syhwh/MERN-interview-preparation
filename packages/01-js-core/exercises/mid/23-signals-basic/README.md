@@ -18,9 +18,7 @@ Build the core of such a system with three primitives:
   a `dispose()`.
 
 Dependency tracking is **automatic**: reading a signal or computed inside an effect or
-computed registers it as a dependency for that run. The classic implementation keeps a
-"current observer" reference — while an observer's function runs, every `.get()` it
-touches subscribes that observer.
+computed registers it as a dependency for that run.
 
 ## Requirements
 
@@ -54,8 +52,7 @@ touches subscribes that observer.
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
-- Automatic dependency tracking via a current-observer reference — do **not** require
-  the caller to declare dependencies.
+- Automatic dependency tracking — do **not** require the caller to declare dependencies.
 - No timers, no async — updates propagate synchronously within `set`.
 - Keep it simple: **no batching** and **no glitch-free guarantee** are required at this
   tier (a diamond dependency may re-run an effect more than once — that's expected here;
@@ -81,18 +78,6 @@ dispose()
 count.set(9)   // effect disposed → no re-run
 // log === [2, 10]
 ```
-
-## What a senior answer looks like
-
-- A single **current-observer** reference, saved/restored around each run — no globals
-  leaking between observers, correct nesting for computed-inside-effect.
-- Each observer tracks its own subscriptions and **clears them before every re-run**, so
-  dependencies are dynamic, not accumulated.
-- `Object.is` (not `===`) for equality, so `NaN`/`±0` behave correctly.
-- Iterating a **snapshot** of subscribers on notify, because an observer re-subscribes as
-  it re-runs.
-- Honest about the tier's limits: names the diamond/glitch problem and points to the
-  batched, pull-based senior version rather than hand-waving it.
 
 ## Run
 

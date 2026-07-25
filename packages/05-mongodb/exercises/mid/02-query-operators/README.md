@@ -1,6 +1,6 @@
 # 02 — Query Operators
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: $gte/$lte, $in, $regex, $or, sort/limit/skip, regex escaping
+**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: query operators, filtering, sort/limit/skip, literal text search
 
 ## Statement
 
@@ -20,13 +20,13 @@ The stored document:
 ## Requirements
 
 1. `findInPriceRange(coll, min, max)` — products with `price` between `min` and `max`
-   **inclusive** (`$gte` / `$lte`). Sorted by ascending `_id`.
+   **inclusive**. Sorted by ascending `_id`.
 2. `findByTags(coll, tags)` — products whose `tags` array contains **at least one** of the
-   given values (`$in`). An empty `tags` list matches nothing. Sorted by ascending `_id`.
-3. `searchByName(coll, term)` — **case-insensitive substring** match on `name` (`$regex`
-   with the `i` option). The term is a **literal**: regex metacharacters in it must be
-   escaped, not interpreted. Sorted by ascending `_id`.
-4. `findOnSaleOrPremium(coll)` — products that are `onSale` **or** `premium` (`$or`).
+   given values. An empty `tags` list matches nothing. Sorted by ascending `_id`.
+3. `searchByName(coll, term)` — **case-insensitive substring** match on `name`. The term
+   is a **literal**: characters like `.` or `(` must match themselves, never act as
+   pattern syntax. Sorted by ascending `_id`.
+4. `findOnSaleOrPremium(coll)` — products that are `onSale` **or** `premium`.
    Sorted by ascending `_id`.
 5. `queryProducts(coll, { sort?, limit?, skip? })` — all products, optionally sorted by
    `{ field, direction }` (direction `1`/`-1`), then paginated (`skip` applied before
@@ -47,7 +47,6 @@ The stored document:
 
 - Strict TypeScript; no `any`.
 - Use MongoDB query operators — don't fetch everything and filter in JS.
-- The search term must be escaped before it reaches `$regex`.
 
 ## Example
 
@@ -58,18 +57,6 @@ await searchByName(coll, 'widget')     // case-insensitive name match
 await findOnSaleOrPremium(coll)        // the "deals" shelf
 await queryProducts(coll, { sort: { field: 'price', direction: -1 }, limit: 3 })
 ```
-
-## What a strong answer looks like
-
-- `$in` used directly for the tag filter — no manual `$or` of equality checks, and no
-  special-casing the empty array (`$in: []` already matches nothing)
-- The search term escaped through a single `escapeRegex` helper before it touches
-  `$regex`, so a user typing `.` or `(` gets a literal search, not a pattern (or a crash)
-- Case-insensitivity via `$options: 'i'`, not lowercasing both sides in JS
-- `queryProducts` applies `skip` before `limit` and only chains the stages that are
-  actually provided
-- Deterministic ordering everywhere the caller expects a list — an unsorted cursor is a
-  latent flaky bug
 
 ## Run
 

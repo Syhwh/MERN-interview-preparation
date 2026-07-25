@@ -80,6 +80,14 @@ interface TabsProps {
   `value ?? internalState` — no mirroring props into state, no `useEffect` to sync.
 - Focus management uses refs on the tab elements; no `document.querySelector`.
 
+## Decision (record before you implement)
+
+Choose your keyboard **activation mode** — automatic (arrow moves focus *and* selects) vs
+manual (arrow moves focus only; Enter/Space selects) — and record it in `DECISION.md`
+before coding. Both are valid WAI-ARIA tab patterns; the suite's keyboard test accepts
+either. The decision turns on how expensive activating a tab is and who your users are —
+`DECISION.md` is where you defend it.
+
 ## Example
 
 ```tsx
@@ -109,22 +117,7 @@ when activating a tab is expensive (a network fetch per panel). Automatic is the
 default and the better fit for cheap, local panels; call out the tradeoff in an
 interview. The `SOLUTION.md` explains why this implementation chose automatic.
 
-## What a senior answer looks like
-
-- One context object (`{ value, setValue, register/ids, orientation }`); children stay
-  dumb and declarative
-- Selection is `value ?? internal`; a tiny `useControllableState`-style helper, not a
-  `useEffect` mirroring props into state
-- `useId` per tab/panel pair for the `aria-controls`/`aria-labelledby` handshake — no
-  hand-built id strings that collide across instances
-- Roving tabindex + `ref.focus()` on arrow keys; the tab list computes the next
-  **enabled** index (skipping disabled) with modular arithmetic for wraparound
-- Lazy panels via conditional render of `children` (only the active panel returns its
-  subtree) — inactive panels unmount, so heavy forms don't stay mounted
-- Composition-agnostic: `Tabs.Tab` finds its state through context, so wrapper divs are
-  irrelevant; the "outside a Tabs" error is a deliberate DX guardrail
-
 ## Run
 
-- `pnpm vitest run packages/06-react/exercises/03-compound-components` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/03-compound-components` verifies the reference.
+- `pnpm vitest run packages/06-react/exercises/senior/03-compound-components` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/senior/03-compound-components` verifies the reference.

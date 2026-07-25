@@ -90,25 +90,18 @@ const [strings, numbers] = partition(
 ) // strings: string[], numbers: number[]
 ```
 
-## What a senior answer looks like
+## What must type-check
 
-- Reaches for `Partial<Record<K, ...>>` and can say *why*: a fixed-key `Record` claims
-  every key exists, which `noUncheckedIndexedAccess` exists to prevent
-- Builds `groupBy`/`keyBy` results on `Object.create(null)` (or guards otherwise) so a
-  `'__proto__'` key can't walk up the prototype chain
-- `pick` checks presence before copying instead of blindly assigning `undefined` —
-  and can explain how `exactOptionalPropertyTypes` makes the blind copy a type error
-  waiting to happen
-- Knows overload ordering matters (guard overload first) and why the implementation
-  signature is looser than both public overloads
-- Exactly one commented cast per function at the construction site — not `as any`
-  sprinkled through the body
+The stubs ship loose placeholder types. You author the precise surface the type-level
+tests (`*.test-d.ts`) pin: `partition` must narrow to `[S[], Exclude<T,S>[]]` for a
+type-guard predicate (and stay `[T[], T[]]` for a boolean one), and `groupBy`/`keyBy`
+must force callers to handle a missing bucket (`T[] | undefined`).
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/01-generic-collections` — runs the
+- `pnpm vitest run packages/03-typescript/exercises/senior/01-generic-collections` — runs the
   runtime tests (`test/generic-collections.test.ts`) and the type-level tests
   (`test/generic-collections.test-d.ts`); both import your code via the
   `#ex/01-generic-collections` alias.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/01-generic-collections`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/01-generic-collections`
   verifies the reference (the alias flips to `solution/`).

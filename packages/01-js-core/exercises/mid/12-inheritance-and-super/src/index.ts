@@ -1,51 +1,57 @@
-// @unsolved — delete this line to solve this exercise in TypeScript
+
 /**
  * Abstract base shape. See README.md for the full contract.
  */
-export class Shape {
+export abstract class Shape {
+  readonly name: string
   constructor(name: string) {
-    void name
-    throw new Error('Not implemented')
+    this.name = name
+
   }
 
   /** Abstract — subclasses must override. */
   area(): number {
-    throw new Error('Not implemented')
+    throw new Error('not implemented')
   }
 
   /** Human-readable description using the (overridden) area. */
   describe(): string {
-    throw new Error('Not implemented')
+    return `${this.name} with area ${this.area().toFixed(2)}`
   }
 
   /** The shape with the greatest area; ties resolve to the first. */
   static largest(shapes: Shape[]): Shape | undefined {
-    void shapes
-    throw new Error('Not implemented')
+    return shapes.reduce<Shape | undefined>((largest, shape) => {
+      if (largest === undefined || shape.area() > largest.area()) {
+        return shape
+      }
+      return largest
+    }, undefined)
   }
 }
 
 export class Circle extends Shape {
+  radius: number
   constructor(radius: number) {
     super('circle')
-    void radius
-    throw new Error('Not implemented')
+    this.radius = radius
   }
 
   override area(): number {
-    throw new Error('Not implemented')
+    return Math.PI * this.radius ** 2
   }
 }
 
 export class Rectangle extends Shape {
+  width: number
+  height: number
   constructor(width: number, height: number) {
     super('rectangle')
-    void width
-    void height
-    throw new Error('Not implemented')
+    this.width = width
+    this.height = height
   }
 
   override area(): number {
-    throw new Error('Not implemented')
+    return this.width * this.height
   }
 }

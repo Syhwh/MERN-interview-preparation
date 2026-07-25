@@ -85,27 +85,19 @@ emitter.emit('tick', 2) // returns false
 const [n] = await emitter.waitFor('tick', { timeoutMs: 1000, filter: (n) => n > 2 })
 ```
 
-## What a senior answer looks like
+## What must type-check
 
-- The event map does the typing: public methods are generic in `K extends keyof Events`
-  and never repeat payload shapes; listener params infer from `Events[K]`
-- Internal storage erases per-event tuples behind **one** typed accessor with a
-  single justified cast — no `any` leaking into the public surface
-- Registration entries are identity objects, so unsubscribe is idempotent by
-  construction (`indexOf`/`splice` on the entry, not the fn)
-- `emit` iterates a snapshot copy; `once` deletes from the live list *before*
-  invoking — reentrancy falls out correctly instead of being special-cased
-- `waitFor` wires resolve/timeout so **both** paths unsubscribe and clear the
-  timer — no leaked listeners, no timers firing after resolution
-- Rejects with a dedicated `TimeoutError` subclass (instanceof-checkable), not a
-  generic `Error`
+The stub's methods are un-typed against the `Events` map (`event: string`, `...args:
+any[]`). You make each method generic over `K extends keyof Events` so only known event
+names are accepted and every callback/emit argument tuple is `Events[K]` — the type-level
+tests (`*.test-d.ts`) pin it.
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/06-typed-event-emitter` — your
+- `pnpm vitest run packages/03-typescript/exercises/senior/06-typed-event-emitter` — your
   implementation (`test/typed-event-emitter.test.ts` runs the behavioral suite;
   `test/typed-event-emitter.test-d.ts` typechecks the inference contract).
 - Tests import from `#ex/06-typed-event-emitter` — the alias resolves to `src/`
   (or `solution/` for the reference run). Never import `../src` directly.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/06-typed-event-emitter`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/06-typed-event-emitter`
   verifies the reference.

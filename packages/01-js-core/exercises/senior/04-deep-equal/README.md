@@ -33,7 +33,7 @@ deepEqual(a, b)                                // true — cycles must terminate
    **RegExp** by `source` + `flags`. **Boxed primitives** (`new Number(1)`) by
    wrapped value (SameValueZero) — never equal to the bare primitive.
 4. **Arrays**: same length, and holes are respected — a sparse hole is **not** equal
-   to an explicit `undefined` (check presence with `in`, not just values).
+   to an explicit `undefined`.
 5. **Plain objects**: own **enumerable** string *and* symbol keys; key-count check so
    `{ a: 1 }` ≠ `{ a: 1, b: undefined }`; values deep-compared.
 6. **Map**: same size; keys matched by **SameValueZero identity only** (two
@@ -74,13 +74,30 @@ deepEqual(a, b)                                // true — cycles must terminate
   `b.self = b`) → equal; cyclic structures differing in a non-cyclic field → not
   equal; mutually-referencing pairs; cyclic arrays
 
+## Decision (record before you implement)
+
+Comparing two `Set`s (or any unordered collection whose members are deep-compared)
+forces a matching-strategy choice you must make **before** coding and record in
+`DECISION.md`:
+
+- **Greedy consumption** — take the first not-yet-used partner that deep-equals
+  each member. Simple, O(k²), and **sound only when the match relation is
+  transitive**.
+- **Backtracking / bipartite matching** — search with rollback so a perfect
+  pairing is never missed. Needed the moment "equal" becomes "close enough."
+
+Deep equality *is* an equivalence relation, so greedy is correct here — but the
+suite grades the equality *outcome*, not your strategy; `DECISION.md` is where you
+prove you know **why** greedy is safe and what one change to the relation would
+break it. This is a soundness argument, not a branch the tests accept two ways.
+
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
 - No serialization shortcuts — `JSON.stringify` comparison is disqualifying (loses
   `undefined`/symbols/holes, throws on cycles and BigInt, order-sensitive).
-- Cycle tracking must not leak: use `WeakMap`/`WeakSet` so the tracker never retains
-  compared objects.
+- Cycle tracking must not leak: the tracker must never retain compared objects after
+  the call returns.
 - Aim for O(n) over the structure size; Set matching may be O(k²) in members per
   set — know and say why.
 
@@ -94,30 +111,10 @@ deepEqual(new Map([[{}, 1]]), new Map([[{}, 1]]))   // false — Map keys by ide
 deepEqual(new Uint8Array([1]), new Int8Array([1]))  // false — different types
 ```
 
-## What a senior answer looks like
-
-- One `sameValueZero` fast path up front handles all primitives, `NaN`, `±0`, and
-  reference-identical objects in a single check — the rest of the function only ever
-  sees two distinct non-null objects
-- The **prototype identity gate runs once, early**, and quietly kills half the edge
-  cases (object vs array, plain vs null-proto, `Uint8Array` vs `Int8Array`, boxed vs
-  plain)
-- Cycle handling tracks **pairs in progress** (`WeakMap<object, WeakSet<object>>`),
-  assumes equality on re-entry (coinduction), and **unwinds the mark when the pair's
-  comparison completes** — a mark that outlives its stack frame turns "these were
-  unequal" into a cached "equal"
-- Holes vs `undefined` via `i in arr` on **both** sides; object keys via key-count +
-  `Object.hasOwn` on the other side — no zip-by-index over two key arrays
-- Knows `Map.prototype.has` already *is* SameValueZero — key matching needs no extra
-  machinery, only values recurse
-- Set matching consumes matched partners (multiplicity!), and the candidate can say
-  why greedy matching is safe here: deep equality is transitive, so equivalence
-  classes make any in-class choice interchangeable
-
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/04-deep-equal` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/04-deep-equal` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/04-deep-equal` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/04-deep-equal` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

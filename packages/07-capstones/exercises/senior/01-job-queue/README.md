@@ -111,6 +111,15 @@ const result = await queue.add(
 - `CancelledError` and `TimeoutError` are provided in the stub — keep them as-is so
   `instanceof` checks in consumers keep working.
 
+## Decision (record before you implement)
+
+One design decision the spec leaves open: when a job is waiting out its **backoff** delay
+before a retry, does it **hold** a concurrency slot or **release** it for another queued
+job? Both are defensible — holding is simpler with a bounded worst case; releasing gives
+higher throughput under partial failure at the cost of real state-machine complexity. The
+shipped suite does not observe this, so decide and defend it in `DECISION.md` before you
+build — and make your own tests demonstrate the slot behavior you chose.
+
 ## Example
 
 ```ts
@@ -127,23 +136,7 @@ queue.resume()
 await queue.onIdle()   // everything (including retries) has settled
 ```
 
-## What a senior answer looks like
-
-- A single ordered ready-list (binary-insert by priority desc, then a monotonic
-  sequence number) — stability is designed in, not an accident of `Array.sort`
-- One `pump()` scheduler consulted from every transition (`add`, attempt settled,
-  `resume`) instead of duplicated "should I start something?" logic
-- The retry loop lives with the job (attempt → backoff → pause-gate → re-attempt),
-  so a job's slot accounting is trivially correct; the tradeoff (backoff holds a
-  concurrency slot) is a conscious, stated decision
-- Timeout is a `Promise.race` that also aborts the signal, clears its timer on either
-  outcome, and marks the abandoned attempt promise as handled
-- Idle is a *derived* predicate checked at transitions — not a counter that can drift;
-  `paused` excluded from idle is a deliberate, documented semantic
-- Event payloads are a typed map (`on<E extends keyof EventMap>`), and `emit`
-  iterates a snapshot so reentrant subscribe/unsubscribe can't skip listeners
-
 ## Run
 
-- `pnpm vitest run packages/07-capstones/exercises/01-job-queue` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/07-capstones/exercises/01-job-queue` verifies the reference.
+- `pnpm vitest run packages/07-capstones/exercises/senior/01-job-queue` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/07-capstones/exercises/senior/01-job-queue` verifies the reference.

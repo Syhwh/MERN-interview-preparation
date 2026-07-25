@@ -48,8 +48,7 @@ function to wrap behaviour — and preserve `this`.
 - **TC39 stage-3 decorators only** — the `ClassMethodDecoratorContext` kind. No
   legacy `experimentalDecorators`, no `reflect-metadata`.
 - No external libraries. Strict TS: no `any`, no `@ts-ignore`.
-- `@memoize` must not leak memory across instances — key the cache by the instance
-  (a `WeakMap` is the natural choice).
+- `@memoize` must not leak memory across instances.
 
 ## Example
 
@@ -59,17 +58,6 @@ calc.add(2, 3)                     // 5; instrumentation.calls = [{ method: 'add
 calc.square(4)                     // 16; computed
 calc.square(4)                     // 16; cached — squareComputations stays 1
 ```
-
-## What a strong answer looks like
-
-- Each decorator returns a `function (this: This, ...args: Args)` — a real function,
-  not an arrow — so `this` binds to the instance at call time.
-- `@memoize` keys its per-instance cache with a `WeakMap<This, Map<...>>`, so caches
-  don't leak and instances stay independent.
-- The generic signature `<This, Args extends unknown[], Return>` threads through, so
-  the wrapped method keeps its exact type — no `any` at the decoration boundary.
-- The original method is always called via `target.call(this, ...args)`; results and
-  arguments pass through untouched.
 
 ## Run
 

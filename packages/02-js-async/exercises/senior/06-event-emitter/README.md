@@ -103,25 +103,10 @@ bus.emit('nope')     // → false
 bus.emit('error', new Error('boom')) // throws boom (no 'error' listeners)
 ```
 
-## What a senior answer looks like
-
-- Stores **registration records** (not bare functions) so unsubscribe closes over its
-  own record — duplicate listeners and idempotent unsubscribe fall out naturally
-- Snapshots with `records.slice()` at emit start and iterates the copy — one line that
-  answers every mid-emit mutation question
-- `once` implemented as removal-then-invoke on the record, not a fragile wrapper that
-  `off(event, originalListener)` can't find
-- Deletes the map entry when the listener array empties — an emitter that accumulates
-  empty arrays per event key is a slow leak on dynamic event names
-- Knows *why* `'error'` throws (an unheard failure should be loud, not silent) and says
-  "Node convention" unprompted
-- States the exception policy explicitly instead of accidentally inheriting whatever
-  the loop does
-
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/06-event-emitter` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/06-event-emitter` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/06-event-emitter` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/06-event-emitter` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

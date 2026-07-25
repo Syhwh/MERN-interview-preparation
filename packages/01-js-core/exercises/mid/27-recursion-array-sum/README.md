@@ -63,21 +63,6 @@ sumDeep([1, [2, [3, 'x']], 4]) // 10  (the 'x' is skipped)
 sumSafe(Array(200_000).fill(1)) // 200000  (no stack overflow)
 ```
 
-## What a strong answer looks like
-
-- Base case first: `arr.length === 0 → 0` (or `→ acc`) sits at the top, so the recursive
-  body only handles the general case.
-- Can articulate the difference between `sum` (each frame waits on `head + …`, so the
-  stack grows to `arr.length`) and `sumTail` (nothing left to do after the call) — **and**
-  knows that JS engines (V8) don't do tail-call optimization, so `sumTail` is *not*
-  actually stack-safe. That gap is exactly what `sumSafe` exists to close.
-- `sumDeep` recurses into arrays and treats `typeof x === 'number' && !Number.isNaN(x)`
-  as the only additive case — genuine tree recursion, not a `flat()` shortcut.
-- `sumSafe` uses a **trampoline** (recursion expressed as thunks, bounced by a driver
-  loop so the stack never grows) or **chunked recursion** (recurse once per bounded
-  chunk, so depth is `length / chunkSize`), and can explain *why* naive recursion
-  overflows at ~10⁴–10⁵ frames.
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/27-recursion-array-sum` — your implementation

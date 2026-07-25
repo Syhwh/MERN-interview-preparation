@@ -16,9 +16,8 @@ is the reference implementation. That seam is what lets each test boot a fresh, 
 store and what would later let you swap in Redis or Postgres without touching a route.
 
 The store owns short-code generation, because it owns the state that makes a code
-collision-free. Pick a strategy and document it — a base62-encoded counter (collisions
-impossible by construction) or random-with-retry against the set of taken codes are both
-defensible; say which you chose and why.
+collision-free. Pick a strategy, make it collision-free, and document it — say which
+you chose and why.
 
 > **Stub note**: `createInMemoryStore()` and `createApp()` both throw
 > `Not implemented`, so every test starts red until you implement them.
@@ -50,8 +49,6 @@ defensible; say which you chose and why.
 - A missing `url` field → `400`.
 - Redirecting an unknown code → `404` JSON (not a redirect, not a crash).
 - Stats for an unknown code → `404` JSON.
-- Stats on a never-clicked code report `clicks: 0`; an unknown-code redirect never
-  bumps a counter.
 - A truncated / malformed JSON body → `400`, not a `500` or a hang.
 
 ## Constraints
@@ -77,21 +74,6 @@ const app = createApp(createInMemoryStore())
 // GET /api/4c92/stats
 //   → 200 { code: '4c92', url: 'https://example.com/path', clicks: 1, createdAt: '…' }
 ```
-
-## What a strong answer looks like
-
-- The store is a real boundary: routes never generate codes or reach into a Map, so the
-  in-memory store could be swapped for a database without a route change.
-- Code generation is justified as collision-free — a counter makes collisions
-  impossible; random-with-retry names the retry and the taken-set. Either is fine; hand-
-  waving "it's probably unique" is not.
-- Validation happens once, at the edge, through a zod schema; the `400` surfaces the zod
-  issues in a stable shape instead of leaking zod's internal error format.
-- Every failure path returns JSON on a consistent error shape — including the framework
-  edges (unknown route, malformed body) — so a client never has to parse an HTML error
-  page.
-- Redirect semantics are correct: `302` with a `Location` header, and the click counter
-  moves on redirect but not on a stats read.
 
 ## Run
 

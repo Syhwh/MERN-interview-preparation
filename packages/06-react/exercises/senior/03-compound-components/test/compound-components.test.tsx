@@ -93,7 +93,10 @@ describe('normal cases', () => {
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel B')
   })
 
-  it('moves focus and selection with ArrowRight (automatic activation)', async () => {
+  // Activation mode is a learner decision (see DECISION.md): ArrowRight may either
+  // activate on focus (automatic) or only move focus, activating on Enter/Space (manual).
+  // Both are valid WAI-ARIA tab patterns; this test accepts either branch.
+  it('moves focus to the next tab with ArrowRight (automatic or manual activation)', async () => {
     const user = userEvent.setup()
     render(<BasicTabs />)
 
@@ -102,8 +105,21 @@ describe('normal cases', () => {
 
     const second = screen.getByRole('tab', { name: 'Second' })
     expect(second).toHaveFocus()
-    expect(second).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel B')
+
+    if (second.getAttribute('aria-selected') === 'true') {
+      // Automatic activation: focus also selects and reveals the panel.
+      expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel B')
+    } else {
+      // Manual activation: focus moved but selection stays until Enter/Space.
+      expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel A')
+      await user.keyboard('{Enter}')
+      expect(second).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel B')
+    }
   })
 })
 
@@ -181,11 +197,9 @@ describe('edge cases', () => {
     // 'c' is disabled, so Right from the last enabled tab wraps to 'a'.
     await user.keyboard('{ArrowRight}')
 
+    // This test's subject is focus wrapping; activation mode (whether focus also
+    // selects) is a learner decision covered by its own test, so assert focus only.
     expect(screen.getByRole('tab', { name: 'First' })).toHaveFocus()
-    expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
   })
 
   it('ArrowLeft wraps from the first tab to the last enabled tab', async () => {
@@ -195,12 +209,9 @@ describe('edge cases', () => {
     await user.click(screen.getByRole('tab', { name: 'First' }))
     await user.keyboard('{ArrowLeft}')
 
-    // Wraps to 'b' (last enabled — 'c' is disabled and skipped).
+    // Wraps to 'b' (last enabled — 'c' is disabled and skipped). Focus-only for the
+    // same reason as the ArrowRight-wrap test above.
     expect(screen.getByRole('tab', { name: 'Second' })).toHaveFocus()
-    expect(screen.getByRole('tab', { name: 'Second' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
   })
 
   it('Home and End jump to the first and last enabled tabs', async () => {

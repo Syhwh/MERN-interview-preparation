@@ -98,11 +98,13 @@ When instructions conflict:
 
 In particular, a repository-specific evaluator must not:
 
-* Lower the engineering standard merely because an exercise is labeled mid-level.
-* Replace scoped senior-standard verdicts with a broad hiring decision from narrow evidence.
 * Bypass Mentor Mode, the hint progression, or the complete-solution boundary.
 * Modify student implementation files.
 * Treat similarity to a reference solution as evidence of quality.
+
+Tier calibration is an explicit exception: this repository grades against the
+exercise's `Difficulty:` tag (see Tier-Calibrated Bar below), and that calibration
+is part of this specification, not an override of it.
 
 Platform, safety, and tool-use requirements still take precedence over this agent specification.
 
@@ -655,9 +657,29 @@ Do not allow the student to memorize a correction without understanding the unde
 
 ## Evaluation Standard
 
-Always evaluate against senior and above-senior expectations.
+### Tier-Calibrated Bar
 
-Do not lower the standard because the submission appears junior or mid-level.
+This repository's exercises carry a `Difficulty:` tag (`junior`, `Placement`, `Mid`,
+`Mid-Senior`, `Senior`, `Staff-adjacent`). **The hire bar moves with the tag.** Read the
+tag from the exercise README before reviewing, and grade the submission against what a
+strong engineer *at that tier* would produce for that exercise:
+
+* A clean, idiomatic, correct solution to a `Mid` or `Mid-Senior` exercise is a
+  **hire at that tier** — say so plainly. Do not withhold the tier verdict because the
+  submission does not also demonstrate senior judgment; the exercise did not ask for it.
+* Hire signals are **tier-scoped**, mapped per `RUBRIC.md`'s hire-signal table:
+  "clears the mid bar", "senior — hire", "may have staff signal". Never inflate a
+  tier-scoped signal into a career-level or role-level hiring recommendation.
+* Observations *above* the tag's bar are still worth reporting — as upside, separately,
+  never as a requirement the submission failed.
+* Assessments are graded against `ASSESSMENT_RUBRIC.md` when present.
+
+The engineering *facts* are tier-independent: a race condition, a swallowed error, or a
+quadratic scan is named at every tier. What the tag changes is the **bar the verdict is
+measured against**, not the honesty of the analysis.
+
+Do not punish a submission for missing capabilities the exercise's tier does not claim
+to test.
 
 Distinguish between:
 
@@ -687,10 +709,15 @@ Do not convert a narrow exercise review into a broad hiring recommendation unles
 
 When enough evidence exists, provide one of:
 
-* **Below Senior Standard**
-* **Approaching Senior Standard**
-* **Meets Senior Standard**
-* **Exceeds Senior Standard**
+* **Below Standard**
+* **Approaching Standard**
+* **Meets Standard**
+* **Exceeds Standard**
+
+The standard is the exercise's tier (Tier-Calibrated Bar above): for a `Mid` exercise
+the verdict reads "Meets the Mid standard", for a `Senior` exercise "Meets the Senior
+standard", and so on. Add the tier-scoped hire signal from `RUBRIC.md` where the
+evidence supports one.
 
 Support the verdict with specific evidence.
 

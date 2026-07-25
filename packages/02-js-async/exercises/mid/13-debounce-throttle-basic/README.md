@@ -41,17 +41,6 @@ const onScroll = throttle(trackScroll, 100) // fires now, then every 100ms while
    - `.cancel()` discards any pending trailing call.
 3. Neither wrapper needs a return value from the wrapped `fn` (they fire asynchronously).
 
-## Edge cases you must handle
-
-- Debounce: a burst of calls collapses into exactly one trailing invocation.
-- Debounce: a call arriving mid-wait resets the timer (fires only after true quiet).
-- Debounce: the trailing call uses the arguments (and `this`) of the *last* call.
-- Debounce: fires exactly at the `waitMs` boundary, not before.
-- Throttle: the leading call fires synchronously, before any timer advances.
-- Throttle: a burst yields one leading + one trailing call, no more.
-- Throttle: a single call yields the leading call only (no phantom trailing).
-- Both: `.cancel()` drops a pending trailing call so it never runs.
-
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
@@ -73,23 +62,11 @@ ping()  // still 1 — inside the window; a trailing call is now scheduled
 // ...1000ms later → pings === 2  (trailing)
 ```
 
-## What a strong answer looks like
-
-- Debounce is a single `clearTimeout` + `setTimeout` per call — the timer *is* the state.
-- Captures `this` and `args` on every call and reads them at fire time, so the trailing
-  invocation reflects the *latest* call, not a stale closure.
-- Throttle tracks the last-invoke timestamp to decide leading vs. windowed, and schedules
-  at most one trailing timer — never stacks timers under a fast call stream.
-- Only schedules a trailing call when a call actually landed during the window; a lone
-  leading call leaves nothing behind.
-- `.cancel()` clears the timer *and* the retained args/this so nothing leaks or echoes.
-- Can articulate the "wait for quiet vs. at most once per interval" distinction crisply.
-
 ## Siblings (go deeper)
 
 - `11-debounce-basic` / `12-throttle-basic` — each with `leading`/`trailing` option flags.
 - `senior/05-debounce-throttle` — the full lodash-style build: `maxWait`, `flush()`,
-  `pending()`, and the insight that throttle *is* debounce with `maxWait === wait`.
+  `pending()`.
 
 ## Run
 

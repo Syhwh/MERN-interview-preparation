@@ -18,12 +18,26 @@ Documents:
 // 200 distinct userIds, 5 distinct types, createdAt spread over 60 days
 ```
 
-The organizing idea is the **ESR rule** for compound indexes: order the keys
-**Equality, then Sort, then Range**. A query that filters `userId` and `type` by
-equality, sorts by `createdAt` descending, and bounds `createdAt` by a range wants the
-index `{ userId: 1, type: 1, createdAt: -1 }` — equality fields first (they pin the scan
-to a contiguous slice), the sort field next (so the index order *is* the sort order, no
-in-memory `SORT`), the range field last (it trims the ends of that already-ordered slice).
+The organizing idea is the **ESR rule** for compound indexes: order a compound index's
+keys **Equality, then Sort, then Range**. Classifying the fields the page query touches —
+which are equality-matched, which supplies the sort order, which is a range bound — and
+committing to a key order from that classification is the design work of this exercise.
+That is what you record below **before** you implement.
+
+## Decision (record before you implement)
+
+Do not reach for a remembered index shape — **design it**. In `DECISION.md`, for the page
+query (`findUserEventsPage`: equality on `userId` and `type`, sort `createdAt` descending,
+range bound on `createdAt`), write out each field's role (Equality / Sort / Range), then
+state the compound index key order you chose and justify it **field by field** against the
+ESR rule — why each field sits where it does, and what goes wrong if two of them swap
+(e.g. the range field ahead of the sort field forcing a blocking in-memory `SORT`). Do the
+same for the second index that makes `countEventsByType` a covered `COUNT_SCAN`, and
+justify why the set is two indexes and not one or three (every extra index costs writes).
+The `explain()` plan assertions below grade whether your design actually works — `IXSCAN`,
+no `SORT` stage, `totalDocsExamined` within a tight multiple of `limit`, zero docs examined
+for the covered count — so a wrong key order fails the tests, and `DECISION.md` is where the
+reasoning behind the right one lives.
 
 ## Requirements
 
@@ -72,27 +86,13 @@ const plan = await events
   .find({ userId: 'u017', type: 'click', createdAt: { $lt: new Date('2024-03-01') } })
   .sort({ createdAt: -1 }).limit(20)
   .explain('executionStats')
-// winning plan: LIMIT → (no SORT) → IXSCAN on { userId, type, createdAt }
+// winning plan: LIMIT → (no SORT) → IXSCAN on your compound index
 // executionStats.totalDocsExamined ≤ 40
 ```
 
-## What a senior answer looks like
-
-- Recites ESR and can point to each field's role in `{ userId: 1, type: 1, createdAt: -1 }`
-  — equality prefix, sort key, range key — and why reordering them reintroduces a `SORT`
-  or a broader scan
-- Knows a **covered** query needs `totalDocsExamined === 0`: the index holds the answer,
-  so the engine never touches the collection — and that adding a projection that names a
-  non-indexed field breaks coverage
-- Reads a plan tree by walking `winningPlan` + `inputStage` recursively, not by eyeballing
-  the top stage — a `SORT` or `FETCH` can hide two levels down
-- `latestEventPerUser` uses the compound index's descending `createdAt` so `$group`/`$first`
-  (or `$sort` + first-per-user) gets the newest without a blocking in-memory sort
-- Treats indexes as a budget: two indexes, each earning its keep, not one per query
-
 ## Run
 
-- `pnpm vitest run packages/05-mongodb/exercises/03-indexes-and-explain` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/03-indexes-and-explain` verifies the reference.
+- `pnpm vitest run packages/05-mongodb/exercises/senior/03-indexes-and-explain` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/senior/03-indexes-and-explain` verifies the reference.
 - The first run downloads a MongoDB binary for `mongodb-memory-server` (~100 MB) — give
   it a couple of minutes; subsequent runs reuse the cache.

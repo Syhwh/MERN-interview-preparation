@@ -1,6 +1,6 @@
 # 03 — Simple Aggregation
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: aggregation pipeline, $match, $group, $sum/$avg, $dateToString, $sort, $project
+**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: aggregation pipeline, filtering, grouping, date bucketing, sorting, output shaping
 
 ## Statement
 
@@ -19,16 +19,15 @@ The stored document:
 ## Requirements
 
 1. `totalsByCategory(coll)` → `{ category, count, total, avg }[]`
-   - Pipeline shape: `$match` (paid only) → `$group` by category → `$sort`.
-   - `count` = number of paid orders, `total` = `$sum` of `amount`, `avg` = `$avg` of
-     `amount`.
+   - `count` = number of paid orders, `total` = sum of `amount`, `avg` = average of
+     `amount` — paid orders only.
    - Sorted by `total` **descending**, ties broken by `category` ascending.
    - A category with **no paid orders is absent** from the output.
 2. `monthlyRevenue(coll)` → `{ month: 'YYYY-MM', total }[]`
-   - Group paid orders by calendar month (UTC) using `$dateToString`, summing `amount`.
+   - Group paid orders by calendar month (UTC), summing `amount`.
    - Sorted by `month` ascending.
 
-Both functions must `$project` away the group `_id` and emit exactly the documented keys.
+Both functions must emit exactly the documented keys — no `_id` in the output rows.
 
 ## Edge cases you must handle
 
@@ -42,8 +41,8 @@ Both functions must `$project` away the group `_id` and emit exactly the documen
 - Strict TypeScript; no `any`.
 - Each function is a **single aggregation pipeline** — no fetching to the app and reducing
   in JS.
-- Month bucketing uses `$dateToString` with an explicit `'UTC'` timezone so the boundary is
-  environment-independent.
+- Month bucketing is **UTC** — the boundary must be environment-independent, never shifting
+  with the server's local timezone.
 
 ## Example
 
@@ -56,19 +55,6 @@ await monthlyRevenue(coll)
 // [ { month: '2026-01', total: 130 },
 //   { month: '2026-02', total: 80  } ]
 ```
-
-## What a strong answer looks like
-
-- `$match` **first** so the group only sees paid orders — filtering before grouping is both
-  correct and lets an index help
-- `count`, `total`, `avg` all computed in the one `$group` (`$sum: 1`, `$sum: '$amount'`,
-  `$avg: '$amount'`) rather than a second pass
-- Empty categories fall out naturally — `$group` only emits buckets that have documents, so
-  no post-filtering is needed
-- `$dateToString` with an explicit `timezone: 'UTC'` — month boundaries that don't shift
-  with the server's locale
-- A final `$project` renames `_id` → `category` / `month` and drops `_id`, so the API shape
-  is decided in the pipeline, not patched in JS
 
 ## Run
 

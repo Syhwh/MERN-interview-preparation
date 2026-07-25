@@ -55,22 +55,20 @@ with `Symbol.iterator`), and entries may be promises, thenables, or plain values
 - `all`: rejects as soon as one entry rejects, while others are still pending
 - `any`: `.errors` in input order even when the rejections settle out of order
 - `any([])` rejects immediately with `AggregateError`
-- `race([])` never settles (verify against a timeout sentinel)
+- `race([])` never settles
 - The same promise appearing twice in the input → two independent result slots
 - All-synchronous values still fulfill asynchronously (code after the call runs first)
 - `race`: a losing entry that rejects after the winner is ignored, with no unhandled rejection
-- A synchronous value beats timer-delayed promises in `race`/`any` (microtask before macrotask)
 - Plain thenable entries (`{ then }`) are adopted, not just native promises
 - An iterable that throws while being iterated (`Symbol.iterator`/`next` throws) **rejects**
-  the returned promise (the `for…of` runs inside the executor), rather than throwing synchronously
+  the returned promise, rather than throwing synchronously
 
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
 - `new Promise`, `Promise.resolve`, `Promise.reject`, and `.then/.catch/.finally` are
   allowed; `Promise.all`, `Promise.allSettled`, `Promise.any`, `Promise.race` are not.
-- Do not materialize the iterable just to count it (`[...iterable].length` is fine to
-  avoid on principle: a single pass must both start work and count entries).
+- Do not materialize the iterable just to count it.
 - O(n) work per combinator; no polling.
 
 ## Example
@@ -86,25 +84,10 @@ await allSettled([fast, Promise.reject(new Error('down'))])
 // [{ status: 'fulfilled', value: 'fast' }, { status: 'rejected', reason: Error('down') }]
 ```
 
-## What a senior answer looks like
-
-- One pass over the iterable: capture the index at subscription time (`const i = index++`)
-  so out-of-order settlement writes into the right slot — no sorting, no second pass
-- Counts **pending** entries down to zero instead of comparing against a precomputed
-  length — works for any iterable and naturally handles the empty case
-- Knows why the empty-input behaviors differ: `all` of nothing is vacuously true (`[]`),
-  `any` of nothing is vacuously false (`AggregateError`), `race` of nothing has no
-  winner (forever pending)
-- Attaches a rejection handler to *every* entry (that's what `.then(resolve, reject)`
-  is), so losing rejections are handled and never surface as `unhandledRejection`
-- Relies on the settled promise's resolve/reject being no-ops after first settlement —
-  no `isDone` flags for `race`/fail-fast
-- Uses `AggregateError(errors, message)` rather than a bespoke error shape
-
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/02-promise-combinators` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/02-promise-combinators` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/02-promise-combinators` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/02-promise-combinators` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

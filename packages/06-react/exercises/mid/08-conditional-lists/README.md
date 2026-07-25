@@ -7,7 +7,7 @@
 A search-as-you-type list has four visual states packed into one component:
 results, a highlighted match, an empty state, and a loading skeleton. The
 interesting parts are getting the conditional branches right and — the classic
-list bug — keying rows so that survivors don't remount as the list changes.
+list bug — making sure surviving rows don't remount as the list changes.
 
 Build `SearchableList`. It owns the query, filters `items` by it, highlights the
 matched substring, and renders the right state for the situation.
@@ -42,22 +42,21 @@ interface Item { id: string; label: string }
    `list` with accessible name `"loading"` and `aria-busy="true"`, containing
    placeholder rows tagged `data-testid="skeleton-row"`) **instead of** the
    results or empty state — never the real items.
-7. **Stable keys.** Key rows by `item.id` so a row that survives a filter change
-   is not unmounted and remounted. `onItemMount(id)` (when provided) fires once
-   per row mount, so tests can prove survivors don't remount.
+7. **Row identity.** A row that survives a filter change must not be unmounted
+   and remounted. `onItemMount(id)` (when provided) fires once per row mount, so
+   tests can prove survivors don't remount.
 
 ## Edge cases you must handle
 
 - Query matches nothing → the `No results.` empty state, not an empty list.
 - `isLoading` → skeleton only; no real rows, no empty state.
 - Empty query → all rows, zero `<mark>`s.
-- A surviving row is **not** remounted when the filter narrows (stable key).
+- A surviving row is **not** remounted when the filter narrows.
 - A row that leaves and later re-enters the list mounts afresh.
 
 ## Constraints
 
-- React 19. Keys are `item.id` — never the array index, never a value derived
-  from the query (which would remount every row on each keystroke).
+- React 19.
 - The highlight must not use `dangerouslySetInnerHTML`; build real elements.
 
 ## Example
@@ -71,18 +70,6 @@ interface Item { id: string; label: string }
 // type "zzz" → "No results."
 // isLoading → three skeleton rows
 ```
-
-## What a strong answer looks like
-
-- Clear conditional branches — loading → empty → results — that never overlap.
-- Highlighting built from real text nodes and `<mark>` elements (split on the
-  match, keep original case), not `dangerouslySetInnerHTML`.
-- Rows keyed by a stable domain id, so survivors keep their DOM and state across
-  filtering; understands why index/query-derived keys cause remounts and lost
-  state.
-- The filter derived with `useMemo` from `items` + query, not stored in state.
-- A skeleton that stands in for the results region and is marked `aria-busy` /
-  `aria-hidden` so assistive tech isn't fed placeholder noise.
 
 ## Run
 

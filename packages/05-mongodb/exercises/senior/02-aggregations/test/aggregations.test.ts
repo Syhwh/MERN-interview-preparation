@@ -1,7 +1,7 @@
-import { MongoClient } from 'mongodb'
-import type { Collection, Db } from 'mongodb'
+import { Collection, MongoClient } from 'mongodb'
+import type { Db } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { categoryStats, orderFacets, revenueByMonth, topCustomers } from '../src/index.js'
 import type { CustomerDoc, OrderDoc } from '../src/index.js'
 
@@ -100,6 +100,30 @@ beforeEach(async () => {
   orders = db.collection<OrderDoc>('orders')
   await orders.insertMany(ORDERS)
 })
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+/**
+ * Runs `fn` with spies on the driver's Collection prototype and asserts the
+ * README constraint: exactly one aggregate() call and no find() — the widget
+ * must be a single aggregation pipeline, not documents fetched into Node and
+ * reduced with JavaScript.
+ */
+async function expectSinglePipeline<T>(fn: () => Promise<T>): Promise<T> {
+  const aggregateSpy = vi.spyOn(Collection.prototype, 'aggregate')
+  const findSpy = vi.spyOn(Collection.prototype, 'find')
+  try {
+    const result = await fn()
+    expect(aggregateSpy, 'must issue exactly one aggregation pipeline').toHaveBeenCalledTimes(1)
+    expect(findSpy, 'must not fetch documents with find() and reduce in JS').not.toHaveBeenCalled()
+    return result
+  } finally {
+    aggregateSpy.mockRestore()
+    findSpy.mockRestore()
+  }
+}
 
 describe('aggregations — normal cases', () => {
   it('revenueByMonth sums paid orders per month, chronologically', async () => {
@@ -214,6 +238,39 @@ describe('aggregations — edge cases', () => {
       { _id: 5000, count: 10 },
       { _id: 20000, count: 3 },
       { _id: 'huge', count: 1 },
+    ])
+  })
+})
+
+describe('aggregations — pipeline enforcement', () => {
+  it('revenueByMonth is one aggregation pipeline (no find())', async () => {
+    const rows = await expectSinglePipeline(() => revenueByMonth(orders))
+    expect(rows).toStrictEqual([
+      { month: '2024-01', revenueCents: 33000, orderCount: 4 },
+      { month: '2024-02', revenueCents: 36000, orderCount: 5 },
+      { month: '2024-03', revenueCents: 50500, orderCount: 5 },
+    ])
+  })
+
+  it('topCustomers is one aggregation pipeline — the join stays inside it (no find())', async () => {
+    const rows = await expectSinglePipeline(() => topCustomers(db, 2))
+    expect(rows).toStrictEqual([
+      { customerId: 'c1', name: 'Ada Lovelace', totalSpentCents: 32500, orders: 5 },
+      { customerId: 'c2', name: 'Grace Hopper', totalSpentCents: 31000, orders: 3 },
+    ])
+  })
+
+  it('categoryStats is one aggregation pipeline (no find())', async () => {
+    const rows = await expectSinglePipeline(() => categoryStats(orders))
+    expect(rows.map((r) => r.category)).toStrictEqual(['books', 'electronics', 'toys'])
+  })
+
+  it('orderFacets is one aggregation pipeline with a single $facet (no find())', async () => {
+    const facets = await expectSinglePipeline(() => orderFacets(orders))
+    expect(facets.byStatus).toStrictEqual([
+      { _id: 'cancelled', count: 3 },
+      { _id: 'paid', count: 14 },
+      { _id: 'pending', count: 3 },
     ])
   })
 })

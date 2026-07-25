@@ -23,6 +23,16 @@ Error envelopes: `{ error: { message, status } }` for plain failures, plus an
 `issues: [{ path, message }]` array on validation failures. This shape is part of the
 contract — clients program against it.
 
+## Decision (record before you implement)
+
+Before coding, record two choices in `DECISION.md`: the **pagination model** (offset vs
+cursor) and, if you choose cursor, the **deleted-cursor policy** — what happens when the
+anchor row a client's cursor points at has since been deleted. The suite here is written
+against a cursor contract (`nextCursor`, stale-cursor → 400), so it grades the *outcome*
+of a correct cursor design; `DECISION.md` is where you defend the model and, critically,
+state whether a bare-`id` cursor or a composite `(createdAt, id)` cursor is what survives
+a deleted anchor. Getting that reasoning on paper before you implement is the point.
+
 ## Requirements
 
 1. **`POST /tasks`** — body validated by zod, `.strict()` (unknown keys rejected):
@@ -76,8 +86,8 @@ contract — clients program against it.
 - The repo interface is `Promise`-based even though the implementation is in-memory —
   the contract must survive a real database.
 - No global mutable state: all storage lives inside the repo instance.
-- Don't serialize errors with zod's default `.format()` — produce the exact
-  `{ path, message }` shape above.
+- Produce the exact `{ path, message }` issue shape above — not zod's default error
+  serialization.
 
 ## Example
 
@@ -92,21 +102,7 @@ const app = createApp(createInMemoryRepo())
 // DELETE /tasks/<id> (twice)                      → 204, 204
 ```
 
-## What a senior answer looks like
-
-- Repo interface first, routes second — and the routes never reach around it
-- Cursor pagination justified (stable under concurrent inserts/deletes) with a
-  documented failure mode: a deleted cursor row → 400, ask the client to restart
-- Deterministic ordering with an explicit tie-breaker — knows `createdAt` alone is
-  not a total order
-- One zod schema per operation (create vs patch vs query), derived from shared field
-  schemas rather than copy-pasted; `z.coerce.number()` for query strings
-- 201 + `Location`, 204 with no body, idempotent DELETE — REST semantics chosen
-  deliberately, not cargo-culted
-- A single error funnel: async route throws (including the repo's cursor error and
-  body-parser's `SyntaxError`) all render through one 4-arg error handler
-
 ## Run
 
-- `pnpm vitest run packages/04-node-express/exercises/03-rest-crud` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/03-rest-crud` verifies the reference.
+- `pnpm vitest run packages/04-node-express/exercises/senior/03-rest-crud` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/senior/03-rest-crud` verifies the reference.

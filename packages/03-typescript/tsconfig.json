@@ -7,5 +7,5 @@
       "#ex/*": ["exercises/*/src/index.ts"]
     }
   },
-  "include": ["exercises/**/*.ts", "vitest.config.ts"]
+  "include": ["exercises/**/*.ts", "TS-assessments/**/*.ts", "vitest.config.ts"]
 }

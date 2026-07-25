@@ -1,6 +1,6 @@
 # 03 — Template-Literal Routes
 
-**Difficulty**: Senior · **Time box**: 75 min · **Topics**: template literal types, recursive conditional types, `infer`, URL encoding, exactOptionalPropertyTypes
+**Difficulty**: Senior · **Time box**: 75 min · **Topics**: template literal types, recursive conditional types, URL encoding, exactOptionalPropertyTypes
 
 ## Statement
 
@@ -83,27 +83,11 @@ matchPath('/users/:id/:tab?', '/users/42/posts')     // { id: '42', tab: 'posts'
 matchPath('/users/:id', '/teams/42')                 // null
 ```
 
-## What a senior answer looks like
-
-- Splits recursively on the *first* `/` (`` `${infer Head}/${infer Rest}` ``) and lets
-  a per-segment helper classify `:name?` before `:name` — ordering the conditionals is
-  the whole trick
-- Flattens the accumulated intersection with a homomorphic `Simplify` map so hovers
-  and errors show `{ id: string; tab?: string }`, not a five-way intersection
-- Chooses `{}` vs `Record<never, never>` for the no-params case *on purpose* and can
-  articulate the difference (there is none for assignability here — it's about intent)
-- Runtime matching handles optional segments by trying consume-then-skip (bounded
-  backtracking) instead of ad-hoc length arithmetic that breaks for middle optionals
-- Encodes on build and decodes on match — and knows `decodeURIComponent` throws on
-  malformed input, so wraps it and converts to a `null` match
-- Keeps the runtime dumb and the types smart: one commented cast where
-  `ExtractParams<P>` is unresolvable for generic `P`
-
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/03-template-literal-routes` — runs
+- `pnpm vitest run packages/03-typescript/exercises/senior/03-template-literal-routes` — runs
   the runtime tests (`test/template-literal-routes.test.ts`) and the type-level tests
   (`test/template-literal-routes.test-d.ts`); both import your code via the
   `#ex/03-template-literal-routes` alias.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/03-template-literal-routes`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/03-template-literal-routes`
   verifies the reference (the alias flips to `solution/`).

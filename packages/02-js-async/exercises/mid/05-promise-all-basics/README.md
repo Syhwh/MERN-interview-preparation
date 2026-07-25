@@ -24,22 +24,14 @@ Implement `settleAll(promises)`, `firstSuccessful(promises)`, and `allKeyed(obj)
 
 ## Edge cases you must handle
 
-- `settleAll([])` → `{ fulfilled: [], rejected: [] }`; all-reject still resolves.
-- `settleAll` keeps each bucket in **input order**, not settle order.
 - `firstSuccessful` where **all** reject → `AggregateError` (including empty input), reasons in
   input order.
-- `firstSuccessful` returns the **earliest-fulfilling** input by time; a rejection that settles
-  first does **not** win (it is `any`, not `race`).
-- `allKeyed({})` → `{}`; binds each key to its own value regardless of settle order; fails fast
-  on the first rejection.
-- Mixed inputs: plain (non-promise) values alongside promises.
-- Inputs are not mutated (`settleAll` array, `allKeyed` source object).
 
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
-- Reach for the built-in combinators (`Promise.allSettled` / `any` / `all`) — this is a
-  usage exercise, not a from-scratch reimplementation.
+- Built-in promise combinators are allowed — this is a usage exercise, not a from-scratch
+  reimplementation.
 
 ## Example
 
@@ -49,15 +41,6 @@ const cheapest = await firstSuccessful(providers.map((p) => p.quote()))
 const page = await allKeyed({ user: fetchUser(1), posts: fetchPosts(1) })
 // page → { user, posts }
 ```
-
-## What a strong answer looks like
-
-- Maps each requirement to the correct combinator: `allSettled` → partition, `any` →
-  first success, `all` → keyed all-or-nothing.
-- Knows `Promise.any` (not `race`) gives first *fulfillment* and the `AggregateError` on
-  total failure, and that `race` would let a rejection win.
-- Keeps `settleAll`'s buckets in input order via index-aligned `allSettled` results.
-- Snapshots `Object.keys` before mapping so keys and values stay aligned in `allKeyed`.
 
 ## Run
 

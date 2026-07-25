@@ -1,6 +1,6 @@
 # 08 — Date Utils (UTC)
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: Date, UTC arithmetic, immutability, formatting
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: Date, UTC arithmetic, immutability, formatting
 
 ## Statement
 
@@ -52,16 +52,6 @@ diffInDays(new Date(Date.UTC(2024, 0, 10)), new Date(Date.UTC(2024, 0, 1))) // 9
 formatISODate(startOfDayUTC(d))  // '2024-12-31'
 isWeekendUTC(new Date(Date.UTC(2024, 0, 6))) // true (Saturday)
 ```
-
-## What a strong answer looks like
-
-- Builds new `Date`s via `Date.UTC(...)` or clones (`new Date(date.getTime())`) and never
-  calls a `setUTC*` on the argument — immutability you can see at a glance.
-- Uses UTC accessors exclusively, so results don't shift with the machine's timezone.
-- `diffInDays` normalizes both sides to UTC midnight before dividing, so a few hours of
-  time-of-day difference never rounds a whole day the wrong way.
-- `formatISODate` zero-pads with a small helper (or `padStart`) and remembers that
-  `getUTCMonth()` is 0-based.
 
 ## Run
 

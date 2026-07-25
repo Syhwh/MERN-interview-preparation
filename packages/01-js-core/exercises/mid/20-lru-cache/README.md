@@ -6,9 +6,7 @@
 
 An LRU (Least Recently Used) cache keeps a bounded number of entries and, when it's full,
 evicts the one that hasn't been touched for the longest time. It's the backbone of every
-memory-sensitive cache — HTTP layers, database buffer pools, memoizers. The elegant trick
-in JavaScript is that a `Map` already remembers insertion order, so you can track recency
-by deleting and re-inserting a key, and evict by dropping the *first* key — all O(1).
+memory-sensitive cache — HTTP layers, database buffer pools, memoizers.
 
 Implement an `LRUCache` class backed by a `Map`.
 
@@ -44,8 +42,7 @@ Implement an `LRUCache` class backed by a `Map`.
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
-- Back it with a `Map` and use its insertion order for recency — no manual timestamps,
-  no scanning for the LRU entry.
+- Back it with a `Map` — no manual timestamps, no scanning for the LRU entry.
 - `get`, `put`, `has` must all be O(1).
 
 ## Example
@@ -61,17 +58,6 @@ cache.get('b')      // undefined
 cache.get('a')      // 1  (survived)
 cache.size          // 2
 ```
-
-## What a strong answer looks like
-
-- Uses `Map` insertion order as the recency list: a hit does `delete` + `set` to move the
-  key to the newest position; eviction removes `map.keys().next().value` (the oldest).
-- Keeps every operation O(1) — no timestamps, no array scans, no sorting.
-- Distinguishes `get` (refreshes recency) from `has` (does not) deliberately, and knows
-  why a monitoring `has` shouldn't disturb eviction.
-- Handles the "update existing key" case by refreshing recency without changing `size`,
-  and evicts **before** inserting so the cache never transiently exceeds capacity.
-- Validates `capacity` up front with a `RangeError` rather than misbehaving on `0`/negative.
 
 ## Run
 

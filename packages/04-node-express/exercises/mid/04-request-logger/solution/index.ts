@@ -45,15 +45,22 @@ export function requestLogger(logger: Logger): RequestHandler {
   }
 }
 
+// An incoming X-Request-Id is attacker-controlled input that we reflect into a
+// response header and into every log line. Reuse it only when it is modest in
+// size and id-shaped; anything else (control chars, header-delimiter chars,
+// oversized values) is replaced with a generated id — never reflected.
+const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/
+
 /**
- * Middleware that assigns a request id — reusing a non-empty incoming
- * `X-Request-Id`, otherwise generating a UUID — stores it on `req.requestId`,
- * and echoes it in the `X-Request-Id` response header.
+ * Middleware that assigns a request id — reusing a safe, non-empty incoming
+ * `X-Request-Id` (≤128 chars of `[A-Za-z0-9._-]`), otherwise generating a
+ * UUID — stores it on `req.requestId`, and echoes it in the `X-Request-Id`
+ * response header.
  */
 export function requestId(): RequestHandler {
   return (req, res, next) => {
     const incoming = req.header('x-request-id')
-    const id = incoming !== undefined && incoming.trim() !== '' ? incoming : randomUUID()
+    const id = incoming !== undefined && SAFE_REQUEST_ID.test(incoming) ? incoming : randomUUID()
     req.requestId = id
     res.setHeader('X-Request-Id', id)
     next()

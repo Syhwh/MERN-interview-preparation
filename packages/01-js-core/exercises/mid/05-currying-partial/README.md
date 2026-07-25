@@ -1,6 +1,6 @@
 # 05 — Currying & Partial Application
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: closures, function arity, higher-order functions, argument binding
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: closures, function arity, higher-order functions, argument binding
 
 ## Statement
 
@@ -65,16 +65,6 @@ const greet = (greeting, name) => `${greeting}, ${name}!`
 partial(greet, 'Hello')('Ada')       // 'Hello, Ada!'
 partialRight(greet, 'Ada')('Hello')  // 'Hello, Ada!'
 ```
-
-## What a strong answer looks like
-
-- `curry` reads arity from `fn.length` and accumulates with a recursive closure — each
-  partial application returns a fresh function without mutating a shared array.
-- No reliance on a magic sentinel; the "enough args yet?" test is a simple length check.
-- `partial`/`partialRight` are one-liners built on rest/spread — `(...later) =>
-  fn(...preset, ...later)` and its mirror — rather than `Function.prototype.bind`
-  gymnastics.
-- Recognizes that `partialRight` places preset args last, so later args slot in before them.
 
 ## Run
 

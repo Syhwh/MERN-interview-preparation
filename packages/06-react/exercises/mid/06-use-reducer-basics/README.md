@@ -79,19 +79,6 @@ add({ id: 'a', name: 'Apple', price: 2 }) // merges → one line, qty 2
 // items === [{ id: 'a', name: 'Apple', price: 2, qty: 2 }], totalPrice === 4
 ```
 
-## What a strong answer looks like
-
-- A pure reducer with a discriminated-union action type and an exhaustiveness
-  check (`const _: never = action`) so a new action can't be forgotten.
-- Immutable updates throughout (`map`/`filter`/spread) — no `push`, no in-place
-  mutation of items.
-- Totals **derived** with `useMemo` from the item list, not mirrored into their
-  own `useState` (which would drift).
-- Stable dispatchers via `useCallback`, so children that take them as props
-  don't re-render needlessly.
-- The "merge same id" and "updateQty ≤ 0 removes" rules handled in the reducer,
-  not smeared across the component.
-
 ## Run
 
 - `pnpm vitest run packages/06-react/exercises/mid/06-use-reducer-basics` — your implementation

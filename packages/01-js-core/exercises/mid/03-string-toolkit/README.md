@@ -43,9 +43,7 @@ Implement five pure functions. None may mutate their inputs (strings are immutab
   units long, and **never longer than `max` under any input**. When
   `ellipsis.length === max` the result is just the ellipsis; when the ellipsis is *longer*
   than `max` the ellipsis itself is cut (`truncate('hello', 2, '...')` → `'..'`,
-  `truncate('hello', 0)` → `''`). Note that `max - ellipsis.length` goes negative here and
-  `slice(0, -n)` counts from the **end**, so an unguarded implementation returns *more* of
-  the string the smaller `max` gets. `max` must be a non-negative integer — anything else
+  `truncate('hello', 0)` → `''`). `max` must be a non-negative integer — anything else
   (negative, fractional) throws a `RangeError`. `s.length` measures UTF-16 code units (the
   exact-`max` boundary returns `s` untouched).
 - **`capitalizeWords`** upper-cases the first character and lower-cases the remainder of
@@ -55,15 +53,12 @@ Implement five pure functions. None may mutate their inputs (strings are immutab
   token (`'hello, world!'` → `2`). Empty/whitespace-only → `0`.
 - **`template`** matches `{{key}}` where `key` is `\w+` only. A placeholder with dots or
   surrounding spaces (`{{a.b}}`, `{{ name }}`) does **not** match and is left literal.
-  Presence is decided by **own-ness** (`Object.hasOwn`), *not* the `in` operator: a key
-  whose value is `0` / `false` / `''` renders that value stringified, and a key explicitly
-  set to `undefined` renders `'undefined'`, but an **inherited** member is treated as
-  absent — `{{constructor}}` and `{{toString}}` render `''` rather than dumping
-  `"function Object() { [native code] }"` into the output. A key **absent** from `vars`
-  becomes `''`. An own `__proto__` key is an ordinary variable. A null-prototype `vars`
-  object works. Substitution is **single-pass**: text inserted by one placeholder is never
-  re-scanned, so user data cannot inject further placeholders. Replacement text is inserted
-  literally — `$&`, `$1`, `$$` are not expanded.
+  Presence is decided by **own-ness**: a key whose value is `0` / `false` / `''` renders
+  that value stringified, and a key explicitly set to `undefined` renders `'undefined'`,
+  but an **inherited** member is treated as absent — `{{constructor}}` and `{{toString}}`
+  render `''`. A key **absent** from `vars` becomes `''`. Substitution is **single-pass**:
+  text inserted by one placeholder is never re-scanned, so user data cannot inject further
+  placeholders.
 
 ## Constraints
 
@@ -82,17 +77,6 @@ countWords('  one   two three ')    // 3
 template('Hi {{name}}!', { name: 'Ada' })  // 'Hi Ada!'
 template('Hi {{name}}!', {})        // 'Hi !'
 ```
-
-## What a strong answer looks like
-
-- `slugify` uses a unicode-aware regex (`\p{L}\p{N}` with the `u` flag) instead of the
-  ASCII-only `[a-z0-9]`, so accented text survives.
-- `truncate` budgets the ellipsis into `max` rather than appending past the limit, and
-  short-circuits when no truncation is needed.
-- `template` uses a single `replace` with a callback keyed on capture groups, not a loop
-  over `Object.keys` doing repeated global replaces.
-- Whitespace handling is centralized (split on `/\s+/`, filter empties) rather than
-  scattered special cases.
 
 ## Run
 

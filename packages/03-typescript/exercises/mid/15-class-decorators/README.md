@@ -21,7 +21,7 @@ Stage-3 class decorators receive `(target, context)` where `target` is the class
 2. `@withVersion(version: string)` — a decorator **factory** that adds a static
    `version` property equal to the argument. The class declares
    `declare static readonly version: string`; your decorator supplies the runtime
-   value (use `context.addInitializer` + `Object.defineProperty`, non-writable).
+   value, and the property must not be writable.
 3. `@register(map: Map<string, Ctor>)` — a decorator factory that stores the class in
    `map` keyed by `context.name`.
 
@@ -55,19 +55,6 @@ const registry = new Map()
 @register(registry) class UserModel { constructor(public id: string) {} }
 registry.get('UserModel') // UserModel
 ```
-
-## What a strong answer looks like
-
-- `@sealed` seals both the constructor and the prototype — sealing only one leaves a
-  hole (statics or instance-shared members still mutable) — and does it from an
-  initializer, so the decorator runtime's post-decoration metadata write still
-  succeeds (sealing synchronously would break it).
-- `@withVersion` uses `context.addInitializer` (so `this` is the class) rather than
-  trying to return a subclass; `version` is defined non-writable to honour `readonly`.
-- `@register` reads `context.name` instead of hardcoding — one decorator serves any
-  class.
-- The generic `<T extends Ctor>` signature and `void` return keep each decorated
-  class's type intact; no `any` leaks past the constructor bound.
 
 ## Run
 

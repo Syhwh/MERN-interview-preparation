@@ -1,4 +1,3 @@
-// @unsolved — delete this line to solve this exercise in TypeScript
 /**
  * Recursion basics. See README.md for the full contract.
  */
@@ -8,8 +7,11 @@
  * A negative OR non-integer n throws a RangeError.
  */
 export function factorial(n: number): number {
-  void n
-  throw new Error('Not implemented')
+  if (n === 0) return 1;
+  if (n < 0) {
+    throw new RangeError('n must be non-negative');
+  }
+  return n * factorial(n - 1);
 }
 
 /**
@@ -17,8 +19,22 @@ export function factorial(n: number): number {
  * (memoize or iterate). A negative OR non-integer n throws a RangeError.
  */
 export function fib(n: number): number {
-  void n
-  throw new Error('Not implemented')
+  if (!Number.isInteger(n) || n < 0) {
+    throw new RangeError('n must be a non-negative integer');
+  }
+  const cache = new Map<number, number>();
+  cache.set(0, 0);
+  cache.set(1, 1);
+  function calculate(n: number): number {
+    if (cache.has(n)) {
+      return cache.get(n)!;
+    } else {
+      const result = calculate(n - 1) + calculate(n - 2);
+      cache.set(n, result);
+      return result;
+    }
+  }
+  return calculate(n);
 }
 
 /**
@@ -26,8 +42,16 @@ export function fib(n: number): number {
  * NaN, ±Infinity, strings, and all non-numbers are ignored (no coercion). Pure.
  */
 export function deepSum(nested: unknown[]): number {
-  void nested
-  throw new Error('Not implemented')
+  return nested.reduce((result: number, current: unknown) => {
+    if (Array.isArray(current)) {
+      return result + deepSum(current);
+    } else {
+      if (typeof current !== 'number' || !Number.isFinite(current)) {
+        return result;
+      }
+      return result + current;
+    }
+  }, 0);
 }
 
 /**
@@ -38,9 +62,37 @@ export function flattenTree(
   node: Record<string, any>,
   childrenKey: string = 'children',
 ): Record<string, any>[] {
-  void node
-  void childrenKey
-  throw new Error('Not implemented')
+  const result: Record<string, any>[] = [];
+  const activePath = new Set<Record<string, any>>();
+
+  function flatTree(node: Record<string, any>): void {
+    if (activePath.has(node)) {
+      throw new TypeError('flattenTree: input contains a circular reference');
+    }
+    result.push(node);
+    if (!Object.hasOwn(node, childrenKey)) {
+      return;
+    }
+    const children = node[childrenKey];
+    if (children == null) {
+      return;
+    }
+    if (!Array.isArray(children)) {
+      throw new TypeError('malformed children');
+    }
+
+    try {
+      activePath.add(node);
+
+      for (const child of children) {
+        flatTree(child);
+      }
+    } finally {
+      activePath.delete(node);
+    }
+  }
+  flatTree(node);
+  return result;
 }
 
 /**
@@ -48,7 +100,15 @@ export function flattenTree(
  * A negative OR non-integer exp throws a RangeError.
  */
 export function power(base: number, exp: number): number {
-  void base
-  void exp
-  throw new Error('Not implemented')
+  if (exp < 0 || !Number.isInteger(exp)) {
+    throw new RangeError('Exponent must be non-negative');
+  }
+  if (exp === 0) return 1;
+  if (exp % 2 === 0) {
+    const half = power(base, exp / 2);
+    return half * half;
+  } else {
+    const half = power(base, (exp - 1) / 2);
+    return base * half * half;
+  }
 }

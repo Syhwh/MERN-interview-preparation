@@ -39,7 +39,16 @@ export function countOccurrences(nested, target) {
 
 export function maxDepth(nested) {
   if (!isContainer(nested)) return 0 // base case: a leaf is depth 0
-  // A container is one level deeper than its deepest child; the Math.max(0)
-  // floor makes an empty container resolve to depth 1 with no special branch.
-  return 1 + Math.max(0, ...childrenOf(nested).map(maxDepth))
+  // A container is one level deeper than its deepest child. Reduce, NOT
+  // `Math.max(0, ...depths)` — spreading passes every child's depth as a
+  // separate argument, which blows the call stack past ~125k children even
+  // though the nesting is shallow. The 0 seed makes an empty container
+  // resolve to depth 1 with no special branch.
+  return (
+    1 +
+    childrenOf(nested).reduce(
+      (deepest, child) => Math.max(deepest, maxDepth(child)),
+      0,
+    )
+  )
 }

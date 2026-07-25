@@ -24,11 +24,11 @@ run inside one `session.withTransaction(...)`:
 1. **Idempotency first** — insert the transfer record keyed by `transferId`. If it already
    exists (duplicate `_id`, error 11000), the transfer was already applied: return
    `{ applied: false }` and touch no balances.
-2. **Guarded debit** — `updateOne({ _id: from, balanceCents: { $gte: amountCents } }, { $inc: { balanceCents: -amountCents } })`. If `matchedCount === 0`, the source lacks
-   funds (or doesn't exist): throw `InsufficientFundsError`, which aborts the whole
-   transaction — nothing persists, not even the transfer record.
-3. **Credit** — `$inc` the destination. If it doesn't exist, throw `AccountNotFoundError`
-   and abort.
+2. **Guarded debit** — decrement the source balance with a single conditional update. If
+   the source lacks funds (or doesn't exist): throw `InsufficientFundsError`, which aborts
+   the whole transaction — nothing persists, not even the transfer record.
+3. **Credit** — increment the destination balance. If it doesn't exist, throw
+   `AccountNotFoundError` and abort.
 
 Validate **before any I/O**: `amountCents` must be a positive integer, and `from !== to`.
 
@@ -81,27 +81,10 @@ await transferFunds(client, { transferId: 't2', from: 'A', to: 'B', amountCents:
 // → throws InsufficientFundsError; A and B unchanged, no 't2' record written
 ```
 
-## What a senior answer looks like
-
-- **Idempotency insert first** so the unique `_id` is the concurrency gate — a replayed
-  `transferId` collides before any balance moves; detects 11000 specifically and maps it
-  to `{ applied: false }`, not to a thrown error
-- **Guarded `$inc`** with the `$gte` predicate in the *filter*: the check and the
-  decrement are one atomic operation, so no interleaving can overdraw — and can explain
-  why read-then-write loses under contention even inside a transaction
-- Throws typed errors (`InsufficientFundsError`, `AccountNotFoundError`) that propagate
-  out of `withTransaction` to abort, so partial writes never commit
-- Lets `withTransaction` own the retry: it re-runs the callback on
-  `TransientTransactionError` / `UnknownTransactionCommitResult` — the body must
-  therefore be **safe to re-run**, which the idempotency key guarantees
-- Understands write concern: `withTransaction` commits with `majority` so an
-  acknowledged transfer survives a primary failover
-- Validates cheap invariants (positive integer, `from !== to`) before spending a session
-
 ## Run
 
-- `pnpm vitest run packages/05-mongodb/exercises/04-transactions` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/04-transactions` verifies the reference.
+- `pnpm vitest run packages/05-mongodb/exercises/senior/04-transactions` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/05-mongodb/exercises/senior/04-transactions` verifies the reference.
 - The first run downloads a MongoDB binary for `mongodb-memory-server` (~100 MB) — give
   it a couple of minutes; the replica-set variant used here can take a little longer to
   start on the first run.

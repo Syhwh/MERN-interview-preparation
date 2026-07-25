@@ -6,10 +6,7 @@
 
 Your team is cutting its lodash dependency, and four utilities show up in nearly
 every module: flatten, group, dedupe, and chunk. They look trivial — which is exactly
-why hand-rolled versions keep shipping subtle bugs: `indexOf`-based dedupe that goes
-quadratic *and* loses `NaN`, groupers that collapse distinct object keys through
-string coercion, flatteners that mutate their input or turn sparse-array holes into
-`undefined` entries.
+why hand-rolled versions keep shipping subtle bugs.
 
 Implement the four utilities with the semantics below — no libraries, originals never
 mutated, and key comparison done the way `Map` and `Set` do it (**SameValueZero**:
@@ -54,8 +51,7 @@ chunk(items, size)             // any iterable → fixed-size chunks
 - `flattenDepth` — non-array input → `TypeError`
 - `groupBy` — `NaN` keys group together (SameValueZero)
 - `groupBy`/`uniqueBy` — `-0` and `+0` are the **same** key (SameValueZero); keys are
-  **not** string-coerced, so `1` and `'1'` (and `true`/`'true'`) are distinct keys —
-  the tell-tale of a plain-object-as-dictionary implementation
+  **not** string-coerced, so `1` and `'1'` (and `true`/`'true'`) are distinct keys
 - `groupBy` — object keys by identity: two `{ id: 1 }` literals are two groups
 - `groupBy` — sparse input: `keyFn` is never called for holes
 - `groupBy` — empty input → empty `Map`
@@ -68,8 +64,7 @@ chunk(items, size)             // any iterable → fixed-size chunks
 ## Constraints
 
 - No external libraries, no `Array.prototype.flat` for `flattenDepth` (that's the
-  point of the exercise). Everything else in the standard library is fair game —
-  reaching for `Map`/`Set` here is expected, not cheating.
+  point of the exercise). Everything else in the standard library is fair game.
 - `groupBy`/`uniqueBy`/`chunk` must be O(n) over the input (single pass, O(1)
   per-item key handling).
 - Inputs are never mutated.
@@ -88,25 +83,10 @@ uniqueBy([{ id: 1, v: 'a' }, { id: 1, v: 'b' }], (u) => u.id)
 chunk(idsGenerator(), 500)                 // bulk-API pages from any iterable
 ```
 
-## What a senior answer looks like
-
-- `groupBy`/`uniqueBy` lean on `Map`/`Set` and get SameValueZero *and* O(1) key
-  lookups for free — no `===` special-casing, no `indexOf` scans, and can say why
-  `NaN` still works
-- Hole handling is deliberate: index-based `i in arr` checks where hole-skipping is
-  specified, iteration protocol where it isn't — and can articulate that `for...of`
-  yields `undefined` for holes while `Object.keys`/`in` skip them
-- `chunk` validates `size` before touching the source — consuming a generator and
-  *then* throwing is an observable side effect the caller can't undo
-- `flattenDepth` recurses with `depth - 1` into a shared output array — no
-  per-level intermediate arrays, no `concat` churn
-- Returns fresh arrays everywhere; can point to the line that guarantees the input
-  is never written to
-
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/08-array-toolkit` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/08-array-toolkit` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/08-array-toolkit` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/08-array-toolkit` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

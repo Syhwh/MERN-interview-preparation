@@ -1,6 +1,6 @@
 # 06 — Unions and Exhaustiveness
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: discriminated unions, narrowing on a tag, exhaustive `switch`, `assertNever`
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: discriminated unions, narrowing on a tag, exhaustive `switch`, `assertNever`
 
 ## Statement
 
@@ -51,17 +51,6 @@ area({ kind: 'triangle', base: 3, height: 4 }) // 6
 
 Adding `| { kind: 'hexagon'; side: number }` to `Shape` without a new `case` makes the
 `assertNever(s)` call a type error — that's the exhaustiveness check doing its job.
-
-## What a strong answer looks like
-
-- Switches on the `kind` discriminant and lets narrowing expose the per-variant fields,
-  never reaching for `as` or `!`
-- Ends the switch with `default: return assertNever(s)` and can explain that the
-  `never` parameter is what turns a missing case into a compile error
-- Knows why `default: return 0` (or a thrown string) is worse: it silences the very
-  signal exhaustiveness is meant to give you
-- Understands discriminated unions vs a flat `{ kind: string; r?: number; side?: number }`
-  bag, and why the union keeps impossible field combinations unrepresentable
 
 ## Run
 

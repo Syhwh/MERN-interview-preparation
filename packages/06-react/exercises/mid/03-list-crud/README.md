@@ -41,12 +41,12 @@ function TodoList(props: { initialTodos?: Todo[] }): ReactElement
 - Adding empty / whitespace-only text is a no-op.
 - Saving an edit down to empty text keeps the original and exits edit mode.
 - A filter that matches nothing shows a filter-specific empty message.
-- Deleting one item leaves every other item's `done` state intact (the index-key trap).
+- Deleting one item leaves every other item's `done` state intact.
 
 ## Constraints
 
-- React 19 + TypeScript. No state libraries. All updates **immutable** (`map`/`filter`/
-  spread — never mutate the array or an item in place).
+- React 19 + TypeScript. No state libraries. All updates **immutable** — never mutate
+  the array or an item in place.
 - Ids are generated with `crypto.randomUUID()` (or any collision-free scheme), not the
   array index.
 - Derive the visible list from `todos` + `filter` on render; do not keep a separate
@@ -60,21 +60,6 @@ function TodoList(props: { initialTodos?: Todo[] }): ReactElement
 // check "Buy milk" → click Completed → only "Buy milk" shows
 // Edit → change text → Save → label updates in place
 ```
-
-## What a strong answer looks like
-
-- **Immutable updates throughout** — `toggle`/`edit` use `map` returning new objects,
-  `delete` uses `filter`. No `todos[i].done = ...`.
-- **`id` keys, not index keys** — and the candidate can say *why*: index keys break
-  reconciliation of any per-row local state (focus, edit buffers, animations) when the
-  list reorders or an item is removed.
-- **Visible list is derived**, not a third piece of state that can fall out of sync with
-  `todos` and `filter`.
-- **One edit buffer** (`editingId` + `editingText`), not a mutable field on the todo —
-  the in-progress edit is UI state, kept out of the data until saved.
-- Add and edit are real `<form>`s, so Enter submits — keyboard users are not stranded.
-- Accessible handles on every control (`Toggle/Edit/Delete <text>`), so the list is
-  operable and testable by role + name.
 
 ## Run
 

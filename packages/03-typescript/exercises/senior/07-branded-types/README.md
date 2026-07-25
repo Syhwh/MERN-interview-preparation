@@ -1,6 +1,6 @@
 # 07 — Branded Types
 
-**Difficulty**: Senior · **Time box**: 75 min · **Topics**: nominal typing, smart constructors, `NoInfer`, bigint money, half-even rounding, `Intl`
+**Difficulty**: Senior · **Time box**: 75 min · **Topics**: nominal typing, smart constructors, bigint money, half-even rounding, `Intl`
 
 ## Statement
 
@@ -74,26 +74,19 @@ format(withTax, 'en-US')                     // "$11.37"
 add(price, money(500n, 'EUR'))               // ✗ compile error: currency mismatch
 ```
 
-## What a senior answer looks like
+## What must type-check
 
-- Brand carried by a phantom, `readonly` tag that exists only in the type world —
-  the smart constructor is the *only* way in, `unsafe*` the documented exception
-- `add` blocks cross-currency at compile time via `NoInfer` on the second parameter
-  (or an equivalent), so `C` is pinned by the first argument — not a runtime `if`
-- Rounding done in **exact integer/bigint arithmetic**: `factor` decomposed to a
-  rational, multiplied into the bigint, then divided with explicit ties-to-even —
-  no IEEE-754 in the money path
-- `InvalidIdError` is a real `Error` subclass with `.value` and `cause`-friendly
-  shape, not a bare `throw`
-- `format` derives the minor-unit digit count from `Intl` itself and builds the
-  decimal string from the bigint, so huge amounts never lose precision
+The stub ships `Brand<T,B>` as a plain alias (not nominal) and `add` inferring its
+currency from both arguments. You make `Brand` truly nominal (so `UserId` and `OrderId`
+are mutually unassignable) and constrain `add` so mixing currencies is a compile error —
+the type-level tests (`*.test-d.ts`) pin both.
 
 ## Run
 
-- `pnpm vitest run packages/03-typescript/exercises/07-branded-types` — your
+- `pnpm vitest run packages/03-typescript/exercises/senior/07-branded-types` — your
   implementation (`test/branded-types.test.ts` runs the runtime suite;
   `test/branded-types.test-d.ts` typechecks the nominal guarantees).
 - Tests import from `#ex/07-branded-types` — the alias resolves to `src/`
   (or `solution/` for the reference run). Never import `../src` directly.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/07-branded-types`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/03-typescript/exercises/senior/07-branded-types`
   verifies the reference.

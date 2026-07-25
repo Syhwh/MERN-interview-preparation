@@ -1,6 +1,6 @@
 # 09 — Functional Helpers
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: higher-order functions, composition, memoization, closures
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: higher-order functions, composition, memoization, closures
 
 ## Statement
 
@@ -32,9 +32,9 @@ functions, never mutating anything.
 - A single-function `pipe`/`compose` just applies that function.
 - `memoizeSimple` calls `fn` exactly once per distinct key and returns the cached result
   on repeat calls; different keys produce different results. It caches a **falsy or
-  `undefined`** result too (membership is checked with `Map.has`, not truthiness), keys by
-  **SameValueZero** (so `NaN` is one stable key), and never confuses a number with its
-  string form. Independent memoized functions keep independent caches.
+  `undefined`** result too, keys by **SameValueZero** (so `NaN` is one stable key), and
+  never confuses a number with its string form. Independent memoized functions keep
+  independent caches.
 - `negate` flips `true` ⇄ `false`, forwards **all** arguments to the predicate, and
   coerces truthy/falsy to a real boolean.
 - `tap` returns its **input** (not `fn`'s return value) and still runs the side-effecting
@@ -158,17 +158,6 @@ seen       // [42]
 ```
 
 This makes `tap` useful in the middle of a pipeline for logging, measurement, or debugging.
-
-## What a strong answer looks like
-
-- `pipe`/`compose` implemented with `reduce`/`reduceRight` over the function list — the
-  empty case falls out naturally as identity, no special-casing needed.
-- `pipe` forwards *all* initial arguments to the first function (`fns[0](...args)`), not
-  just the first argument.
-- `memoizeSimple` leans on a `Map` (not a plain object) so keys keep their type and
-  SameValueZero semantics, and checks membership with `has` rather than truthiness.
-- `negate` returns a real boolean (`!pred(...)`), and `tap` is a one-liner that resists
-  the temptation to return `fn(value)`.
 
 ## Run
 

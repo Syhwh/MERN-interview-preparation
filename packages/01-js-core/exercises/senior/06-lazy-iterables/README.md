@@ -90,24 +90,10 @@ seq(['ab', [1, 2]]).flatMap((x) => x).toArray()  // ['ab', 1, 2] — strings sta
 seq(range(0, 100, 7)).drop(2).first()            // 14
 ```
 
-## What a senior answer looks like
-
-- Each stage wraps the previous one in an object whose `[Symbol.iterator]` is a fresh
-  generator invocation — that one shape gives laziness, chainability, *and*
-  re-iterability over re-iterable sources for free
-- Uses `for...of` inside stage generators so `break`/`return` automatically closes the
-  upstream iterator — cleanup propagation without hand-written `try/finally` plumbing
-- Validates `take`/`drop`/`range` arguments **eagerly**, before any lazy body runs —
-  errors surface where the mistake was made, not at some distant consumption site
-- `first()` explicitly calls `iterator.return?.()` instead of abandoning the iterator
-- Can articulate the one-pass vs re-iterable distinction and where `flatMap`'s
-  "everything iterable except strings" line comes from (strings are the classic
-  accidental-flatten footgun)
-
 ## Run
 
-- `pnpm vitest run packages/01-js-core/exercises/06-lazy-iterables` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/06-lazy-iterables` verifies the reference.
+- `pnpm vitest run packages/01-js-core/exercises/senior/06-lazy-iterables` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/01-js-core/exercises/senior/06-lazy-iterables` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

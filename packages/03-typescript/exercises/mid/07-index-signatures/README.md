@@ -1,6 +1,6 @@
 # 07 — Index Signatures
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: index signatures, `Record`, `noUncheckedIndexedAccess`, dictionaries
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: index signatures, `Record`, `noUncheckedIndexedAccess`, dictionaries
 
 ## Statement
 
@@ -34,8 +34,7 @@ function safeGet<T>(dict: Record<string, T>, key: string): T | undefined
 ## Constraints
 
 - No external libraries. Strict TS must pass.
-- `countBy` must seed a new key correctly (the first increment starts from `0`, and the
-  index read is `number | undefined`).
+- `countBy` must seed a new key correctly (the first increment starts from `0`).
 - Don't defeat `noUncheckedIndexedAccess` with a non-null assertion (`dict[key]!`).
 
 ## Example
@@ -47,18 +46,6 @@ const scores: Dictionary<number> = { ada: 10 }
 safeGet(scores, 'ada') // 10 : number | undefined
 safeGet(scores, 'bob') // undefined
 ```
-
-## What a strong answer looks like
-
-- Treats a dictionary read as `T | undefined` and threads that through, rather than
-  asserting the value away with `!`
-- Seeds `countBy` with `counts[key] ?? 0`, distinguishing "seen zero times" from a
-  stored falsy value — and knows `??` (not `||`) is the right operator
-- Can articulate why `Record<string, T>` and an index signature `{ [k: string]: T }` are
-  the same thing, and when a `Map` would be the better container (non-string keys,
-  frequent deletion, size tracking)
-- Returns a genuinely missing key as `undefined` instead of throwing — the "safe" in
-  `safeGet`
 
 ## Run
 

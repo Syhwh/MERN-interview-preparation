@@ -1,6 +1,6 @@
 # 11 — Classes & Interfaces
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: interfaces, generics, abstract classes, `implements`, protected members
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: interfaces, generics, abstract classes, `implements`, protected members
 
 ## Statement
 
@@ -48,7 +48,7 @@ service.describeAll() // ['Ada <ada@calc.io>']
 
 - No external libraries. Strict TS: no `any`, no `@ts-ignore`.
 - Use `override` where you override a base member (the config enforces it).
-- Storage should give O(1) id lookup — reach for a `Map`, not array scans.
+- Storage should give O(1) id lookup.
 
 ## Example
 
@@ -60,17 +60,6 @@ repo.delete('u1')           // true
 repo.delete('u1')           // false
 new UserService(repo).getOrThrow('u1') // throws: No user with id "u1"
 ```
-
-## What a strong answer looks like
-
-- The interface constraint `T extends { id: string }` flows through `BaseService`
-  and `Repository` — no re-declaring the id bound at every layer.
-- `InMemoryUserRepo` backs onto a `Map` (O(1) lookup, insertion-ordered `all()`),
-  not an array it scans.
-- `BaseService` owns the shared logic once; the only thing subclasses supply is the
-  abstract `describe` hook, with `notFoundMessage` overridable for message shape.
-- `override` is used deliberately, private state is `#private`, and the public
-  surface leaks nothing it doesn't have to.
 
 ## Run
 

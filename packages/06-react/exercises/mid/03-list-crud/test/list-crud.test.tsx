@@ -131,6 +131,63 @@ describe('edge cases', () => {
     expect(screen.queryByLabelText('Edit todo')).not.toBeInTheDocument()
   })
 
+  it('deleting the head row does not remount the surviving rows (stable keys)', async () => {
+    // Index-keyed lists survive the aria-label assertions elsewhere in this
+    // file because every row's props get rewritten after a shift. What index
+    // keys can NOT fake is DOM-node identity: deleting the head with
+    // key={index} re-hosts "Third" in the node that used to render "Second"
+    // and destroys the tail node. Stable ids keep each logical row on its
+    // own DOM node (same probe lesson as 08-conditional-lists' onItemMount).
+    const user = userEvent.setup()
+    render(
+      <TodoList
+        initialTodos={[
+          { id: 'a', text: 'First', done: false },
+          { id: 'b', text: 'Second', done: false },
+          { id: 'c', text: 'Third', done: false },
+        ]}
+      />,
+    )
+
+    const secondBefore = screen.getByRole('checkbox', { name: /toggle second/i })
+    const thirdBefore = screen.getByRole('checkbox', { name: /toggle third/i })
+
+    await user.click(screen.getByRole('button', { name: /delete first/i }))
+
+    expect(screen.getByRole('checkbox', { name: /toggle second/i })).toBe(secondBefore)
+    expect(screen.getByRole('checkbox', { name: /toggle third/i })).toBe(thirdBefore)
+  })
+
+  it('row-local DOM state stays with its logical row when the head is deleted', async () => {
+    // `indeterminate` is DOM-only state React never writes — a stand-in for
+    // any uncontrolled per-row state (focus, scroll, input drafts). It must
+    // travel with the logical row, which only stable keys guarantee.
+    const user = userEvent.setup()
+    render(
+      <TodoList
+        initialTodos={[
+          { id: 'a', text: 'First', done: false },
+          { id: 'b', text: 'Second', done: false },
+          { id: 'c', text: 'Third', done: false },
+        ]}
+      />,
+    )
+
+    const third = screen.getByRole('checkbox', {
+      name: /toggle third/i,
+    }) as HTMLInputElement
+    third.indeterminate = true
+
+    await user.click(screen.getByRole('button', { name: /delete first/i }))
+
+    const survivors = {
+      second: screen.getByRole('checkbox', { name: /toggle second/i }) as HTMLInputElement,
+      third: screen.getByRole('checkbox', { name: /toggle third/i }) as HTMLInputElement,
+    }
+    expect(survivors.third.indeterminate).toBe(true)
+    expect(survivors.second.indeterminate).toBe(false)
+  })
+
   it('keeps each todo’s done state attached to the right item after a delete', async () => {
     const user = userEvent.setup()
     render(

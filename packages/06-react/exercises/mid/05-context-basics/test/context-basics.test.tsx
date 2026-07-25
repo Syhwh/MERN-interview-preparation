@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { memo, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemedButton, ThemeProvider, useTheme } from '../src/index.js'
 
@@ -92,5 +93,54 @@ describe('edge cases', () => {
 
     await user.click(screen.getByRole('button', { name: /go dark/i }))
     expect(themedButton()).toHaveTextContent('Theme: dark')
+  })
+})
+
+describe('render discipline', () => {
+  it('a Provider re-render with an unchanged theme does not re-render a memoized consumer', async () => {
+    // Test-owned probe: a React.memo consumer that counts its own renders.
+    // If the Provider builds the context value inline (`value={{ ... }}`),
+    // every Provider render mints a fresh object identity and forces ALL
+    // consumers to re-render — memo cannot save them, because the context
+    // payload "changed". A useMemo'd value keeps the identity stable while
+    // the theme is unchanged, so the memo consumer skips those renders.
+    const probe = { renders: 0 }
+    const ThemeProbe = memo(function ThemeProbe() {
+      probe.renders += 1
+      const { theme } = useTheme()
+      return <output data-testid="theme-probe">{theme}</output>
+    })
+
+    function Harness() {
+      // Unrelated sibling state: bumping it re-renders the Provider
+      // (fresh children element) without touching the theme.
+      const [ticks, setTicks] = useState(0)
+      return (
+        <ThemeProvider>
+          <button type="button" onClick={() => setTicks((t) => t + 1)}>
+            bump ({ticks})
+          </button>
+          <ThemeProbe />
+          <ThemedButton />
+        </ThemeProvider>
+      )
+    }
+
+    const user = userEvent.setup()
+    render(<Harness />)
+    const baseline = probe.renders
+    expect(baseline).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('button', { name: /bump/ }))
+    await user.click(screen.getByRole('button', { name: /bump/ }))
+    expect(screen.getByRole('button', { name: /bump \(2\)/ })).toBeInTheDocument()
+
+    // Context payload unchanged → the memoized consumer must not re-render.
+    expect(probe.renders).toBe(baseline)
+
+    // Sanity check that the probe is live: a real theme change re-renders it.
+    await user.click(themedButton())
+    expect(probe.renders).toBeGreaterThan(baseline)
+    expect(screen.getByTestId('theme-probe')).toHaveTextContent('dark')
   })
 })

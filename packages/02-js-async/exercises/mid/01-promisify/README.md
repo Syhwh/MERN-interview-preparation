@@ -27,15 +27,6 @@ Implement `promisify(fn)` and `promisifyAll(obj)`.
 
 ## Edge cases you must handle
 
-- Error-first callback fires with an error → the twin rejects (Error or non-Error value).
-- A **falsy** error (`0`, `''`, `false`, `null`) means success → resolves with the result.
-- Success callback with no result (`cb(null)`) → resolves with `undefined`.
-- Only the **first** result after `err` is used; extra callback args (`cb(null, a, b)`) are ignored.
-- A deferred callback (fires on a later tick) still settles the promise; each call returns a
-  **fresh, independent** promise.
-- `this` binding preserved when the twin is called as a method.
-- `promisifyAll` leaves non-function properties untouched, adds no `<name>Async` for them, and
-  works on a **frozen** source without mutating it.
 - `promisify` on a non-function / `promisifyAll` on a non-object → `TypeError`.
 
 ## Constraints
@@ -54,15 +45,6 @@ const db = { get: (key, cb) => cb(null, cache[key]) }
 const asyncDb = promisifyAll(db)
 await asyncDb.getAsync('user:1') // promisified twin
 ```
-
-## What a strong answer looks like
-
-- Wrapper is a `function`, not an arrow, so `this` forwards correctly to `fn`.
-- Appends the callback as the **last** argument via `fn.call(this, ...args, cb)`.
-- `promisifyAll` returns a fresh object and never mutates the input; only function
-  properties get twins.
-- Validates inputs at the boundary (`TypeError`) instead of failing deep inside a promise.
-- Understands the single-result limitation and can name `promisify.custom` as the escape hatch.
 
 ## Run
 

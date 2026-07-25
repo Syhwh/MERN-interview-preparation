@@ -42,19 +42,22 @@ onScroll.cancel()                                 // drop any pending trailing c
 
 ## Edge cases you must handle
 
-- First call fires immediately (leading edge).
-- Calls inside the window are suppressed; a burst yields at most one trailing call.
-- The trailing call uses the **last** args, and fires at the window's end.
-- `trailing: false` suppresses the trailing call entirely.
-- Exact boundary: advancing `waitMs - 1` does not fire the trailing call; one more does.
-- `.cancel()` drops the pending trailing call; a later call fires fresh.
 - `this`-binding is preserved on both the leading and trailing invocations.
 
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM), `setTimeout`/`clearTimeout`.
-- Do not busy-wait or poll a clock. Drive the window from a single timer.
+- Do not busy-wait or poll a clock. At most one live timer at a time.
 - Tests drive time with `vi.useFakeTimers()` / `vi.advanceTimersByTime()`.
+
+## Decision (record before you implement)
+
+You are building **throttle** here — but the senior signal is knowing *when throttle is the
+right tool at all* versus reaching for **debounce** (`mid/11`). Throttle fires at a steady
+rate during a sustained burst (rate-based, leading + optional trailing); debounce waits for
+the caller to go quiet (settle-based). They are not interchangeable — using one where the
+other belongs is a real bug. Record the distinction, and a concrete UI/event scenario for
+each, in `DECISION.md` before you code.
 
 ## Example
 
@@ -63,14 +66,6 @@ const send = throttle((pos) => analytics.track(pos), 1000)
 element.addEventListener('scroll', (e) => send(e.target.scrollTop))
 // fires once now, then at most once per second while scrolling continues
 ```
-
-## What a strong answer looks like
-
-- One timer as the window gate: `timer === null` means "window open for a leading fire".
-- Stores the latest suppressed `args`/`this` so the trailing call replays the last one — not the first.
-- Treats the trailing invocation as the leading edge of the next window (no double-fire, no gap).
-- Distinguishes this **time-based** throttle from a **concurrency** limiter out loud — knowing both share the name is a senior signal.
-- Forwards `this` via `fn.apply(this, args)` on both edges; `.cancel()` clears the timer and the pending args together.
 
 ## Run
 

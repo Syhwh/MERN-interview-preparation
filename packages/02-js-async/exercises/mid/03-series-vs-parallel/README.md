@@ -25,19 +25,12 @@ Implement `runSeries(tasks)`, `runParallel(tasks)`, and `mapSeries(items, asyncF
 
 ## Edge cases you must handle
 
-- Empty input → `[]` (all three).
-- A single task.
-- Order preserved even when later tasks finish sooner (differing durations).
-- `runSeries`: a rejection stops the chain — later tasks are not started.
 - `mapSeries`: a rejection stops the walk — later items are not processed.
-- `runParallel`: still starts all tasks, but rejects fast on the first rejection.
-- None of the three mutate their input array.
 
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
-- `tasks` items are factories (`() => Promise`), never bare promises — that is what makes
-  "don't start the next one yet" possible.
+- `tasks` items are factories (`() => Promise`), never bare promises.
 - Tests use `vi.useFakeTimers()`.
 
 ## Example
@@ -47,16 +40,6 @@ await runSeries([() => step1(), () => step2()]) // step2 waits for step1
 await runParallel([() => fetchA(), () => fetchB()]) // both in flight at once
 await mapSeries(userIds, (id, i) => enrich(id)) // one lookup at a time
 ```
-
-## What a strong answer looks like
-
-- Series is a `for…of` with `await` inside; understands this serialization is intentional,
-  not the await-in-loop anti-pattern.
-- Parallel invokes every factory synchronously, then `Promise.all` for order + fail-fast.
-- Can explain that `Promise.all` returns results in **input** order despite settling in
-  completion order.
-- Names the different failure semantics: series stops early; parallel launches everything.
-- Reaches for `allSettled` when "run everything even if some fail" is the requirement.
 
 ## Run
 

@@ -82,20 +82,6 @@ loadConfig({ PORT: 'nope', NODE_ENV: 'staging' })
 //     'DATABASE_URL is required' ]
 ```
 
-## What a strong answer looks like
-
-- **Collect-then-throw**: every variable is checked, problems accumulate in an array, and
-  a single `ConfigError` surfaces them all — the operator fixes the whole env in one edit.
-- Clear, actionable messages naming the variable, the constraint, and the offending value.
-- A real `Error` subclass with a structured `issues` field, not a thrown string or a bare
-  `Error('bad config')`.
-- Precise coercion: `PORT` is range-checked (not just `Number(x)`), `FEATURE_FLAG` accepts
-  only the two exact strings (no truthy-ish `'1'`/`'yes'` guessing), empty string treated
-  as absent so defaults still apply.
-- Pure and injectable — env passed in, so tests never touch global `process.env`.
-- The union-typed result honest to the types (`nodeEnv`/`logLevel` narrowed by validation,
-  no `any` at the boundary).
-
 ## Run
 
 - `pnpm vitest run packages/04-node-express/exercises/mid/05-env-config` — your implementation

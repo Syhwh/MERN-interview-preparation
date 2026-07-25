@@ -36,11 +36,9 @@ wrapper utilities, no try/catch boilerplate).
 2. `verifyToken` returns a discriminated union — it never throws:
    - `'malformed'`: not exactly 3 non-empty segments, payload isn't valid JSON,
      isn't a plain object, or lacks a numeric `exp`
-   - `'bad-signature'`: HMAC mismatch, compared with `crypto.timingSafeEqual`.
-     A length mismatch (which makes `timingSafeEqual` throw) must be handled and
-     reported as `'bad-signature'`, not an exception
+   - `'bad-signature'`: HMAC mismatch — including a signature of the wrong length,
+     which is reported as `'bad-signature'`, never a thrown exception
    - `'expired'`: signature is valid and `Date.now() >= exp`
-   - Check order matters: **verify the signature before trusting the payload bytes**.
 3. `requireAuth(secret)` reads `Authorization: Bearer <token>`. On missing header,
    wrong scheme, or empty token → 401 with reason `'missing'`. On verification failure
    → 401 with the verifier's reason. Every 401 sets `WWW-Authenticate: Bearer` and a
@@ -67,7 +65,7 @@ wrapper utilities, no try/catch boilerplate).
 - Tampered payload (re-encoded without re-signing) → `bad-signature`
 - Tampered signature (one flipped character) → `bad-signature`
 - Token signed with a different secret → `bad-signature`
-- Truncated signature → `bad-signature` (no `timingSafeEqual` length exception)
+- Truncated signature → `bad-signature`, never a thrown exception
 - Garbage / 2-segment token → `malformed`
 - Valid signature over a non-object payload (e.g. a JSON array) → `malformed`
 - Valid signature but non-numeric `exp` → `malformed`
@@ -80,8 +78,8 @@ wrapper utilities, no try/catch boilerplate).
 
 - `node:crypto` only for the token layer — no `jsonwebtoken`, no `jose`.
 - No `any`, no `@ts-ignore`, no `declare global` needed — `getAuth` must be typed by
-  construction (hint: a module-level `WeakMap<Request, AuthPayload>` works well).
-- Signature comparison must be constant-time (`crypto.timingSafeEqual`).
+  construction.
+- Signature comparison must be constant-time.
 - Middleware must not throw strings or swallow errors; everything unexpected funnels
   to `errorHandler`.
 
@@ -97,23 +95,7 @@ const app = createApp('s3cret')
 // GET /me  (no header)                    → 401 + WWW-Authenticate: Bearer
 ```
 
-## What a senior answer looks like
-
-- Verifies the signature **before** parsing the payload — untrusted bytes get no
-  influence until authenticated; can explain why `expired` still implies "was signed
-  by us"
-- Handles the `timingSafeEqual` length precondition without a try/catch crutch, and
-  can articulate what timing attacks the constant-time comparison prevents
-- Returns a discriminated union from `verifyToken` instead of throwing — verification
-  failure is an expected outcome, not an exception
-- Attaches request state via a typed accessor (WeakMap or `res.locals` with a helper)
-  instead of `(req as any).user`, and can discuss the declaration-merging alternative
-- Central error handler distinguishes *known* (`HttpError`) from *unknown* errors and
-  never reflects unknown messages to clients; checks `res.headersSent`
-- Leans on Express 5's native async rejection forwarding — and says so — instead of
-  wrapping every handler in `catchAsync`
-
 ## Run
 
-- `pnpm vitest run packages/04-node-express/exercises/02-auth-middleware` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/02-auth-middleware` verifies the reference.
+- `pnpm vitest run packages/04-node-express/exercises/senior/02-auth-middleware` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/04-node-express/exercises/senior/02-auth-middleware` verifies the reference.

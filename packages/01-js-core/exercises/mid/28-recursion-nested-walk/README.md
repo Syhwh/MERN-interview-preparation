@@ -79,22 +79,6 @@ flatten(data)
 // { 'user.name': 'ada', 'user.roles.0': 'admin', 'user.roles.1': 'dev', 'active': true }
 ```
 
-## What a strong answer looks like
-
-- One small recursive helper does the walk; the four public functions differ only in what
-  they do at a leaf (collect, replace, test-and-return, assign). The **path is threaded
-  as an accumulator** parameter, extended by one segment per level.
-- Distinguishes container from leaf with a single clear predicate (array or plain object
-  → recurse; everything else including `null` → leaf) rather than scattered `typeof`
-  checks.
-- `deepMap` **rebuilds** — `arr.map(...)` for arrays, a fresh object for objects — and can
-  point at exactly why the input is never mutated (no assignment into the source).
-- `findPath` returns up the stack the instant a match is found (early return on a
-  non-null recursive result), so it doesn't enumerate the whole tree — genuine
-  short-circuiting, not `deepEntries(...).find(...)`.
-- Can state the acyclic assumption out loud and describe what would break (infinite
-  recursion) and how a `WeakSet` of seen containers would fix it.
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/28-recursion-nested-walk` — your implementation

@@ -1,6 +1,6 @@
 # 12 — Generic Classes
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: generic classes, type parameters, default type params, type guards, narrowing
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: generic classes, type parameters, default type params, type guards, narrowing
 
 ## Statement
 
@@ -63,16 +63,6 @@ const m = new TypedMap<string, number>()
 m.set('a', 1).set('b', 2)
 m.keys() // ['a', 'b']
 ```
-
-## What a strong answer looks like
-
-- `Box.map` returns a fresh `Box<U>` and never mutates — pure transformation.
-- `Result` splits into `Ok`/`Err` arms so `isOk` narrows structurally; `map` and
-  `unwrapOr` live where they belong instead of branching on a boolean flag.
-- Default type params (`E = Error`, `T = never` on `err`) are chosen so the common
-  call sites need no explicit arguments.
-- `TypedMap` delegates to a private `Map` and exposes arrays from its iterators —
-  no leaking of the underlying `Map` reference.
 
 ## Run
 

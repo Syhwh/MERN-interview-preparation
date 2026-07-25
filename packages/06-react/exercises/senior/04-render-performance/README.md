@@ -15,7 +15,7 @@ row's identity.
 
 - `src/index.tsx` — the slow implementation you are fixing (edit this).
 - `solution/index.tsx` — the reference fixed version (interviewers verify against it).
-- Run your work with `pnpm vitest run packages/06-react/exercises/04-render-performance`.
+- Run your work with `pnpm vitest run packages/06-react/exercises/senior/04-render-performance`.
   The `behavior` describe should already pass; make the `performance` describe pass too.
 
 Do not touch the tests, and do not change the component's public props or its visible
@@ -59,18 +59,11 @@ Keep the call; keep passing it to every row.
 3. **Reordering `items` (same ids, new order) re-renders zero rows** — row identity is
    preserved by `id`, so React moves nodes instead of rebuilding them.
 
-## The five sins currently in `src/` (find and fix each)
+## The problems in `src/` (find and fix each)
 
-1. `Row` is not memoized, so it re-renders whenever the parent does.
-2. The parent recreates the row click handler **and** a `style` object on every render,
-   so even a memoized `Row` would see "new" props each time.
-3. The filtered list is computed inline in render with an artificially expensive
-   comparator — recomputed on every keystroke *and* every unrelated re-render, with no
-   `useMemo`.
-4. Rows are keyed by **array index**, so filtering/reordering reassigns identities and
-   forces remounts (and would corrupt per-row state).
-5. A context provides a value object that is **recreated every render**, forcing every
-   consuming `Row` to re-render regardless of `React.memo`.
+There are **five distinct causes** of the pathological re-rendering in `src/index.tsx`.
+Diagnosing them is the exercise — read the code, reason about why each render happens,
+and fix all five. The render-count budget below tells you when you have found them all.
 
 ## Render-count budget (what the perf tests enforce)
 
@@ -85,23 +78,17 @@ Keep the call; keep passing it to every row.
 - Don't delete the `onRowRender` call.
 - No external libraries. Selection state stays in `FilterableList`.
 
-## What a senior answer looks like
+## Decision (record before you implement)
 
-- `React.memo(Row)` with the default shallow comparison made *correct* by giving every
-  prop a stable identity (`useCallback` for the handler, a module-level or memoized
-  `style`, a per-row boolean `selected` instead of passing the whole selection set)
-- `useMemo` for the filtered list, keyed on `[items, query]`
-- Keys are `item.id`, and the answer can explain how index keys corrupt per-row state,
-  not just performance
-- The context value is memoized (`useMemo`/`useCallback`) — or the changing part
-  (selection) is kept **out** of context and passed as a per-row boolean, so a selection
-  change doesn't invalidate every consumer
-- Understands that `React.memo` does **not** stop re-renders caused by a context value
-  change — that's why sin #5 matters even after memoizing `Row`
+The render-budget tests grade the outcome; `DECISION.md` is where you record **what you
+memoized and what you deliberately left plain**. "Memoize everything" is a wrong answer —
+blanket `React.memo`/`useCallback`/`useMemo` adds comparison and allocation cost and hides
+which stabilizations are load-bearing. List each memoization with the render-count evidence
+that justified it, and name what you left un-memoized and why, before you start.
 
 ## Run
 
-- `pnpm vitest run packages/06-react/exercises/04-render-performance` — behavior should
+- `pnpm vitest run packages/06-react/exercises/senior/04-render-performance` — behavior should
   pass immediately; make performance pass too.
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/04-render-performance`
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/senior/04-render-performance`
   verifies the reference (all green).

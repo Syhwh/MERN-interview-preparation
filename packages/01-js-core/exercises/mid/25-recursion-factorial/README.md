@@ -62,21 +62,6 @@ factorial(-1)                      // throws RangeError
 factorial(2.5)                     // throws RangeError
 ```
 
-## What a strong answer looks like
-
-- The candidate can state the base case (`0! === 1`) up front and explain why it makes the
-  recursion terminate — and that `1!` falls out of it for free.
-- **Naive vs tail-recursive**: they know that `n * factorial(n-1)` has "work left to do
-  after the call" (the multiply), so each frame must stay on the stack, whereas the
-  accumulator version does its multiply *before* recursing — a genuine tail call.
-- They know the punchline: **V8 does not implement tail-call optimization**, so
-  `factorialTail` still grows the stack in practice — which is exactly *why* the trampoline
-  exists. The trampoline returns thunks and drives them from a loop, so recursion depth is
-  bounded by one stack frame regardless of `n`.
-- **`BigInt`, not `Number`**: they reach for `BigInt` because `21!` already exceeds
-  `Number.MAX_SAFE_INTEGER`, and they use `1n`/`BigInt(n)` consistently rather than mixing
-  number and bigint (which throws).
-
 ## Run
 
 - `pnpm vitest run packages/01-js-core/exercises/mid/25-recursion-factorial` — your implementation

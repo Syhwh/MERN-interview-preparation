@@ -51,12 +51,12 @@ const result = await retry((attempt) => callUpstream(payload), {
 8. **Abort**: if `signal` is already aborted, reject immediately with
    `signal.reason` **without calling `fn`**. Aborting during a backoff wait rejects
    promptly with `signal.reason` — and the pending timer must be **cleared** (no
-   leaked timers; the tests assert `vi.getTimerCount() === 0`).
+   leaked timers).
 
 ## Edge cases you must handle
 
 - `retries: 0` → exactly one call; failure rejects with `RetryError` (`attempts: 1`)
-- Exact delay sequence 100 → 200 → 400 with defaults (fake-timer verified, boundary-exact)
+- Exact delay sequence 100 → 200 → 400 with defaults
 - `maxDelayMs` caps the sequence (e.g. base 100, factor 10, cap 250 → 100, 250, 250)
 - `jitter` receives `(computedDelay, attempt)` and its return value is what's actually waited
 - `shouldRetry` returning `false` → underlying error, no further calls, no pending timers
@@ -65,14 +65,14 @@ const result = await retry((attempt) => callUpstream(payload), {
 - Success after N failures → resolves with the value, `fn` called exactly N+1 times
 - `fn` throwing synchronously on some attempts and rejecting on others — same treatment
 - `RetryError.cause` is the **last** error when attempts fail with different errors
-- `jitter` returning `0` retries on the next tick with no measurable wait (timers stay clean)
+- `jitter` returning `0` retries with no measurable wait
 - A provided but never-aborted `signal` is inert; success leaves no pending timers/listeners
 
 ## Constraints
 
 - No external libraries. Plain modern JS (ESM).
-- One `setTimeout` per backoff wait, and every code path that leaves the wait early
-  must `clearTimeout` and remove its `abort` listener — no leaks in either direction.
+- No leaked timers or `abort` listeners: every path that leaves a backoff wait early
+  must clean up both.
 - No busy-waiting, no polling the signal.
 
 ## Example
@@ -92,26 +92,10 @@ await retry(() => { throw new Error('always') }, { retries: 1 })
 // ✗ RetryError: All 2 attempts failed   (.attempts === 2, .cause.message === 'always')
 ```
 
-## What a senior answer looks like
-
-- A plain `for` loop over attempts with one `try/catch` — `await fn(attempt)` unifies
-  sync throws and rejections; no recursion, no state machine
-- A self-contained `wait(ms, signal)` helper whose abort path **clears the timer**
-  and whose timer path **removes the abort listener** — both directions, symmetric
-- `RetryError extends Error` using the native `cause` option
-  (`super(msg, { cause })`), carrying `attempts` — machine-readable failure, not
-  string parsing
-- Checks `shouldRetry` *before* deciding between "underlying error" and "exhausted →
-  `RetryError`", and never sleeps after the final failure
-- Backoff math isolated in one expression (`Math.min(base * factor ** (n-1), cap)`)
-  with jitter applied *after* the cap, and `onRetry` told the post-jitter truth
-- Can explain **why full jitter beats exact exponential** for herd behavior, and why
-  jitter is injected rather than baked in (determinism at the seams)
-
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/04-retry-with-backoff` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/04-retry-with-backoff` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/04-retry-with-backoff` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/04-retry-with-backoff` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

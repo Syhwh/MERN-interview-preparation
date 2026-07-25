@@ -67,6 +67,15 @@ type SortKey = 'name' | 'price'
 - No `useEffect` to keep derived data in sync — that's the anti-pattern under
   test.
 
+## Decision (record before you implement)
+
+The derived list must not be mirrored into state and synced with an effect — that
+anti-pattern is what this exercise kills. But there is a real choice left: compute the
+derivation **inline** every render, or wrap it in **`useMemo`**. Record which and why in
+`DECISION.md`. Correctness is identical either way (the tests grade behavior), so this is
+purely a "is the recompute cost worth a dependency array?" judgment — and reaching for
+`useMemo` without a measured reason is the wrong instinct to catch here.
+
 ## Example
 
 ```tsx
@@ -77,18 +86,6 @@ type SortKey = 'name' | 'price'
 // default: sorted by name → Apple, Cherry
 // type "ch" → Cherry only; click "Sort by price" → Apple(3), Cherry(5)
 ```
-
-## What a strong answer looks like
-
-- One `useMemo` doing `filter → sort`, with a dependency array of exactly its
-  inputs — no derived state, no sync effect.
-- A copy (`[...filtered]`) before `sort`, because `Array.prototype.sort` mutates
-  and the props array is not yours to touch.
-- Controlled inputs (`value` + `onChange`) driving local state; the render stays
-  a pure function of `(props, state)`.
-- Understands *why* the anti-pattern is wrong: two sources of truth drift, cost an
-  extra render, and are briefly stale after a props change.
-- The empty state is a real branch, not a `list` with zero children.
 
 ## Run
 

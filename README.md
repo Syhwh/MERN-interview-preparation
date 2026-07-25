@@ -1,12 +1,33 @@
-# Senior JS/TS/MERN Interview Prep
+# JavaScript / TypeScript / MERN Practice Ladder
 
-A 5-day, 40-exercise preparation repo for senior JavaScript/TypeScript/MERN interviews.
-Every exercise ships with a real statement, a Vitest suite (normal + edge cases), a
-senior-level reference solution, and a rubric-driven evaluator agent that grades your
-implementation the way a staff interviewer would.
+A progressive practice curriculum for JavaScript, TypeScript, and MERN interviews. It
+starts from your actual skill level—not a fixed calendar—and gives you a path from
+foundational fluency to senior-level problem solving.
+
+Begin with per-thread placement assessments. Then work only the junior exercises needed
+to close gaps, build fluency in the mid tier, and move into senior exercises that demand
+design decisions and edge-case defense. Every exercise ships with a real statement, a
+Vitest suite (normal + edge cases), a reference solution, and rubric-driven feedback.
 
 Works both ways: as a **candidate practice gym** and as an **interviewer kit** (hand a
 candidate the exercise folder minus `solution/`, grade with the agent + `RUBRIC.md`).
+
+## Your learning ladder
+
+Progress is the unit, not time. Follow this route:
+
+1. **Place yourself** — take the JavaScript, async, and TypeScript placement assessments.
+   They give a verdict for each skill thread, not one pass/fail result.
+2. **Close gaps** — if placement identifies a shaky thread, work its focused
+   **junior** exercises and re-take placement.
+3. **Build fluency** — complete the relevant **mid** exercises, using reps when a pattern
+   has not clicked yet.
+4. **Build depth and transfer** — tackle **senior** exercises, then assessments and
+   capstones that require you to apply the skill in a new shape.
+
+The full prerequisite-aware route, including required exercises and optional reps, is in
+[`PATH.md`](./PATH.md). Do not assume that folder order—or the senior index below—is
+your personal starting point.
 
 ## Quick start
 
@@ -14,6 +35,13 @@ candidate the exercise folder minus `solution/`, grade with the agent + `RUBRIC.
 pnpm install
 pnpm test:solutions        # sanity check: all reference solutions green
 ```
+
+## Learn to reason before coding
+
+For students who tend to start typing before they have an approach, read
+[`ALGORITHMIC_THINKING.md`](./ALGORITHMIC_THINKING.md). It provides the reusable
+P.A.U.S.E. framework (Parse, Ask, Understand, Select, Execute), a clarification
+question bank, and a worked word-reversal example.
 
 Work an exercise:
 
@@ -34,35 +62,60 @@ The `exercise-evaluator` agent runs the tests, adversarially reads your code, sc
 against `RUBRIC.md`, and reports a hire signal with concrete evidence — including what
 would break your code that the tests don't catch.
 
-## Two difficulty tiers
+## Difficulty tiers
 
-Every package holds two tiers under `exercises/`:
+Every package holds `senior/` and `mid/`; the three foundational packages also hold a
+`junior/` pre-mid tier under `exercises/`:
 
 - **`senior/`** — build-it-from-scratch, deep edge-case defense (the set indexed below).
 - **`mid/`** — mid-senior: usage-level, idiomatic, one rung down. Different, more
   foundational topics (use promises rather than implement one; consume utility types
   rather than build them; classes, `Map`/`Set`/`WeakMap`, decorators, hooks basics).
+- **`junior/`** (`01-js-core`, `02-js-async`, `03-typescript` only) — pre-mid language
+  semantics for a learner a placement assessment routed below mid. The most prescriptive
+  tier: exact signatures, restrictions, worked examples, a partial scaffold, and hints.
 
 The evaluator reads each README's `Difficulty:` tag and calibrates its hire bar to the
-tier. Paths are `packages/<pkg>/exercises/<senior|mid>/<nn>-<slug>/`. The mid-senior
-index lives in [`MID.md`](./MID.md).
+tier. Paths are `packages/<pkg>/exercises/<junior|mid|senior>/<nn>-<slug>/`. Indexes:
+mid-senior in [`MID.md`](./MID.md), pre-mid in [`JUNIOR.md`](./JUNIOR.md). The full
+learner route — placement → junior (if needed) → mid → senior — is in [`PATH.md`](./PATH.md).
 
-## The 5-day plan (senior tier)
+**Not sure where to start?** Take a placement assessment
+(`packages/<pkg>/<PKG>-assessments/placement`) — it gives a **per-thread** verdict and
+points a shaky thread at the junior exercises that close the gap. See the Assessments
+section below.
 
-| Day | Package | Focus | Exercises |
-|---|---|---|---|
-| **1** | `packages/01-js-core` | JS fundamentals: closures, `this`, prototypes, coercion, iterables, event loop | 8 |
-| **2** | `packages/02-js-async` | Async mastery: promises from scratch, combinators, concurrency control, cancellation | 8 |
-| **3** | `packages/03-typescript` | TS at senior level: generics, conditional/mapped/template-literal types, narrowing, branded types | 8 |
-| **4** | `packages/04-node-express` + `packages/05-mongodb` | Node streams, Express middleware/API design, Mongo aggregations, indexes, transactions | 5 + 4 |
-| **5** | `packages/06-react` + `packages/07-capstones` | React 19 (hooks, actions, `use()`, performance) + two integration capstones | 5 + 2 |
+## Assessments (closed-book)
 
-Suggested rhythm per day: ~45 min per exercise time-boxed, then run the evaluator, read
-its report, only then read `solution/SOLUTION.md` and its "What interviewers probe next".
+Separate from exercises: **assessments** are closed-book, time-boxed transfer checks with
+no `solution/` folder — the evaluator agent grades them, and part of the test suite is
+held out from the default run. Today four exist in `packages/01-js-core/JSCORE-assessments/mid/`,
+keyed to the mid exercises they verify:
+
+| Assessment | Verifies (mid exercises) | Format |
+|---|---|---|
+| `01-02-03` | array transforms, object utils, string toolkit | write your own tests first, then the evaluator adds adversarial ones |
+| `04-closures` | closures & factories | one-shot gate suite |
+| `05-currying-partial` | currying / partial application | argument-binding suite |
+| `09-10-functional-recursion` | functional helpers + recursion | weighted rubric + required written explanation |
+
+Assessment suites run with your normal `pnpm vitest run <path>`; held-out suites (where
+present) run via `pnpm test:held-out`. Assessments are excluded from `pnpm test:solutions`
+by design — there is no reference solution to verify. See `CONVENTIONS.md` § Assessments.
+
+## Senior-tier reference index
+
+The following index is a map of the senior exercises, not a prescribed five-day plan.
+For the recommended order and the junior-to-senior progression, follow
+[`PATH.md`](./PATH.md).
+
+When you work an exercise, time-box your first attempt, run the evaluator, learn from the
+feedback, and only then read `solution/SOLUTION.md` and its “What interviewers probe
+next” section.
 
 ## Exercise index
 
-### Day 1 — `01-js-core` (plain JS)
+### `01-js-core` — senior (plain JS)
 | # | Exercise | Tests you on |
 |---|---|---|
 | 01 | `01-memoize` | Closures, cache invalidation (TTL + LRU), argument identity |
@@ -76,7 +129,7 @@ its report, only then read `solution/SOLUTION.md` and its "What interviewers pro
 | 09 | `09-redux-store` | Redux from scratch: `createStore`, `combineReducers`, `applyMiddleware`, thunk |
 | 10 | `10-signals` | Reactive signals: dependency tracking, `batch`, glitch-free diamonds, cleanup |
 
-### Day 2 — `02-js-async` (plain JS)
+### `02-js-async` — senior (plain JS)
 | # | Exercise | Tests you on |
 |---|---|---|
 | 01 | `01-promise-from-scratch` | Promise state machine, then-chaining, thenable adoption |
@@ -88,7 +141,7 @@ its report, only then read `solution/SOLUTION.md` and its "What interviewers pro
 | 07 | `07-middleware-compose` | Koa-style composition, async onion model, double-`next()` guard |
 | 08 | `08-async-generators` | `for await`, paginated APIs, backpressure-friendly consumption |
 
-### Day 3 — `03-typescript` (strict TS, runtime + type-level tests)
+### `03-typescript` — senior (strict TS, runtime + type-level tests)
 | # | Exercise | Tests you on |
 |---|---|---|
 | 01 | `01-generic-collections` | Generic constraints, inference, `keyof`, return-type precision |
@@ -100,7 +153,7 @@ its report, only then read `solution/SOLUTION.md` and its "What interviewers pro
 | 07 | `07-branded-types` | Nominal typing, smart constructors, unit safety |
 | 08 | `08-typed-compose` | Higher-order function typing, tuple inference, `Awaited` from scratch |
 
-### Day 4 — `04-node-express` + `05-mongodb` (TS)
+### `04-node-express` + `05-mongodb` — senior (TS)
 | # | Exercise | Tests you on |
 |---|---|---|
 | 04/01 | `01-streams-pipeline` | Transform streams, backpressure, `pipeline` error handling |
@@ -113,7 +166,7 @@ its report, only then read `solution/SOLUTION.md` and its "What interviewers pro
 | 05/03 | `03-indexes-and-explain` | Index design, `explain()` plans, covered queries |
 | 05/04 | `04-transactions` | Multi-doc transactions, sessions, idempotent transfers |
 
-### Day 5 — `06-react` (React 19) + `07-capstones`
+### `06-react` (React 19) + `07-capstones` — senior
 | # | Exercise | Tests you on |
 |---|---|---|
 | 06/01 | `01-race-safe-hooks` | Custom hooks, cleanup, AbortController, stale-response races |
@@ -123,6 +176,7 @@ its report, only then read `solution/SOLUTION.md` and its "What interviewers pro
 | 06/05 | `05-use-suspense` | React 19 `use()`, Suspense, error boundaries |
 | 07/01 | `01-job-queue` | Design capstone: priorities, retries, concurrency, events |
 | 07/02 | `02-typed-api-client` | End-to-end typing: shared zod schemas, Express + typed fetch client |
+| 07/03 | `03-resilient-pipeline` | Integrative capstone: queue + typed client + service, fault injection, retries, idempotency (underdetermined spec, invariant-graded) |
 
 ## Repo mechanics
 

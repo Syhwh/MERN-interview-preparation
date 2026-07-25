@@ -21,26 +21,14 @@ Implement a `TaskQueue` class with concurrency 1.
 4. `size` — the number of unfinished tasks (queued + the one currently running).
 5. `onIdle()` — resolves when the queue has drained; resolves immediately if already idle.
 
-## Edge cases you must handle
-
-- A task rejecting mid-queue does not stall the queue — later tasks still run.
-- Adding a task while one is running enqueues it (runs after the current one).
-- `onIdle()` resolves when the queue drains.
-- `onIdle()` on an empty/idle queue resolves immediately.
-
 ## Defined behavior (pinned)
 
 These previously-underspecified cases are part of the contract and are tested:
 
-- A task returning a **plain value** (not a promise) resolves with that value.
 - A **synchronous throw** in a task is isolated exactly like a rejection — only its own
   promise rejects and the queue keeps draining.
-- `size` returns to `0` once the queue drains, even after a task rejected.
-- `onIdle()` resolves **even when the draining task(s) rejected**.
 - The queue is **reusable**: `onIdle()` re-arms across drain cycles, and multiple pending
   `onIdle()` waiters all resolve on the same drain.
-- A task **enqueued from within an `onIdle()` callback** runs on the re-armed drain loop
-  (no second concurrent loop is ever spawned — concurrency stays 1).
 
 ## Constraints
 
@@ -56,15 +44,6 @@ const a = q.add(() => migrate('001'))
 const b = q.add(() => migrate('002')) // waits for 001, even if 001 rejects
 await q.onIdle()
 ```
-
-## What a strong answer looks like
-
-- A single drain loop guarded by a `running` flag — `add` never spawns a second loop.
-- Captures each task's `resolve`/`reject` so a `try/catch` in the loop isolates failures
-  without swallowing them (the caller's promise still rejects).
-- `size` reflects queued + running; `onIdle` parks resolvers flushed on drain.
-- Private fields for internal state — no global/shared mutable state.
-- Can extend the design to concurrency N by swapping the boolean flag for an active counter.
 
 ## Run
 

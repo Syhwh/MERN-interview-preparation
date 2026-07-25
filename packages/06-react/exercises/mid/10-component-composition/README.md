@@ -77,21 +77,6 @@ export function DataList<T>(props: {
 />
 ```
 
-## What a strong answer looks like
-
-- Slots implemented as plain children composition — `Card` renders `{children}`;
-  the subcomponents are just styled wrappers hung off `Card.X`. No `cloneElement`,
-  no prop injection.
-- A single generic parameter on `DataList` that flows from `items` into
-  `renderItem`, so consumers get inference for free (the interview point: render
-  props + generics).
-- The empty branch short-circuits before mapping, so `renderItem` is never called
-  with no data.
-- `getKey` for stable keys, with a sensible index default — and awareness that
-  index keys are a fallback, not the goal for dynamic lists.
-- Understands the tradeoff between slots and render props: slots for fixed,
-  declarative structure; render props for delegating *how* to render dynamic data.
-
 ## Run
 
 - `pnpm vitest run packages/06-react/exercises/mid/10-component-composition` — your implementation

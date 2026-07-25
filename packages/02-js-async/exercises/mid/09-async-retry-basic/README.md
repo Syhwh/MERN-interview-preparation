@@ -22,24 +22,8 @@ backoff, jitter, and cancellation are the senior-tier exercise.)
 5. A synchronous throw from `fn` is treated exactly like a rejection.
 6. `attempts` must be a positive integer, else throw a `RangeError` synchronously.
 
-## Edge cases you must handle
-
-- Succeeds on the 2nd attempt → `fn` called twice, one delay waited.
-- All attempts fail → rejects with the **last** error.
-- `attempts: 1` → a single try, no delay scheduled.
-- Exact delay timing between attempts (boundary-exact under fake timers).
-- Sync throw handled identically to an async rejection.
-
 ## Defined behavior (pinned)
 
-These previously-underspecified cases are part of the contract and are tested:
-
-- A **resolved falsy value** (`0`, `''`, `false`, `null`) is a **success**, not a failure —
-  it is returned immediately without another attempt.
-- The **rejection reason is passed through unchanged** — any thrown value (not just an
-  `Error`) surfaces as the final rejection.
-- `attempts` must be a **positive integer**: `0`, negatives, and non-integers (e.g. `2.5`)
-  throw a `RangeError` synchronously.
 - `delayMs` of `0` is permitted (retries with no pause).
 
 ## Constraints
@@ -56,15 +40,6 @@ const data = await retry(() => fetch('/flaky').then((r) => r.json()), {
   delayMs: 200,
 })
 ```
-
-## What a strong answer looks like
-
-- A recursive `run` with a 1-based attempt counter; resolves on success, reschedules on
-  failure only while attempts remain.
-- Normalizes sync throws into rejections so both failure modes share one path.
-- Rejects with the **last** error and schedules **no** trailing delay after the final try.
-- Validates `attempts` up front instead of misbehaving on `0`/negative.
-- Can describe exactly what the senior version adds (backoff, jitter, predicate, abort).
 
 ## Run
 

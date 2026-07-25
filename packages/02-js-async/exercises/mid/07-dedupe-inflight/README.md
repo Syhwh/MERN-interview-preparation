@@ -22,24 +22,11 @@ Implement `singleFlight(fn, keyFn?)`.
 5. The key defaults to the first argument; an optional `keyFn(...args)` overrides it.
 6. Different keys are independent (run concurrently).
 
-## Edge cases you must handle
-
-- Two concurrent same-key calls → `fn` invoked once, both get the same promise.
-- Sequential calls (after settle) → `fn` re-invoked.
-- A rejection is not cached → the next call retries (`fn` called again).
-- Different keys → independent invocations.
-- A synchronous throw in `fn` still clears the entry (next call retries).
-
 ## Defined behavior (pinned)
 
 These previously-underspecified cases are part of the contract and are tested:
 
-- **Falsy keys** (`0`, `''`, `null`) are valid, distinct keys — the map hit is decided by
-  the presence of an in-flight promise, never by the truthiness of the key.
-- A **no-argument call** dedupes on an `undefined` key.
-- `keyFn` receives **all** arguments, not just the first.
-- A call issued **after settle** returns a **fresh promise identity** (the window closed).
-- Each independent burst collapses on its own — exactly **one `fn` call per burst**.
+- **Falsy keys** (`0`, `''`, `null`) are valid, distinct keys.
 
 ## Constraints
 
@@ -56,16 +43,6 @@ const [a, b] = await Promise.all([getUser(1), getUser(1)]) // one network call
 // ...later:
 await getUser(1) // fresh call — the in-flight window has closed
 ```
-
-## What a strong answer looks like
-
-- A `Map` of key → in-flight promise; return the existing promise on a hit.
-- Clears the entry on **settle (both outcomes)** so rejections aren't cached — consciously
-  the opposite policy from a result cache.
-- Normalizes synchronous throws into rejections (async IIFE or `Promise.resolve`) so the
-  clear path is uniform.
-- Guards the clear with an identity check so a late old settle can't evict a newer entry.
-- Can articulate how this differs from `memoize` (in-flight sharing vs cached results).
 
 ## Run
 

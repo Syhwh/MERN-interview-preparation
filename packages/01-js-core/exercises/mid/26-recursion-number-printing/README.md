@@ -1,6 +1,6 @@
 # 26 — Recursion: Generating Sequences Without Loops
 
-**Difficulty**: Mid-Senior · **Time box**: 45 min · **Topics**: recursion, loop-free iteration, number-to-words, output building
+**Difficulty**: Mid · **Time box**: 45 min · **Topics**: recursion, loop-free iteration, number-to-words, output building
 
 ## Statement
 
@@ -75,22 +75,6 @@ numberToWords(-45)     // "negative forty-five"
 pyramid(4)             // ["1", "12", "123", "1234"]
 pyramid(0)             // []
 ```
-
-## What a strong answer looks like
-
-- **`range`** picks its step from the sign of `to - from` and recurses on
-  `[from, ...range(from ± 1, to)]`, with `from === to` as the single base case — one function
-  that handles both directions, no duplicated ascending/descending branches.
-- **`numberToWords`** is layered: a leaf converter for `0–999` (itself recursive through the
-  hundreds → tens → ones), then a group combiner that peels off `n % 1000`, recurses on
-  `Math.floor(n / 1000)`, and tags each non-empty group with its scale (`thousand`,
-  `million`, `billion`). Negative and zero are guard clauses at the top.
-- The candidate nails the fiddly bits: hyphenation only for 21–99, teens as their own words,
-  a dropped group (`1000000 → "one million"`, not `"one thousand thousand"`), and **no**
-  `"and"`.
-- **`pyramid`** expresses "the pyramid of `n` is the pyramid of `n-1` plus one more row,"
-  and each row is itself a recursion (`row(k) = row(k-1) + k`) — recursion nested inside
-  recursion, with `n <= 0 → []` and `k === 1 → "1"` as base cases.
 
 ## Run
 

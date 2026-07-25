@@ -26,11 +26,6 @@ debounced.pending() // is an invocation currently scheduled?
 const throttled = throttle(track, 100, { leading: true, trailing: true })
 ```
 
-Hint: throttle is not a second algorithm. `throttle(fn, wait)` is exactly
-`debounce(fn, wait, { leading: true, trailing: true, maxWaitMs: wait })` — a debounce
-whose maximum wait equals its wait. You may implement throttle standalone, but you should
-be able to explain the equivalence.
-
 ## Requirements
 
 1. `debounce(fn, waitMs, options?)` — options `{ leading = false, trailing = true, maxWaitMs }`.
@@ -111,24 +106,10 @@ hot(3)            // t=60: throttled, returns 1
 // t=100 → trailing fire with the LAST args: fn(3)
 ```
 
-## What a senior answer looks like
-
-- One core algorithm: `throttle` is expressed as (or shown equivalent to) debounce with
-  `maxWaitMs === waitMs` — not a second copy-pasted state machine
-- Tracks `lastCallTime` / `lastInvokeTime` and derives "should invoke" from them, instead
-  of accumulating flags for every branch combination
-- One live timer at a time, re-armed with the *remaining* wait — not a timer per call
-- `fn.apply(lastThis, lastArgs)` with stored call context — arrow-function wrappers that
-  eat `this` are an instant tell
-- Clears stored `args`/`this` after invoking so `leading+trailing` can't double-fire on a
-  single call, and `cancel` can't leak references
-- Knows the `flush`/`cancel`/`pending` contract cold and can articulate why failure to
-  cancel on teardown is a memory-leak/use-after-free hazard in UI code
-
 ## Run
 
-- `pnpm vitest run packages/02-js-async/exercises/05-debounce-throttle` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/05-debounce-throttle` verifies the reference.
+- `pnpm vitest run packages/02-js-async/exercises/senior/05-debounce-throttle` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/02-js-async/exercises/senior/05-debounce-throttle` verifies the reference.
 
 ## Solve in JavaScript or TypeScript
 

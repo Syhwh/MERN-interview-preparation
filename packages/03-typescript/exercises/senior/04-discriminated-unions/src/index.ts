@@ -16,26 +16,32 @@ export interface FailureState<E> {
   retries: number
 }
 
-/** The full async-resource state machine. Illegal states are unrepresentable. */
-export type RemoteData<T, E> =
-  | IdleState
-  | LoadingState
-  | SuccessState<T>
-  | FailureState<E>
+/**
+ * TODO: model the full async-resource state machine as a DISCRIMINATED UNION of
+ * the four states above, keyed on `status`, so that illegal states are
+ * unrepresentable and narrowing on `status` gives you the exact member. The
+ * placeholder below is a loose object that compiles but discriminates nothing —
+ * the type-level test fails until you make it a real union of the four states.
+ */
+export type RemoteData<T, E> = { status: string } & Record<string, unknown>
 
-/** Events that drive the state machine. */
-export type RemoteEvent<T, E> =
-  | { type: 'FETCH'; startedAt: number }
-  | { type: 'RESOLVE'; data: T; fetchedAt: number }
-  | { type: 'REJECT'; error: E }
-  | { type: 'RESET' }
+/**
+ * TODO: model the events that drive the machine as a discriminated union keyed
+ * on `type` (`FETCH` carries `startedAt`; `RESOLVE` carries `data`/`fetchedAt`;
+ * `REJECT` carries `error`; `RESET` carries nothing). The placeholder is loose.
+ */
+export type RemoteEvent<T, E> = { type: string } & Record<string, unknown>
 
-/** Handlers for `fold` — one per state, each receiving its narrowed member. */
+/**
+ * TODO: `fold`'s handlers — one per state, each receiving ITS narrowed member
+ * (e.g. `success` gets a `SuccessState<T>`). The placeholder accepts anything;
+ * the type-level test pins the per-handler argument types.
+ */
 export interface Handlers<T, E, R> {
-  idle: () => R
-  loading: (state: LoadingState) => R
-  success: (state: SuccessState<T>) => R
-  failure: (state: FailureState<E>) => R
+  idle: (...args: any[]) => R
+  loading: (...args: any[]) => R
+  success: (...args: any[]) => R
+  failure: (...args: any[]) => R
 }
 
 /** Throws on an unexpected value; makes exhaustive switches compiler-checked. */
@@ -59,9 +65,14 @@ export function fold<T, E, R>(state: RemoteData<T, E>, handlers: Handlers<T, E, 
   throw new Error('Not implemented')
 }
 
-/** Type guard: true once the resource has settled (success or failure). */
-export function isSettled<T, E>(
-  state: RemoteData<T, E>,
-): state is SuccessState<T> | FailureState<E> {
+/**
+ * True once the resource has settled (success or failure).
+ *
+ * TODO: make this a type GUARD — its return should be a `state is …` predicate
+ * that narrows to the settled members, so a caller inside an `if (isSettled(s))`
+ * can read `s.data`/`s.error` without a further check. The plain `boolean` below
+ * narrows nothing; the type-level test pins the guard.
+ */
+export function isSettled<T, E>(state: RemoteData<T, E>): boolean {
   throw new Error('Not implemented')
 }

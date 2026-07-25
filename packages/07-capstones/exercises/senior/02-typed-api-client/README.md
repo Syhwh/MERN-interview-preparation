@@ -100,8 +100,7 @@ three):
   the type system)
 - `PATCH` with an unknown key → `400` (strict schema)
 - `getUserLegacy` of an existing user → `status: -1`, error mentions the violation
-- `getUser(id + '/legacy')` → `404`, **not** `-1` — proves path encoding (an unencoded
-  client would hit the legacy route and report a contract violation instead)
+- `getUser(id + '/legacy')` → `404`, **not** `-1`
 - Request to a server that is not listening → `status: 0`, no throw
 - `role` defaulting: `createUser` without `role` yields a `member`
 - Unknown id on `GET` and `PATCH` → typed `404` through the `Result`
@@ -130,24 +129,7 @@ const drifted = await client.getUserLegacy(created.data.id)
 // { ok: false, status: -1, error: "contract violation: email: Required" }
 ```
 
-## What a senior answer looks like
-
-- The contract module is the only place a shape is written; server and client both
-  *derive* (z.infer / z.input) — and the `role` default shows why input and output
-  types are different things
-- The server maps zod issues into its own stable `ApiError` wire shape instead of
-  leaking zod's internal error format to clients
-- The client has one `request()` core: fetch → classify (network / HTTP error /
-  contract violation / ok) → validated `Result`; the five methods are one-liners
-- Failure channels are *distinguishable by the caller*: HTTP status vs `0` vs `-1`
-  are documented, exported constants — not stringly-typed guesswork
-- `encodeURIComponent` on every path param and `URLSearchParams` for queries —
-  injection-by-id is treated as the routing bug it is
-- Response validation is understood as the runtime counterpart of the static types:
-  the legacy-route test is the proof that the client catches drift instead of
-  propagating `undefined`
-
 ## Run
 
-- `pnpm vitest run packages/07-capstones/exercises/02-typed-api-client` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/07-capstones/exercises/02-typed-api-client` verifies the reference.
+- `pnpm vitest run packages/07-capstones/exercises/senior/02-typed-api-client` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/07-capstones/exercises/senior/02-typed-api-client` verifies the reference.

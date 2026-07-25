@@ -1,6 +1,6 @@
 # 05 — Readonly and Const
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: `readonly` arrays, `Readonly<T>`, `Object.freeze`, `const` type parameters, tuples
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: `readonly` arrays, `Readonly<T>`, `Object.freeze`, `const` type parameters, tuples
 
 ## Statement
 
@@ -46,17 +46,6 @@ const frozen = asReadonly({ a: 1 })
 const t = asTuple(1, 'a', true) // readonly [1, 'a', true]
 // t.push(4) // ✗ readonly tuple has no push
 ```
-
-## What a strong answer looks like
-
-- Uses `readonly number[]` for read-only inputs and can explain the assignability
-  direction (a mutable array is assignable to a readonly parameter, not vice versa)
-- Returns `Object.freeze(x)` and knows it already yields `Readonly<T>` — no cast, and
-  real runtime immutability rather than a type-only promise
-- Reaches for the `const` type-parameter modifier so callers get literal tuples without
-  sprinkling `as const` at every call site
-- Understands the difference between a compile-time `readonly` view and an actually
-  frozen object — and when each is enough
 
 ## Run
 

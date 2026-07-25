@@ -68,8 +68,7 @@ overwrite the state of a newer one, no matter in which order the promises settle
 - React 19, no external libraries. No `useSyncExternalStore` gymnastics needed.
 - `fn` is intentionally **not** in the effect dependencies (callers pass inline
   closures); `deps` is the invalidation contract, like `useEffect`'s array.
-- No `setInterval` polling, no `isMounted` module globals — cleanup must be scoped per
-  effect run (the closure/AbortController is your friend).
+- No `setInterval` polling, no `isMounted` module globals.
 
 ## Example
 
@@ -87,21 +86,7 @@ function UserSearch() {
 }
 ```
 
-## What a senior answer looks like
-
-- Race safety comes from the **effect closure**, not refs-and-flags spaghetti: each
-  effect run owns a `cancelled` flag (or checks its own signal) that its cleanup flips
-- One `AbortController` per invocation, created inside the effect, aborted in cleanup —
-  deps change, reload, and unmount are all the *same* code path
-- `try/catch` around `await fn(signal)` so sync throws and rejections converge on one
-  error path
-- `reload` implemented as a state bump (`setRunId(n => n + 1)`) inside a stable
-  `useCallback` — re-running the effect *is* the reload, no duplicated invoke logic
-- Discriminated union state set atomically (one `setState` per transition) — no
-  `data`/`error`/`status` drifting out of sync across three separate states
-- Debounce is just `setTimeout` + cleanup; no refs, no effects reading stale props
-
 ## Run
 
-- `pnpm vitest run packages/06-react/exercises/01-race-safe-hooks` — your implementation
-- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/01-race-safe-hooks` verifies the reference.
+- `pnpm vitest run packages/06-react/exercises/senior/01-race-safe-hooks` — your implementation
+- Interviewers: `TEST_TARGET=solution pnpm vitest run packages/06-react/exercises/senior/01-race-safe-hooks` verifies the reference.

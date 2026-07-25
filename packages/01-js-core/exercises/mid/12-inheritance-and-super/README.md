@@ -1,6 +1,6 @@
 # 12 — Inheritance and super: Shapes
 
-**Difficulty**: Mid-Senior · **Time box**: 30 min · **Topics**: class inheritance, `super`, method overriding, polymorphism, abstract base
+**Difficulty**: Mid · **Time box**: 30 min · **Topics**: class inheritance, `super`, method overriding, polymorphism, abstract base
 
 ## Statement
 
@@ -62,18 +62,6 @@ c instanceof Shape  // true
 
 Shape.largest([c, r]) // c  (area ≈ 12.57 > 12)
 ```
-
-## What a strong answer looks like
-
-- Writes `describe()` exactly once on `Shape`, in terms of `this.area()`, and lets
-  dynamic dispatch route to the subclass override — no duplication.
-- Throws from the base `area()` so an un-overridden subclass fails loudly rather than
-  returning a wrong default like `0`.
-- Calls `super(name)` first in each subclass constructor, then stores the shape-specific
-  fields.
-- Implements `largest` as a single-pass reduce that keeps the first winner on ties,
-  rather than sorting (which is O(n log n) and can lose the tie-break).
-- Understands that `instanceof` walks the prototype chain, so a `Circle` is a `Shape`.
 
 ## Run
 

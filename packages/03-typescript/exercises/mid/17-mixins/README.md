@@ -1,6 +1,6 @@
 # 17 — Mixins
 
-**Difficulty**: Mid-Senior · **Time box**: 35 min · **Topics**: TypeScript mixin pattern, class expressions, generic constructors, composition
+**Difficulty**: Mid · **Time box**: 35 min · **Topics**: TypeScript mixin pattern, class expressions, generic constructors, composition
 
 ## Statement
 
@@ -58,18 +58,6 @@ e.age(later) // 5000
 
 JSON.parse(new SerializableEntity('e2').toJSON()) // { id: 'e2' }
 ```
-
-## What a strong answer looks like
-
-- The mixin is a generic function `<TBase extends Constructor>(Base: TBase)` returning
-  an anonymous `class extends Base` — so the return type carries both base and added
-  members and the composition typechecks.
-- Constructor arguments forward automatically (no hand-written constructor needed);
-  `new FullEntity('u1')` reaches `Entity`'s constructor.
-- `age` reads the instance's own `createdAt`; `toJSON` spreads `this` rather than
-  hardcoding field names, so it serialises whatever the composed instance owns.
-- The `any[]` in `Constructor` is confined to the bound — the public instance types
-  stay precise.
 
 ## Run
 

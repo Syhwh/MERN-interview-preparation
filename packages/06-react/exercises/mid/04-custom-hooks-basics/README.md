@@ -52,10 +52,10 @@ function useLocalStorage<T>(
 ## Constraints
 
 - React 19 + TypeScript. No external hook libraries.
-- Callbacks that don't need to change identity are wrapped in `useCallback` — no new
+- Callbacks that don't need to change identity must be referentially stable — no new
   function per render where stability is part of the contract.
-- `useLocalStorage`'s first read is a **lazy** `useState` initializer, not an effect that
-  writes back on mount (which would clobber existing values and cause an extra render).
+- `useLocalStorage` must not write back to storage on mount — mounting over an existing
+  key leaves the stored value untouched.
 
 ## Example
 
@@ -65,22 +65,6 @@ const { count, inc } = useCounter(0, { min: 0, max: 10 })
 const [name, setName] = useLocalStorage('name', 'anon')
 setName((prev) => prev.toUpperCase()) // updater form, persisted as JSON
 ```
-
-## What a strong answer looks like
-
-- **Lazy init, not an effect** — `useState(() => readValue(...))` reads storage once;
-  no `useEffect` that writes on mount and overwrites what was already there.
-- **Clamp in one place** — a single `clamp` used by init, `inc`, `dec`, and `reset`, so
-  the invariant "count is always in range" holds at every entry point.
-- **Updater support** in `useLocalStorage`'s setter, mirroring `useState`'s
-  `value | (prev) => next` contract — and serialization happens inside the state updater
-  so storage and state can't drift.
-- **Graceful degradation** — corrupt reads and failed writes are caught and fall back;
-  the hook never throws during render.
-- **Injectable storage** — the `Storage` parameter makes the hook unit-testable with a
-  fake and keeps `window` out of the hard dependency.
-- Stable callbacks via `useCallback` with honest dependency arrays (`clamp` depends on
-  `min`/`max`; the setter on `key`/`storage`).
 
 ## Run
 

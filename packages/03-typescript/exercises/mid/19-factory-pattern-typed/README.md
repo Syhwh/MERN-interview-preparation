@@ -57,16 +57,6 @@ const registry = new ShapeRegistry()
 registry.create({ kind: 'rect', w: 2, h: 5 }).area() // 10
 ```
 
-## What a strong answer looks like
-
-- `createShape` switches on the discriminant with **no `default`**, so each branch is
-  narrowed and the compiler flags a missing kind — exhaustiveness for free.
-- `ShapeFactory<K>` uses `Extract<ShapeSpec, { kind: K }>` so a factory registered for
-  `'circle'` only ever sees a circle spec.
-- The registry's internal map erases the per-kind types; the single cast that restores
-  them lives at the `register` boundary and is documented — no `any` on the surface.
-- `create` fails loudly (throws) on an unknown kind rather than returning `undefined`.
-
 ## Run
 
 - `pnpm vitest run packages/03-typescript/exercises/mid/19-factory-pattern-typed` — your
