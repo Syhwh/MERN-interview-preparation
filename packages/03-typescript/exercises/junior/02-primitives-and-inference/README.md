@@ -24,8 +24,10 @@ function pluralize(word: string, count: number): string
 ## Requirements
 
 1. **`asConst`** — returns its argument unchanged, but with a **`const` type
-   parameter** (`<const T>`) so the literal type is preserved. `asConst('dark')` is
-   typed `'dark'`, not `string`; `asConst(42)` is typed `42`.
+   parameter** (`<const T>`) so object and tuple literals keep narrow, deeply
+   `readonly` structure without `as const`. Primitive identity calls also preserve
+   literals, but ordinary `<T>(value: T) => T` already does that; the structural
+   examples are what distinguish `<const T>`.
 2. **`describe`** — the parameter is the primitive union `string | number |
    boolean`. Narrow it with `typeof` and return `"string: <x>"`, `"number: <x>"`,
    or `"boolean: <x>"`.
@@ -44,6 +46,8 @@ function pluralize(word: string, count: number): string
 ```ts
 asConst('dark') // value 'dark', type 'dark' (not string)
 asConst(42) // value 42, type 42
+asConst({ mode: 'dark' }) // type { readonly mode: 'dark' }
+asConst(['dark', 1]) // type readonly ['dark', 1]
 
 describe('hi') // "string: hi"
 describe(0) // "number: 0"
@@ -60,8 +64,9 @@ pluralize('cat', 0) // "0 cats"
   every use, and the type tests expect the concrete primitive type.
 - Don't reach for `any`. It silences the checker and the `not.toBeAny()` guards
   will fail.
-- Don't drop the `const` on `asConst`'s type parameter — without it the literal
-  widens to `string`/`number` and the literal-preservation test fails.
+- Don't drop the `const` on `asConst`'s type parameter — without it object
+  properties and array literals widen and lose their inferred `readonly`
+  structure.
 - Don't use `||` to choose the plural (`count === 1 ? word : word + 's'` is the
   intent); think about what each count should produce.
 
@@ -74,8 +79,9 @@ pluralize('cat', 0) // "0 cats"
 
 `'dark'` is a *value*; `'dark'` is also a *type* — the type of exactly that one
 string. A `const` declaration infers the literal type; `let` widens it to `string`
-because a `let` can be reassigned. A `const` type parameter (`<const T>`) makes a
-function infer its argument the same way a `const` declaration would.
+because a `let` can be reassigned. Generic identity already preserves a directly
+passed primitive literal. A `const` type parameter becomes important for structural
+literals: object properties stay literal and arrays become readonly tuples.
 </details>
 
 <details>

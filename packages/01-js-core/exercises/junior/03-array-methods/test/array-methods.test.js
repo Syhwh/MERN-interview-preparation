@@ -1,4 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import {
+  directlyReturnsParameterMethod,
+  findFunction,
+  hasLoopStatement,
+  loadSelectedImplementation,
+} from '#source-policy'
 import { doubled, evens, firstMatching, sumOf } from '../src/index.js'
 
 describe('doubled', () => {
@@ -11,7 +17,10 @@ describe('doubled', () => {
     expect(doubled([1.5])).toEqual([3])
   })
   it('returns an empty array for an empty input', () => {
-    expect(doubled([])).toEqual([])
+    const input = []
+    const result = doubled(input)
+    expect(result).toEqual([])
+    expect(result).not.toBe(input)
   })
   it('does not mutate the input array', () => {
     // map/filter/reduce return new values, so the source stays put. A loop that pushed
@@ -31,6 +40,12 @@ describe('evens', () => {
   })
   it('returns an empty array when nothing is even', () => {
     expect(evens([1, 3, 5])).toEqual([])
+  })
+  it('returns a fresh array when every element is already even', () => {
+    const input = [2, 4, 6]
+    const result = evens(input)
+    expect(result).toEqual(input)
+    expect(result).not.toBe(input)
   })
   it('does not mutate the input array', () => {
     const input = [1, 2, 3, 4]
@@ -62,6 +77,16 @@ describe('firstMatching', () => {
   it('returns the first element that matches the predicate', () => {
     expect(firstMatching([1, 2, 3, 4], (n) => n > 2)).toBe(3)
   })
+  it('stops calling the predicate after the first match', () => {
+    const visited = []
+    const result = firstMatching([1, 2, 3, 4], (n) => {
+      visited.push(n)
+      return n === 2
+    })
+
+    expect(result).toBe(2)
+    expect(visited).toEqual([1, 2])
+  })
   it('returns undefined when nothing matches', () => {
     expect(firstMatching([1, 2, 3], (n) => n > 10)).toBeUndefined()
   })
@@ -75,4 +100,32 @@ describe('firstMatching', () => {
     firstMatching(input, (n) => n === 2)
     expect(input).toEqual([1, 2, 3])
   })
+})
+
+describe('required array-method technique', () => {
+  const { sourceFile } = loadSelectedImplementation(import.meta.url)
+  const requiredMethods = {
+    doubled: 'map',
+    evens: 'filter',
+    sumOf: 'reduce',
+    firstMatching: 'find',
+  }
+
+  for (const [functionName, requiredMethod] of Object.entries(requiredMethods)) {
+    it(`${functionName} uses ${requiredMethod} without a hand-written loop`, () => {
+      const implementation = findFunction(sourceFile, functionName)
+      expect(
+        directlyReturnsParameterMethod(
+          implementation,
+          functionName === 'firstMatching' ? 'arr' : 'nums',
+          requiredMethod,
+        ),
+        `${functionName} must directly return the result of ${requiredMethod} on its input`,
+      ).toBe(true)
+      expect(
+        hasLoopStatement(implementation),
+        `${functionName} must not delegate to a hand-written loop`,
+      ).toBe(false)
+    })
+  }
 })

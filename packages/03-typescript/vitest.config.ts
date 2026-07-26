@@ -20,6 +20,12 @@ export default defineConfig({
     ],
     alias: [
       {
+        find: '#source-policy',
+        replacement: fileURLToPath(
+          new URL('../../test-utils/source-policy.ts', import.meta.url),
+        ),
+      },
+      {
         find: /^#ex\/(.+)$/,
         replacement: fileURLToPath(
           new URL(`./exercises/$1/${target}/index.ts`, import.meta.url),

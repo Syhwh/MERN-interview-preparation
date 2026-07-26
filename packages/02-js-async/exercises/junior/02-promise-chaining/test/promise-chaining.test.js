@@ -1,4 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  directPromiseChainSteps,
+  directlyCatchesWithFallback,
+  findFunction,
+  hasAsyncModifier,
+  hasAwaitExpression,
+  loadSelectedImplementation,
+} from '#source-policy'
 import { chain, firstOrDefault } from '../src/index.js'
 
 beforeEach(() => {
@@ -39,11 +47,52 @@ describe('chain', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('rejects when a step rejects, propagating the error to the caller', async () => {
+  it('rejects at validation time and does not schedule later steps', async () => {
     const p = chain(-1)
-    const assertion = expect(p).rejects.toThrow('negative not allowed')
-    await vi.advanceTimersByTimeAsync(30)
-    await assertion
+    let rejection
+    const observed = p.catch((error) => {
+      rejection = error
+    })
+
+    await vi.advanceTimersByTimeAsync(9)
+    expect(rejection).toBeUndefined()
+    expect(vi.getTimerCount()).toBe(1)
+
+    await vi.advanceTimersByTimeAsync(1)
+    await observed
+    expect(rejection).toBeInstanceOf(Error)
+    expect(rejection.message).toBe('negative not allowed')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('required promise-chain technique', () => {
+  const { sourceFile } = loadSelectedImplementation(import.meta.url)
+
+  it('keeps chain flat with two then calls and no async/await', () => {
+    const implementation = findFunction(sourceFile, 'chain')
+    expect(
+      directPromiseChainSteps(implementation, 'validate', 'value'),
+      'chain must directly return the flat validate → applyDiscount → toReceipt chain',
+    ).toEqual(['validate', 'applyDiscount', 'toReceipt'])
+    expect(hasAsyncModifier(implementation), 'chain must not be async').toBe(false)
+    expect(hasAwaitExpression(implementation), 'chain must not use await').toBe(false)
+  })
+
+  it('uses one catch for firstOrDefault and no async/await', () => {
+    const implementation = findFunction(sourceFile, 'firstOrDefault')
+    expect(
+      directlyCatchesWithFallback(implementation, 'promise', 'fallback'),
+      'firstOrDefault must directly return promise.catch(() => fallback)',
+    ).toBe(true)
+    expect(
+      hasAsyncModifier(implementation),
+      'firstOrDefault must not be async',
+    ).toBe(false)
+    expect(
+      hasAwaitExpression(implementation),
+      'firstOrDefault must not use await',
+    ).toBe(false)
   })
 })
 
@@ -53,8 +102,11 @@ describe('firstOrDefault', () => {
   })
 
   it('resolves with the fallback when the promise rejects', async () => {
+    const rejected = Promise.reject(new Error('boom'))
+    // An unsolved candidate may throw before subscribing to the input promise.
+    void rejected.catch(() => {})
     await expect(
-      firstOrDefault(Promise.reject(new Error('boom')), 'fallback'),
+      firstOrDefault(rejected, 'fallback'),
     ).resolves.toBe('fallback')
   })
 
@@ -71,7 +123,10 @@ describe('firstOrDefault', () => {
   })
 
   it('never throws synchronously — always returns a promise', async () => {
-    const p = firstOrDefault(Promise.reject(new Error('x')), 0)
+    const rejected = Promise.reject(new Error('x'))
+    // Keep the input observed even when a broken candidate never attaches `.catch`.
+    void rejected.catch(() => {})
+    const p = firstOrDefault(rejected, 0)
     expect(typeof p.then).toBe('function')
     await expect(p).resolves.toBe(0)
   })

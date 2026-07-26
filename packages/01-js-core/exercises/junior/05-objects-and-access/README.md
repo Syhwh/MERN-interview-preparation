@@ -29,7 +29,9 @@ hasKey(obj, k)    // → true only if k is obj's OWN property (not inherited)
   `'toString' in {}` is `true`.
 - `hasKey` is `true` when the key exists even if its value is `undefined`
   (`hasKey({ a: undefined }, 'a')` → `true`).
-- `entries` returns a real array (the kind you can `map`/`filter`), not the object itself.
+- `entries` returns a real array of the object's own enumerable string-keyed properties
+  (the kind you can `map`/`filter`); inherited properties are excluded.
+- `hasKey` must also work for objects with no prototype.
 - No external libraries. Plain modern JS (ESM).
 
 ## Example

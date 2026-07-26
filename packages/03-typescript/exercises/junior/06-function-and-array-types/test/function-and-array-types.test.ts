@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
+import {
+  loadSelectedImplementation,
+  unsafeTypeConstructs,
+} from '#source-policy'
 import { minMax, sortWith, transform } from '#ex/junior/06-function-and-array-types'
+
+describe('function-and-array source policy', () => {
+  const { sourceFile } = loadSelectedImplementation(import.meta.url)
+
+  it('uses no any anywhere in the exercise implementation', () => {
+    expect(
+      unsafeTypeConstructs(sourceFile),
+      '06-function-and-array-types forbids any across the selected implementation',
+    ).not.toContain('any')
+  })
+})
 
 describe('transform — a map-like over arrays', () => {
   it('maps numbers to their doubles', () => {

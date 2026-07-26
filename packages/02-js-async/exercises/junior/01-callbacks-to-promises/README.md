@@ -33,6 +33,8 @@ promisify(fn: (cb: (err, result) => void) => void): () => Promise<T>
    - otherwise **resolves** with `result`.
 3. `promisify` throws a `TypeError` synchronously if `fn` is not a function.
 4. `promisify` must not call `fn` until the returned wrapper is invoked.
+5. Every wrapper invocation calls `fn` again and returns a fresh promise for that
+   invocation's result.
 
 ## Constraints
 

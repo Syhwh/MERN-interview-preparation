@@ -4,7 +4,8 @@
     "types": ["node"],
     "baseUrl": ".",
     "paths": {
-      "#ex/*": ["exercises/*/src/index.ts"]
+      "#ex/*": ["exercises/*/src/index.ts"],
+      "#source-policy": ["../../test-utils/source-policy.ts"]
     }
   },
   "include": ["exercises/**/*.ts", "TS-assessments/**/*.ts", "vitest.config.ts"]

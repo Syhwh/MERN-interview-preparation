@@ -1,6 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
 import { attempt, withCleanup } from '../src/index.js'
 
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
+  })
+  void promise.catch(() => {})
+  return { promise, resolve, reject }
+}
+
 describe('attempt — success', () => {
   it('resolves { ok: true, value } when a sync fn returns a value', async () => {
     await expect(attempt(() => 42)).resolves.toEqual({ ok: true, value: 42 })
@@ -100,6 +111,71 @@ describe('withCleanup', () => {
     }
     await withCleanup(task, cleanup)
     expect(order).toEqual(['task', 'cleanup'])
+  })
+
+  it('keeps a successful task pending until deferred cleanup resolves', async () => {
+    const cleanup = deferred()
+    let settled = false
+    const result = withCleanup(() => 'value', () => cleanup.promise).then((value) => {
+      settled = true
+      return value
+    })
+
+    await Promise.resolve()
+    expect(settled).toBe(false)
+    cleanup.resolve()
+    await expect(result).resolves.toBe('value')
+    expect(settled).toBe(true)
+  })
+
+  it('keeps a failed task pending until deferred cleanup resolves', async () => {
+    const taskReason = new Error('task failed')
+    const cleanup = deferred()
+    let settled = false
+    const result = withCleanup(
+      () => Promise.reject(taskReason),
+      () => cleanup.promise,
+    ).then(
+      (value) => {
+        settled = true
+        return { status: 'fulfilled', value }
+      },
+      (reason) => {
+        settled = true
+        return { status: 'rejected', reason }
+      },
+    )
+
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(settled).toBe(false)
+    cleanup.resolve()
+    await expect(result).resolves.toEqual({
+      status: 'rejected',
+      reason: taskReason,
+    })
+    expect(settled).toBe(true)
+  })
+
+  it('uses cleanup rejection when the task succeeds', async () => {
+    const cleanupReason = { code: 'CLEANUP_FAILED' }
+    await expect(
+      withCleanup(
+        () => 'value',
+        () => Promise.reject(cleanupReason),
+      ),
+    ).rejects.toBe(cleanupReason)
+  })
+
+  it('uses cleanup rejection instead of an earlier task failure', async () => {
+    const taskReason = new Error('task failed')
+    const cleanupReason = new Error('cleanup failed')
+    await expect(
+      withCleanup(
+        () => Promise.reject(taskReason),
+        () => Promise.reject(cleanupReason),
+      ),
+    ).rejects.toBe(cleanupReason)
   })
 
   it('does not swallow the failure — it rejects rather than resolving', async () => {

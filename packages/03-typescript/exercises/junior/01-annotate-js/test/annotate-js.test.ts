@@ -1,5 +1,32 @@
 import { describe as group, expect, it } from 'vitest'
+import {
+  findFunction,
+  hasExplicitReturnType,
+  loadSelectedImplementation,
+  unsafeTypeConstructs,
+} from '#source-policy'
 import { add, firstOrNull, formatUser } from '#ex/junior/01-annotate-js'
+
+group('annotation source policy', () => {
+  const { sourceFile } = loadSelectedImplementation(import.meta.url)
+
+  for (const functionName of ['add', 'formatUser', 'firstOrNull']) {
+    it(`${functionName} declares its return type without unsafe type escape hatches`, () => {
+      const implementation = findFunction(sourceFile, functionName)
+      expect(
+        hasExplicitReturnType(implementation),
+        `${functionName} must declare an explicit return type`,
+      ).toBe(true)
+    })
+  }
+
+  it('uses no any, assertions, or non-null assertions anywhere in the exercise', () => {
+    expect(
+      unsafeTypeConstructs(sourceFile),
+      '01-annotate-js forbids any, as/type assertions, and non-null assertions across the implementation',
+    ).toEqual([])
+  })
+})
 
 group('add', () => {
   it('adds two positive numbers', () => {

@@ -2,7 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "#ex/*": ["exercises/*/solution/index.ts"]
+      "#ex/*": ["exercises/*/solution/index.ts"],
+      "#source-policy": ["../../test-utils/source-policy.ts"]
     }
   }
 }
