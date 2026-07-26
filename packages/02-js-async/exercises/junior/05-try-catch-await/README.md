@@ -17,7 +17,8 @@ Implement two functions:
   (`fn` returns a promise that rejects).
 - `withCleanup(task, cleanup)` — runs `task`, then **always** runs and awaits `cleanup`
   (whether the task succeeded or failed), and finally resolves with the task's value or
-  rejects with the task's original error.
+  rejects with the task's original error. Like native awaited `finally`, if `cleanup`
+  itself rejects, that cleanup reason overrides either task outcome.
 
 `fn`, `task`, and `cleanup` are all **functions** you call.
 
@@ -41,7 +42,9 @@ withCleanup(task: () => T | Promise<T>, cleanup: () => void | Promise<void>): Pr
 6. `withCleanup(task, cleanup)` runs `cleanup` (and awaits it) on **both** the success and
    the failure path.
 7. On success `withCleanup` resolves with the task's value; on failure it rejects with the
-   task's **original** error — after `cleanup` has finished.
+   task's **original** error — after `cleanup` has finished successfully.
+8. If `cleanup` rejects, `withCleanup` rejects with the cleanup reason, whether `task`
+   succeeded or failed.
 
 ## Constraints
 
@@ -49,6 +52,8 @@ withCleanup(task: () => T | Promise<T>, cleanup: () => void | Promise<void>): Pr
 - Do not swallow failures: `withCleanup` must reject on a failing task, not resolve.
 - Do not wrap or re-`throw new Error(...)`. Re-throwing the *same* value is fine; creating a
   new one loses the original identity and stack.
+- Do not swallow a cleanup rejection. Awaited `finally` follows normal promise semantics:
+  its rejection becomes the returned promise's rejection.
 
 ## Example
 
@@ -110,7 +115,8 @@ try {
 
 `finally` runs whether the `try` returned normally or threw. Because you do not `catch`, the
 task's error keeps propagating after `cleanup` completes — the caller still sees the
-rejection.
+rejection. If `cleanup` rejects, its reason replaces the pending return or throw, matching
+native `finally` semantics.
 </details>
 
 <details>

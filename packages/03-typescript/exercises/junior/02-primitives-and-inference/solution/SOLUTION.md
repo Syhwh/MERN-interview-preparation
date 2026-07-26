@@ -3,9 +3,10 @@
 ## Approach
 
 - **`asConst`** — `<const T>(value: T): T`, body `return value`. The `const`
-  modifier is the entire lesson: it makes the compiler infer the argument as if it
-  were written with `as const`, so a string literal stays its literal type instead
-  of widening to `string`.
+  modifier is the entire lesson: it makes structural literals infer as if the
+  caller wrote `as const`, so object properties remain narrow and readonly and
+  array literals become readonly tuples. Primitive identity calls already retain
+  literal types with an ordinary generic.
 - **`describe`** — parameter typed `string | number | boolean`, narrowed with
   `typeof`. After the `string` and `number` branches, the remaining type is
   `boolean`, so the final `return` needs no further check.
@@ -15,8 +16,9 @@
 ## Key decisions & tradeoffs
 
 - **`const` type parameter over `as const` at the call site.** Both preserve the
-  literal, but the `const` parameter bakes the behaviour into the function so every
-  caller benefits without repeating `as const` — and the exercise bans assertions.
+  structural literal, but the `const` parameter bakes the behaviour into the
+  function so every caller benefits without repeating `as const` — and the exercise
+  bans assertions.
 - **Reaching `boolean` by elimination in `describe`.** Once `string` and `number`
   are ruled out, the compiler already knows `x` is `boolean`; adding a third
   `typeof` check would be dead code.

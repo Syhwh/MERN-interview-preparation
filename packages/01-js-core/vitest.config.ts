@@ -22,6 +22,9 @@ export default defineConfig({
       '#test-helpers': fileURLToPath(
         new URL('../../tooling/test-helpers.mjs', import.meta.url),
       ),
+      '#source-policy': fileURLToPath(
+        new URL('../../test-utils/source-policy.ts', import.meta.url),
+      ),
     },
   },
 })

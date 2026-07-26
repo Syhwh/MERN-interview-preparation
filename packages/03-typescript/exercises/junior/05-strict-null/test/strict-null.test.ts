@@ -1,5 +1,44 @@
 import { describe, expect, it } from 'vitest'
+import {
+  directlyReturnsNullishCoalescing,
+  directlyReturnsOptionalCallCoalesced,
+  findFunction,
+  loadSelectedImplementation,
+  unsafeTypeConstructs,
+} from '#source-policy'
 import { orDefault, pluck, safeUpper } from '#ex/junior/05-strict-null'
+
+describe('strict-null source policy', () => {
+  const { sourceFile } = loadSelectedImplementation(import.meta.url)
+
+  it('safeUpper uses optional chaining and nullish coalescing', () => {
+    const implementation = findFunction(sourceFile, 'safeUpper')
+    expect(
+      directlyReturnsOptionalCallCoalesced(implementation, 's'),
+      'safeUpper must directly return an optional-chain result coalesced with ??',
+    ).toBe(true)
+  })
+
+  it('orDefault uses nullish coalescing rather than boolean fallback', () => {
+    const implementation = findFunction(sourceFile, 'orDefault')
+    expect(
+      directlyReturnsNullishCoalescing(implementation, 'x'),
+      'orDefault must directly return x ?? fallback',
+    ).toBe(true)
+  })
+
+  it('uses neither any nor non-null assertions anywhere in the exercise', () => {
+    const constructs = unsafeTypeConstructs(sourceFile)
+    expect(
+      constructs,
+      '05-strict-null forbids any across the selected implementation',
+    ).not.toContain('any')
+    expect(
+      constructs,
+      '05-strict-null forbids non-null assertions across the selected implementation',
+    ).not.toContain('non-null-assertion')
+  })
+})
 
 describe('safeUpper — optional param + ?. + ??', () => {
   it('upper-cases a present string', () => {

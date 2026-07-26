@@ -58,8 +58,15 @@ describe('removedAt', () => {
     expect(removedAt(['a', 'b', 'c'], 0)).toEqual(['b', 'c'])
     expect(removedAt(['a', 'b', 'c'], 2)).toEqual(['a', 'b'])
   })
-  it('returns an unchanged copy for an out-of-range index', () => {
-    expect(removedAt([1, 2, 3], 9)).toEqual([1, 2, 3])
+  it('returns an unchanged fresh copy for negative and positive out-of-range indexes', () => {
+    for (const index of [-1, 3, 9]) {
+      const input = [1, 2, 3]
+      const result = removedAt(input, index)
+
+      expect(result).toEqual(input)
+      expect(result).not.toBe(input)
+      expect(input).toEqual([1, 2, 3])
+    }
   })
   it('leaves the input array untouched — copy, do not mutate', () => {
     // A `splice`-based answer would mutate this array and fail here.

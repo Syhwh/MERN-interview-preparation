@@ -26,7 +26,8 @@ removedAt(arr, index)             // → a new array like arr with the element a
 - **Do not mutate the inputs.** `obj`, `arr` must be exactly the same after the call as
   before it. No `obj[key] = ...`, no `arr.push(...)`, no `arr.splice(...)`, no `arr.sort()`.
 - Each function must return a **new** reference (not the same object/array that came in).
-- `removedAt` with an `index` that is out of range returns an unchanged copy (no error).
+- `removedAt` with an `index` below `0` or at least `arr.length` returns an unchanged
+  copy (no error).
 - No external libraries. Plain modern JS (ESM).
 
 ## Example

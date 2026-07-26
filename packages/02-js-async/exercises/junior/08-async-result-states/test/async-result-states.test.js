@@ -13,6 +13,15 @@ describe('load', () => {
     expect(result).toEqual({ status: 'success', data: { id: 1 } })
   })
 
+  it('treats fulfilled falsy values as successful data', async () => {
+    for (const value of [0, '', false, null]) {
+      await expect(load(() => Promise.resolve(value))).resolves.toEqual({
+        status: 'success',
+        data: value,
+      })
+    }
+  })
+
   it('wraps a rejection in an error state with the ORIGINAL reason', async () => {
     const boom = new Error('network down')
     const result = await load(() => Promise.reject(boom))
@@ -29,10 +38,12 @@ describe('load', () => {
   })
 
   it('treats a synchronously-thrown fetcher as an error state too', async () => {
+    const reason = { code: 'SYNC_THROW' }
     const result = await load(() => {
-      throw new Error('sync')
+      throw reason
     })
-    expect(result.status).toBe('error')
+    expect(result).toEqual({ status: 'error', error: reason })
+    expect(result.status === 'error' && result.error).toBe(reason)
   })
 })
 

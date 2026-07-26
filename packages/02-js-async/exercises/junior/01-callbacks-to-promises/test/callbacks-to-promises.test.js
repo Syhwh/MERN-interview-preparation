@@ -1,4 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  findFunction,
+  loadSelectedImplementation,
+  returnsFunctionConstructingPromise,
+  usesNodeUtilPromisify,
+} from '#source-policy'
 import { promisify, wait } from '../src/index.js'
 
 beforeEach(() => {
@@ -15,6 +21,12 @@ describe('wait', () => {
     await vi.advanceTimersByTimeAsync(10)
     await p // drain so no timer leaks
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('fulfills with undefined', async () => {
+    const p = wait(10)
+    await vi.advanceTimersByTimeAsync(10)
+    await expect(p).resolves.toBeUndefined()
   })
 
   it('resolves only after ms milliseconds have passed', async () => {
@@ -58,6 +70,11 @@ describe('promisify', () => {
     await expect(promisify((cb) => cb(boom))()).rejects.toBe(boom)
   })
 
+  it('rejects with a truthy non-Error reason by identity', async () => {
+    const reason = { code: 'E_CALLBACK' }
+    await expect(promisify((cb) => cb(reason))()).rejects.toBe(reason)
+  })
+
   it('works with an asynchronous callback (fake timers)', async () => {
     const later = (cb) => {
       setTimeout(() => cb(null, 'done'), 50)
@@ -84,9 +101,42 @@ describe('promisify', () => {
     expect(fn).toHaveBeenCalledTimes(1)
   })
 
+  it('starts a fresh invocation and promise on every wrapper call', async () => {
+    let invocation = 0
+    const wrapped = promisify((cb) => {
+      invocation += 1
+      cb(null, { invocation })
+    })
+
+    const firstPromise = wrapped()
+    const secondPromise = wrapped()
+    expect(firstPromise).not.toBe(secondPromise)
+    await expect(firstPromise).resolves.toEqual({ invocation: 1 })
+    await expect(secondPromise).resolves.toEqual({ invocation: 2 })
+    expect(invocation).toBe(2)
+  })
+
   it('throws a TypeError synchronously when fn is not a function', () => {
     expect(() => promisify(null)).toThrow(TypeError)
     expect(() => promisify(42)).toThrow(TypeError)
     expect(() => promisify()).toThrow(TypeError)
+  })
+})
+
+describe('required promisify technique', () => {
+  const { sourceFile } = loadSelectedImplementation(import.meta.url)
+
+  it('constructs a fresh Promise in the returned wrapper', () => {
+    expect(
+      returnsFunctionConstructingPromise(findFunction(sourceFile, 'promisify')),
+      'promisify must return a wrapper that directly constructs and returns a Promise',
+    ).toBe(true)
+  })
+
+  it('does not import or delegate to Node util.promisify', () => {
+    expect(
+      usesNodeUtilPromisify(sourceFile),
+      'promisify must be implemented directly without node:util promisify',
+    ).toBe(false)
   })
 })

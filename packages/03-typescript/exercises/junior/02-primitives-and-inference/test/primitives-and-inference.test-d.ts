@@ -11,6 +11,16 @@ describe('asConst preserves literal types', () => {
     expectTypeOf(asConst(42)).toEqualTypeOf<42>()
     expectTypeOf(asConst(true)).toEqualTypeOf<true>()
   })
+
+  it('keeps object properties narrow and readonly', () => {
+    expectTypeOf(
+      asConst({ mode: 'dark', retries: 3 }),
+    ).toEqualTypeOf<{ readonly mode: 'dark'; readonly retries: 3 }>()
+  })
+
+  it('infers an array literal as a readonly tuple', () => {
+    expectTypeOf(asConst(['dark', 1])).toEqualTypeOf<readonly ['dark', 1]>()
+  })
 })
 
 describe('describe takes the primitive union', () => {

@@ -58,6 +58,34 @@ describe('once', () => {
     expect(wrapped()).toBeUndefined()
     expect(fn).toHaveBeenCalledTimes(1)
   })
+  it('does not retry fn when the first call throws', () => {
+    const error = new Error('initialization failed')
+    const fn = vi.fn(() => {
+      throw error
+    })
+    const wrapped = once(fn)
+
+    expect(() => wrapped()).toThrow(error)
+
+    // The result of a later call is deliberately irrelevant here. Whether it returns the
+    // empty result slot or rethrows the cached error, it must never invoke fn a second time.
+    try {
+      wrapped()
+    } catch {
+      // A cached rethrow still satisfies the at-most-once contract.
+    }
+
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+  it('keeps separate state for wrappers created from the same function', () => {
+    const double = vi.fn((n) => n * 2)
+    const first = once(double)
+    const second = once(double)
+
+    expect(first(2)).toBe(4)
+    expect(second(3)).toBe(6)
+    expect(double).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('makeIndexReporters', () => {

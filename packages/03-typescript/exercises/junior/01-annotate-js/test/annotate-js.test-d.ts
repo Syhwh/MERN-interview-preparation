@@ -1,6 +1,13 @@
 import { describe, expectTypeOf, it } from 'vitest'
 import { add, firstOrNull, formatUser } from '#ex/junior/01-annotate-js'
 
+// @ts-expect-error add accepts numbers, not numeric strings
+add('2', 3)
+// @ts-expect-error age must be a number
+formatUser({ name: 'Ada', age: '36' })
+// @ts-expect-error firstOrNull accepts number elements
+firstOrNull(['1'])
+
 describe('add is fully annotated', () => {
   it('takes two numbers', () => {
     expectTypeOf(add).parameters.toEqualTypeOf<[number, number]>()

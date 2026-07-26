@@ -27,9 +27,12 @@ makeIndexReporters(count) // → Array<() => number>  (the i-th function returns
   produce a fully independent instance; two counters must never affect each other.
 - `once` must call `fn` **at most once**, forward the *first* call's arguments to `fn`, and
   return the cached result on every later call — even when that result is `undefined`.
-  Later arguments are ignored.
+  Later arguments are ignored. The first invocation attempt consumes the call even when
+  `fn` throws; it must not be retried.
 - `makeIndexReporters` must make each returned function report its **own** index, not the
   final loop value.
+- Inputs may be assumed valid: `start` is a finite number, `fn` is callable, and `count` is
+  a non-negative integer. Input validation is intentionally outside this closure exercise.
 - No external libraries. Plain modern JS (ESM).
 
 ## Example

@@ -1,5 +1,28 @@
 import { describe as group, expect, it } from 'vitest'
+import {
+  loadSelectedImplementation,
+  unsafeTypeConstructs,
+} from '#source-policy'
 import { asConst, describe, pluralize } from '#ex/junior/02-primitives-and-inference'
+
+group('inference source policy', () => {
+  const { sourceFile } = loadSelectedImplementation(import.meta.url)
+
+  it('uses no any or type assertions anywhere in the exercise', () => {
+    const constructs = unsafeTypeConstructs(sourceFile)
+    expect(
+      constructs,
+      '02-primitives-and-inference forbids any and as/type assertions across the implementation',
+    ).not.toContain('any')
+    expect(constructs, 'as expressions are forbidden in this exercise').not.toContain(
+      'as-expression',
+    )
+    expect(
+      constructs,
+      'angle-bracket type assertions are forbidden in this exercise',
+    ).not.toContain('type-assertion')
+  })
+})
 
 group('asConst', () => {
   it('returns the value unchanged', () => {

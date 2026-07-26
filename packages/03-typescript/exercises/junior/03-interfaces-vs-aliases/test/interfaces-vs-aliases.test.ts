@@ -1,6 +1,21 @@
 import { describe as group, expect, it } from 'vitest'
+import {
+  loadSelectedImplementation,
+  unsafeTypeConstructs,
+} from '#source-policy'
 import type { Circle, Rectangle } from '#ex/junior/03-interfaces-vs-aliases'
 import { area } from '#ex/junior/03-interfaces-vs-aliases'
+
+group('discriminated-union source policy', () => {
+  const { sourceFile } = loadSelectedImplementation(import.meta.url)
+
+  it('uses no any, assertions, or non-null assertions anywhere in the exercise', () => {
+    expect(
+      unsafeTypeConstructs(sourceFile),
+      '03-interfaces-vs-aliases forbids any, as/type assertions, and non-null assertions across the implementation',
+    ).toEqual([])
+  })
+})
 
 group('area', () => {
   it('computes a circle area as π·r²', () => {
@@ -14,10 +29,20 @@ group('area', () => {
   })
 
   it('discriminates on kind rather than on which fields are present', () => {
-    const unitCircle: Circle = { kind: 'circle', radius: 1 }
-    const unitSquare: Rectangle = { kind: 'rectangle', width: 1, height: 1 }
-    expect(area(unitCircle)).toBeCloseTo(Math.PI)
-    expect(area(unitSquare)).toBe(1)
+    const circleWithForeignFields: Circle & { width: number; height: number } = {
+      kind: 'circle',
+      radius: 2,
+      width: 100,
+      height: 100,
+    }
+    const rectangleWithForeignField: Rectangle & { radius: number } = {
+      kind: 'rectangle',
+      width: 3,
+      height: 4,
+      radius: 100,
+    }
+    expect(area(circleWithForeignFields)).toBeCloseTo(Math.PI * 4)
+    expect(area(rectangleWithForeignField)).toBe(12)
   })
 
   it('handles zero-sized shapes', () => {

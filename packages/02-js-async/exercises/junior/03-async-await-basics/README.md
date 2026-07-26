@@ -42,6 +42,9 @@ alwaysAsync(value: T): Promise<Awaited<T>>
    starts only after the user resolves.
 4. `alwaysAsync(value)` returns a promise that resolves to `value`. Even for a plain value
    like `42`, the return value is a promise (has a `.then`).
+5. Rejections propagate unchanged: a rejected user fetch prevents the address fetch; a
+   rejected address fetch rejects `loadUserCity`; and a rejected promise passed to
+   `alwaysAsync` stays rejected with the same reason.
 
 ## Constraints
 

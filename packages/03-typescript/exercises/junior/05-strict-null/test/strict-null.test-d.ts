@@ -30,4 +30,14 @@ describe('pluck honestly returns T | undefined', () => {
     const scores: Record<string, number> = { a: 1 }
     expectTypeOf(pluck(scores, 'a')).toEqualTypeOf<number | undefined>()
   })
+
+  it('requires callers to narrow before consuming the value', () => {
+    const value = pluck({ a: 1 }, 'missing')
+    // @ts-expect-error the key may be absent
+    value.toFixed(0)
+    if (value !== undefined) {
+      expectTypeOf(value).toEqualTypeOf<number>()
+      value.toFixed(0)
+    }
+  })
 })

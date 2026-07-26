@@ -27,6 +27,8 @@ firstMatching(arr, predicate) // → first element where predicate(el) is true, 
   skill being drilled — the tests treat a loop-based answer as missing the point.
 - **Do not mutate the input.** `nums` / `arr` must be unchanged after the call. (The four
   methods above give you this for free — they return new values.)
+- `doubled` and `evens` return fresh arrays, including for empty input or when every
+  element already matches.
 - `sumOf([])` is `0`; `firstMatching` with no match is `undefined`.
 - `firstMatching` returns the **element itself** (same reference), not a copy.
 - No external libraries. Plain modern JS (ESM).

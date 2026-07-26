@@ -1,5 +1,32 @@
 import { describe, expect, it } from 'vitest'
+import {
+  findFunction,
+  hasTypeofGuardFor,
+  loadSelectedImplementation,
+  unsafeTypeConstructs,
+} from '#source-policy'
 import { describeValue, format, lengthOf } from '#ex/junior/04-typeof-narrowing'
+
+describe('typeof narrowing source policy', () => {
+  const { sourceFile } = loadSelectedImplementation(import.meta.url)
+
+  for (const functionName of ['format', 'lengthOf', 'describeValue']) {
+    it(`${functionName} narrows x with typeof and uses no unsafe type escape`, () => {
+      const implementation = findFunction(sourceFile, functionName)
+      expect(
+        hasTypeofGuardFor(implementation, 'x'),
+        `${functionName} must guard on typeof x in an if condition`,
+      ).toBe(true)
+    })
+  }
+
+  it('uses no any, assertions, or non-null assertions anywhere in the exercise', () => {
+    expect(
+      unsafeTypeConstructs(sourceFile),
+      '04-typeof-narrowing forbids any, as/type assertions, and non-null assertions across the implementation',
+    ).toEqual([])
+  })
+})
 
 describe('format — narrows a string | number union', () => {
   it('upper-cases a string', () => {

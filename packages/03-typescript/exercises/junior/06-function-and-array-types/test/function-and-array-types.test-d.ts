@@ -19,16 +19,35 @@ describe('transform infers its element types', () => {
   it('carries the input element type into the callback', () => {
     expectTypeOf(transform(['a', 'b'], (s) => s.length)).toEqualTypeOf<number[]>()
   })
+
+  it('accepts readonly arrays and tuples', () => {
+    const input = [1, 2, 3] as const
+    expectTypeOf(transform(input, (n) => `#${n}`)).toEqualTypeOf<string[]>()
+  })
 })
 
 describe('sortWith preserves the element type', () => {
   it('returns T[]', () => {
     expectTypeOf(sortWith([1, 2, 3], (a, b) => a - b)).toEqualTypeOf<number[]>()
   })
+
+  it('accepts a readonly tuple', () => {
+    const input = ['bbb', 'a', 'cc'] as const
+    expectTypeOf(sortWith(input, (a, b) => a.length - b.length)).toEqualTypeOf<
+      ('bbb' | 'a' | 'cc')[]
+    >()
+  })
 })
 
 describe('minMax returns a fixed-length tuple', () => {
   it('is exactly [number, number], not number[]', () => {
     expectTypeOf(minMax([1, 2, 3])).toEqualTypeOf<[number, number]>()
+  })
+
+  it('accepts readonly input and exposes no third tuple element', () => {
+    const result = minMax([3, 1, 2] as const)
+    expectTypeOf(result).toEqualTypeOf<[number, number]>()
+    // @ts-expect-error a two-element tuple has no index 2
+    result[2]
   })
 })

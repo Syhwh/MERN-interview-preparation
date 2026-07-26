@@ -15,6 +15,9 @@ describe('initials', () => {
   it('returns an empty string for an empty name', () => {
     expect(initials('')).toBe('')
   })
+  it('returns an empty string for an all-whitespace name', () => {
+    expect(initials(' \t\n  ')).toBe('')
+  })
   it('ignores extra whitespace between and around words', () => {
     expect(initials('  ada   lovelace  ')).toBe('AL')
   })
@@ -34,6 +37,9 @@ describe('slug', () => {
   it('collapses runs of whitespace into a single dash', () => {
     expect(slug('a   b')).toBe('a-b')
   })
+  it('preserves punctuation while collapsing tabs and newlines', () => {
+    expect(slug('  Hello,\tWorld!\nAgain?  ')).toBe('hello,-world!-again?')
+  })
 })
 
 describe('truncate', () => {
@@ -48,6 +54,9 @@ describe('truncate', () => {
   })
   it('keeps exactly n characters before the ellipsis', () => {
     expect(truncate('abcdef', 3)).toBe('abc…')
+  })
+  it('returns only the ellipsis for a non-empty string when n is zero', () => {
+    expect(truncate('hello', 0)).toBe('…')
   })
 })
 

@@ -43,6 +43,11 @@ describe('entries', () => {
       ['b', 2],
     ])
   })
+  it('excludes enumerable properties inherited from a custom prototype', () => {
+    const prototype = { inherited: 'skip me' }
+    const input = Object.assign(Object.create(prototype), { own: 'include me' })
+    expect(entries(input)).toEqual([['own', 'include me']])
+  })
   it('returns an empty array for an empty object', () => {
     expect(entries({})).toEqual([])
   })
@@ -68,5 +73,13 @@ describe('hasKey', () => {
   it('is false for inherited keys like toString — OWN properties only', () => {
     // `'toString' in {}` is true (inherited); an own-property check must be false.
     expect(hasKey({}, 'toString')).toBe(false)
+  })
+  it('rejects inherited custom keys and supports own keys on null-prototype objects', () => {
+    const inherited = Object.create({ role: 'admin' })
+    expect(hasKey(inherited, 'role')).toBe(false)
+
+    const dictionary = Object.create(null)
+    dictionary.role = 'admin'
+    expect(hasKey(dictionary, 'role')).toBe(true)
   })
 })
